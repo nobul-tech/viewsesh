@@ -1549,6 +1549,34 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-042": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-042",
+      "linked_issues": [
+        "#502",
+        "#517"
+      ],
+      "linked_requirements": [],
+      "rationale": "Superseded rows are not in force and nothing is lost by the move, and moving non-normative text to supplements is the commander's stated remedy when a profile goes over its budget (D2f16-034). Without the move, the `#502` amendment of RFC-0008 would have grown the RFC by about 7,900 characters against the 2,000 its reviewer profile could take.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-043": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-043",
+      "linked_issues": [
+        "#502",
+        "#503"
+      ],
+      "linked_requirements": [],
+      "rationale": "Read literally, an upstream advisory that says \"version X and later\" would fail every future release of a tool, and a hold on fast-tracked fixes would slow exactly the security releases the fast track exists for. Recording these gaps with owners keeps the gate usable in v0.0 while the other-advisory rule stops the fast track from admitting a release that is still exposed.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-044": {
       "active": true,
       "by": "commander",
