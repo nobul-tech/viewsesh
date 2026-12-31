@@ -2673,7 +2673,8 @@ stays in RFC-0008:
   signing pipeline with its Stage 2 boundary.
 - [Rollout](../docs/engineering/rfcs/0008-repository-build-release-rollout.md)
   (`REF-0008-01`, `REF-0008-02`): companion-document rollout records (`v1.0` to
-  `v1.34`, and `v1.42`) and repository bring-up checklist.
+  `v1.34`, `v1.42`, and the `v1.43` CodeQL ownership record) and repository
+  bring-up checklist.
 - [Test plan](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md)
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
   `REQ-BLD-244` and `REQ-BLD-270` through `REQ-BLD-273`.

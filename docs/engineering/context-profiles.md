@@ -7,8 +7,8 @@
 | --- | ---: | ---: | ---: | --- |
 | `session-commander` | 294469 | 405000 | 110531 | none |
 | `mission-commander` | 250324 | 450000 | 199676 | {brief}, {named} |
-| `rfc-writer` | 548620 (max RFC) | 600000 | 51380 | {rfc}, {brief} |
-| `rfc-reviewer` | 354835 (max RFC) | 360000 | 5165 | {rfc} |
+| `rfc-writer` | 548659 (max RFC) | 600000 | 51341 | {rfc}, {brief} |
+| `rfc-reviewer` | 354874 (max RFC) | 360000 | 5126 | {rfc} |
 | `code-agent` | 357006 (max area) | 360000 | 2994 | {area}, {brief} |
 | `code-reviewer` | 49006 | 180000 | 130994 | {diff} |
 | `compliance-verifier` | 0 | 240000 | 240000 | {diff} |
@@ -88,7 +88,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0005-agent-harness.md` | 427611 | 600000 | 172389 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 271307 | 600000 | 328693 |
 | `rfcs/0007-agent-attestation.md` | 346187 | 600000 | 253813 |
-| `rfcs/0008-repository-build-release.md` | 548620 | 600000 | 51380 |
+| `rfcs/0008-repository-build-release.md` | 548659 | 600000 | 51341 |
 | `rfcs/0009-session-exports.md` | 304746 | 600000 | 295254 |
 | `rfcs/0010-updates.md` | 306530 | 600000 | 293470 |
 | `rfcs/0011-user-interface.md` | 312199 | 600000 | 287801 |
@@ -151,7 +151,7 @@ subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
 | `rfcs/0005-agent-harness.md` | 233826 | 360000 | 126174 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 77522 | 360000 | 282478 |
 | `rfcs/0007-agent-attestation.md` | 152402 | 360000 | 207598 |
-| `rfcs/0008-repository-build-release.md` | 354835 | 360000 | 5165 |
+| `rfcs/0008-repository-build-release.md` | 354874 | 360000 | 5126 |
 | `rfcs/0009-session-exports.md` | 110961 | 360000 | 249039 |
 | `rfcs/0010-updates.md` | 112745 | 360000 | 247255 |
 | `rfcs/0011-user-interface.md` | 118414 | 360000 | 241586 |

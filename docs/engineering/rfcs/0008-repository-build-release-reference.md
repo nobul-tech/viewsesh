@@ -734,17 +734,16 @@ Action's repository that is not withdrawn carries a `github/codeql-action`
 entry whose `patched_versions` is one version above the pin and at or
 below the candidate (S27), the fast track `pin-bump` applies to its other
 pins (REQ-BLD-133, D7141-070); otherwise it stays in the job summary as
-`waiting`. Severity and advisory-range rules belong to #502. A request
-that fails with a network error or an HTTP status other than 404 is tried
-up to four times. A CodeQL release that stays unresolvable, a Releases
-page that cannot be read, a failed advisories read, an advisory that
-would admit a candidate but whose identifier fails the pattern, a
-current pin whose tag, version and SHA disagree or whose tag cannot be
-looked up and a reference the rewrite cannot move each get a job-summary line
-and a failing run, also while the App's secrets are unset; the other pins still
-get their pull requests, or their pending entries while the secrets are
-unset. The maintainer corrects the cause or waits for the upstream release
-and reruns `pins.yml` (REQ-BLD-271, 273).
+`waiting`. Severity and advisory-range rules belong to #502. A request that
+fails with a network error or an HTTP status other than 404 is tried up to four
+times. A CodeQL release that stays unresolvable, a Releases page that cannot be
+read, a failed advisories read, an advisory that would admit a candidate but
+whose identifier fails the pattern, a current pin whose tag, version and SHA
+disagree or whose tag cannot be looked up and a reference the rewrite cannot
+move each get a job-summary line and a failing run, also while the App's secrets
+are unset; the other pins still get their pull requests, or their pending
+entries while the secrets are unset. The maintainer corrects the cause or waits
+for the upstream release and reruns `pins.yml` (REQ-BLD-271, 273).
 
 The search model's manifest is not a pin the `pin-bump` job moves; a
 model change is a release decision made by pull request, with
@@ -808,38 +807,35 @@ when the pinned tag no longer peels to the pinned SHA (REQ-BLD-273); a
 moved candidate tag goes unnoticed. Revisit when a `pins.yml` run reports
 the pinned tag at another commit. (4) Each read of the Releases and advisories
 lists stops after 100 pages and a longer list fails the run, and a request has
-no time bound of its own, so stalled
-requests can outlast `pins.yml`'s 15-minute job timeout before the
-summary is written, and a response has no size bound; a tag's lookup
-ends after one ref read and five peels (24 requests with retries) and
-every `Link` is checked for the `https://api.github.com/` prefix only,
-so one into another repository's list passes (REQ-BLD-271, 273).
-Revisit when a `pins.yml` run is cancelled at its timeout or either
-list passes ten pages (Releases: six on 2026-12-31). (5) While `pins.yml` fails,
-the red run shows only in the Actions tab and its job summary; the one
-automated observer is RFC-0014 REQ-HRN-151's overdue flag, whose remedy
-text is for a disabled schedule (REQ-BLD-271); #508 tracks a status line
-that tells the two apart. Revisit when `pins.yml` is red on two
-consecutive scheduled runs ("Unresolved questions"). (6) REQ-BLD-270 to 273 are
-tagged `[example]` and proved on recorded responses. The observation of
-REQ-BLD-270, 272 and 273 in the real environment is recorded on #394 under the
-closing condition and failure actions of
-[REF-0008-01](0008-repository-build-release-rollout.md#ref-0008-01).
-That `github/codeql-action*` matches the sub-path names stays unproved
-until a Dependabot `github-actions` run after a CodeQL release above
-the pin has passed its 30-day cooldown opens no CodeQL pull request;
-the condition's third observation is a regression check only. Revisit
-at that run and when REQ-BLD-202's v0.1 retagging of external rows
-runs. (7) An advisory that would admit a candidate but carries an
-absent or malformed `ghsa_id` keeps `pins.yml` red until upstream
-corrects it or the pin reaches the fixed release, by age or by hand,
-after which the advisory names no version above the pin (REQ-BLD-273). #511 owns
-the hardening this revision leaves out: lookalike-host and `/repositories/<id>/`
-`Link` controls, a missing or unparsable `Link` header (a response without
-`rel="next"` ends its list), response size, a `Link` into another repository's
-list, parse-error text, a JSON `null` in the rejected-value form and summary
-values outside a code span. Revisit when that red run holds on two consecutive
-scheduled runs.
+no time bound of its own, so stalled requests can outlast `pins.yml`'s 15-minute
+job timeout before the summary is written, and a response has no size bound; a
+tag's lookup ends after one ref read and five peels (24 requests with retries)
+and every `Link` is checked for the `https://api.github.com/` prefix only, so
+one into another repository's list passes (REQ-BLD-271, 273). Revisit when a
+`pins.yml` run is cancelled at its timeout or either list passes ten pages
+(Releases: six on 2026-12-31). (5) While `pins.yml` fails, the red run shows
+only in the Actions tab and its job summary; the one automated observer is
+RFC-0014 REQ-HRN-151's overdue flag, whose remedy text is for a disabled
+schedule (REQ-BLD-271); #508 tracks a status line that tells the two apart.
+Revisit when `pins.yml` is red on two consecutive scheduled runs ("Unresolved
+questions"). (6) REQ-BLD-270 to 273 are tagged `[example]` and proved on
+recorded responses. The observation of REQ-BLD-270, 272 and 273 in the real
+environment is recorded on #394 under the closing condition and failure actions
+of [REF-0008-01](0008-repository-build-release-rollout.md#ref-0008-01). That
+`github/codeql-action*` matches the sub-path names stays unproved until a
+Dependabot `github-actions` run after a CodeQL release above the pin has passed
+its 30-day cooldown opens no CodeQL pull request; the condition's third
+observation is a regression check only. Revisit at that run and when
+REQ-BLD-202's v0.1 retagging of external rows runs. (7) An advisory that would
+admit a candidate but carries an absent or malformed `ghsa_id` keeps `pins.yml`
+red until upstream corrects it or the pin reaches the fixed release, by age or
+by hand, after which the advisory names no version above the pin
+(REQ-BLD-273). #511 owns the hardening this revision leaves out: lookalike-host
+and `/repositories/<id>/` `Link` controls, a missing or unparsable `Link` header
+(a response without `rel="next"` ends its list), response size, a `Link` into
+another repository's list, parse-error text, a JSON `null` in the rejected-value
+form and summary values outside a code span. Revisit when that red run holds on
+two consecutive scheduled runs.
 
 ## REF-0008-11
 
