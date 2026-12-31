@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.90 (2026-12-31, M2f16-024-499-rfc0008-supplements) records `D2f16-030`
+(`#499`: RFC-0008 keeps named design blocks in its reference supplement as
+part of its design, for length) and moves v1.87 to
+[history](decisions-history.md).
+
 v1.89 (2026-12-31, M2f16-017-codeql-gate-split) records `D2f16-010`
 (CodeQL Action bundle lookup fixed test-first, loud `pin-bump` failure;
 `#482`) and `D2f16-011` (`pin-bump` alone moves the CodeQL Action;

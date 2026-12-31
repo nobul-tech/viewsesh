@@ -1153,6 +1153,17 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-012": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-012",
+      "linked_issues": [],
+      "linked_requirements": [],
+      "rationale": "D7141-119 named one version (and D7141-093 named the setup Actions only until fixed releases ship), so read literally every routine or security re-pin, the CodeQL Action 4.39.7 fix for a high advisory included, would wait on a new commander decision. Carrying the exception forward keeps pins moving on the automated path while exact pins, the age rule, tool-evaluation records and advisory checks still guard each release.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-013": {
       "active": true,
       "by": "commander",
@@ -1170,6 +1181,19 @@
       "rationale": "A scheduled job running as the maintainer's user can reach their keychain and home files by path even with a scrubbed environment. A dedicated standard account with its own group keeps the maintainer's keychain, SSH keys and home out of the check's reach and holds nothing worth stealing, though world-readable files and the network stay reachable; a separate account from the runner host keeps runner registration credentials out of its reach.",
       "superseded_by": null,
       "supersedes_back": []
+    },
+    "D2f16-014": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-014",
+      "linked_issues": [],
+      "linked_requirements": [],
+      "rationale": "Exact-version approvals of the Electron Forge tree shut those packages out of the security fast track, so a high-severity `ws` fix had to wait 30 days while the approved version stayed exposed. Letting high- and critical-severity fixes through for every package, while keeping same-major, publisher, pinning and record checks, closes that gap without loosening the age rule for anything else. The other clause of superseded D65ce-069, moving exact-version approvals onto RFC-0004's current dependency rule, was already carried out, so only its version-scope clause carries forward here.",
+      "superseded_by": null,
+      "supersedes_back": [
+        "D65ce-069"
+      ]
     },
     "D2f16-015": {
       "active": true,
@@ -3363,14 +3387,14 @@
       "supersedes_back": []
     },
     "D65ce-069": {
-      "active": true,
+      "active": false,
       "by": "session commander 65ce",
       "date": "2026-12-14",
       "id": "D65ce-069",
       "linked_issues": [],
       "linked_requirements": [],
       "rationale": null,
-      "superseded_by": null,
+      "superseded_by": "D2f16-014",
       "supersedes_back": []
     },
     "D65ce-070": {
