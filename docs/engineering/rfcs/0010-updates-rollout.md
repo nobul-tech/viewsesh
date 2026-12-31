@@ -30,10 +30,11 @@ Completed companion document changes through 2026-12-21, each at its source:
   with notarization and stapling; and since-superseded REQ-BLD-096, the
   build-time constant of "Install routes". Its v1.21 (mission
   717a-8-macos-signing, with v1.9): REQ-BLD-117 keeps Windows signing and
-  REQ-BLD-118 to 127 supersede REQ-BLD-065 and 096 for local macOS
-  signing, notarization, stapling and manifest signing with
-  `npm run release:sign -- <tag>` and Stage 2 CI verification (D7141-153,
-  D7141-156). Its v1.35 (`#386`): REQ-BLD-230 aligns `tools/ci/src/release.ts`
+  REQ-BLD-118 to 127 cover local macOS signing, notarization, stapling and
+  manifest signing with `npm run release:sign -- <tag>` and Stage 2 CI
+  verification; REQ-BLD-117, 118, 124 and 125 supersede REQ-BLD-065, and
+  REQ-BLD-120, 121 and 127 supersede REQ-BLD-096 (D7141-153, D7141-156). Its
+  v1.35 (`#386`): REQ-BLD-230 aligns `tools/ci/src/release.ts`
   and `npm run release:sign` with this RFC's `files`-array schema and publishes
   synthetic Ed25519 test vector
   [EX-0008-01](0008-repository-build-release-examples.md#ex-0008-01).

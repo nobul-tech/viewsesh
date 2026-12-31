@@ -15,10 +15,10 @@ Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
 stack; content rendering, D7141-072; RFC-0010's network exception;
 REQ-STO-004 and 005 follow this RFC), RFC-0004 v1.6 (the security-fix
 exception of the since-superseded REQ-SEC-151, now REQ-SEC-199,
-D7141-070; its threat table maps this RFC's,
-RFC-0009's and RFC-0010's security requirements), RFC-0007 v1.2
-(D7141-065, D7141-077), agentic development v1.6 and methodology v0.7
-(the build hash). RFC-0000 now incorporates the
+D7141-070; its threat table maps this RFC's, RFC-0009's and RFC-0010's
+security requirements), RFC-0007 v1.2 (D7141-065, D7141-077), agentic
+development v1.6 and methodology v0.7 (the build hash). RFC-0000 now
+incorporates the
 [former amendments](../../../rfcs/0008-repository-build-release.md#amendments-to-rfc-0000).
 
 Made since by mission 7141-44 (on `main`): RFC-0002 v1.7 to v1.9 (the
@@ -71,12 +71,12 @@ Made by mission 7141-60-squash-merge with v1.8 (D7141-103, D7141-104):
 RFC-0007 v1.3 (`attest squash-body` sets the squash commit's author, the
 since-superseded REQ-HRN-100, now REQ-HRN-105, and `attest check-commit`
 checks each commit on `main`, the since-superseded REQ-HRN-101, now
-REQ-HRN-102); RFC-0004 v1.13 (T24 maps both); the decision
-log (D7141-103, D7141-104), the design principles (P18) and the progress
-log; AGENTS.md, CONTRIBUTING.md and agentic development (pull requests
-merge by squash, with `attest squash-body` and `attest check-commit`).
-Its code pull request (#6, merged at 4be661f) added the `attest` tool and
-the `trailers` job's push run in `ci.yml` (the since-superseded RFC-0007
+REQ-HRN-102); RFC-0004 v1.13 (T24 maps both); the decision log (D7141-103,
+D7141-104), the design principles (P18) and the progress log; AGENTS.md,
+CONTRIBUTING.md and agentic development (pull requests merge by squash,
+with `attest squash-body` and `attest check-commit`). Its code pull
+request (#6, merged at 4be661f) added the `attest` tool and the
+`trailers` job's push run in `ci.yml` (the since-superseded RFC-0007
 REQ-HRN-101, now REQ-HRN-102, and the since-superseded REQ-BLD-086, now
 REQ-BLD-112).
 
@@ -226,11 +226,11 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `tools/repo-check/src/test-isolation.ts` or gives each run the same
   environment ("Test isolation and the leak check").
 - macOS metadata files (v0.1, D65ce-036): the REQ-BLD-235 skip, replacing
-  REQ-BLD-184, and its test in
-  `tools/repo-check/src/tool-pins.ts` (mission 65ce-23, after mission
-  65ce-27's Forge pull request merges) and `tools/repo-check/src/workflows.ts`
-  (mission 65ce-24), which turn `F-BLD-184` `passing`; the same skip in
-  the `apps/desktop` tests that select repository files by suffix
+  REQ-BLD-184, and its test in `tools/repo-check/src/tool-pins.ts`
+  (mission 65ce-23, after mission 65ce-27's Forge pull request merges) and
+  `tools/repo-check/src/workflows.ts` (mission 65ce-24), which turn
+  `F-BLD-184` `passing`; the same skip in the `apps/desktop` tests that
+  select repository files by suffix
   (mission 65ce-24); folder ingest in
   [RFC-0003](../../../rfcs/0003-ingest-adapters.md) (D65ce-037, mission
   65ce-25); and each machine's global excludes file in aitools
@@ -260,8 +260,9 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `/collaborators/{actor}/permission` under `GITHUB_TOKEN`, updating
   `merge.yml` and `ci:merge` to `/merge`-only (REQ-BLD-134 to 136,
   D717a-012, D717a-015), implementing REQ-BLD-128, REQ-BLD-129,
-  REQ-BLD-131 to 133 and REQ-BLD-233, which replaced REQ-BLD-130, and updating
-  `docs/features.json` and `agents/rules/build.md` from superseded IDs.
+  REQ-BLD-131 to 133 and REQ-BLD-233, which replaced REQ-BLD-194 (itself
+  replacing REQ-BLD-130), and updating `docs/features.json` and
+  `agents/rules/build.md` from superseded IDs.
 - With the scaffolding (mission 7141-70): `gates.yml` and
   `gates:review` (RFC-0005 REQ-HRN-263, 081); the `check` job's checkout
   with `fetch-depth: 0` in `ci.yml` and `platforms.yml` (REQ-HRN-082);
@@ -306,8 +307,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   rulesets and `release`-environment rules per REQ-BLD-116 (checked-in
   per-harness `permissions.allow` settings per
   [RFC-0005](../../../rfcs/0005-agent-harness.md) REQ-HRN-080, superseding
-  REQ-HRN-282, and
-  `tools/repo-check`'s zero-release-deny check landed with v1.20).
+  REQ-HRN-282, and `tools/repo-check`'s zero-release-deny check landed with
+  v1.20).
 - `ci.yml` and `platforms.yml`: their other jobs (`check`, the
   platform-matrix jobs, `e2e`, `package`, `bootstrap` and `file-tree`)
   arrive with the scripts they run, the `floor` job setting up its floor

@@ -31,12 +31,12 @@ and mission 7141-79's run on the reference machine (D7141-149, 150).
 | Scale projection (7141-67's added run, in S3) | the approximate index's takeover point: above about 2 million vectors and by 5 million, in v0.2 (Design, "Scale") |
 | Reference-machine run (mission 7141-79, [research 7141-79][m79]) | REQ-SRC-082's 150 ms and REQ-SRC-083 and 230's 300,000 matches, set on the commander's Mac (D7141-149); REQ-SRC-355, a prefix's estimate; the query, keyword and build times and the cap of REQ-SRC-155 kept (Design, "Scale"); blink-8M's speed and quality (Unresolved question 7, D7141-150); a prefix's first page in most-recently-added order left open (Unresolved question 9) |
 
-The two rulings of Df9cf-003 (smoke-test embeddings in the signed macOS
-build, and include the CLI on the pinned Node floor) are carried by
-REQ-SRC-118, 173 and 174, the embed smoke on the signed and
-notarized macOS artifact on RFC-0008's macOS smoke runner, `xcode-27`,
-and by REQ-SEC-464's test row, which runs the CLI under the Node 24
-floor.
+The two rulings of Df9cf-003 (smoke-test embeddings in the Developer ID
+signed macOS build, and include the CLI on the pinned Node floor in OS-level
+connection and DNS tests) are carried by REQ-SRC-118, 173 and 174, the embed
+smoke on the signed and notarized macOS artifact on RFC-0008's macOS smoke
+runner, `xcode-27`, and by REQ-SEC-464's test row, which runs the CLI under
+the Node 24 floor.
 
 ## REF-0012-02
 
@@ -274,9 +274,8 @@ which REQ-SRC-182's test row checks for the search process). Closed in
 v1.17 by D7141-147: the toggle default (`search.semantic` is on by
 default in v0.1, labelled alpha, as the commander answered). The default
 decides only whether queries use the semantic leg; indexing runs whatever
-the setting says
-(REQ-SRC-158, 159; D7141-123). No first-run line offers semantic search
-(the RFC-0011 item of "Changes other documents need").
+the setting says (REQ-SRC-158, 159; D7141-123). No first-run line offers
+semantic search (the RFC-0011 item of "Changes other documents need").
 
 [s1]: ../../research/7141-67-s1-wasm-runtime.md
 [s2]: ../../research/7141-67-s2-throughput.md

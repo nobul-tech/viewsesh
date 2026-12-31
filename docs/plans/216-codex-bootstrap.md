@@ -182,8 +182,8 @@ personal instructions, role preferences and login outside the repository.
 The project's delegation brief and session reporting conventions remain
 explicit responsibilities when the harness does not inherit them.
 D2882-033 sets the direction for delegation through RFCs, harnesses,
-prompts and lint checks. The implementation and timing remain open.
-The commander declined the pilot. The
+prompts and lint checks. The implementation and timing remain open. The
+commander declined the pilot. The
 [role and capability study](../research/2882-52-capabilities-and-roles.md)
 remains a research record.
 
@@ -281,7 +281,7 @@ for a harness whose list travels by another mechanism.
 
 1. **Resolve the two replacements for the since-superseded REQ-HRN-282.**
    RFC-0005 on the baseline has REQ-HRN-080. The earlier branch proposes
-   the unallocated #201 slot `170`, since folded into REQ-HRN-172
+   the never-defined #201 slot `170`, since folded into REQ-HRN-172
    (`rfcs/README.md`). The handoff proposes REQ-HRN-172 to supersede
    both. Keep the Claude settings check and the REQ-DLV-022 exception,
    require the retired Cursor CLI file to be absent, and update HRN-4, its

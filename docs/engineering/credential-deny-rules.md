@@ -24,9 +24,9 @@ updates the `.agents/hooks.json` citation from superseded `REQ-HRN-272` to
 (D717a-002, which supersedes D7141-089, and the since-superseded RFC-0005
 REQ-HRN-282, now REQ-HRN-080), Antigravity turbo-mode parity without a
 checked-in `permissions.allow` file (D717a-002, D717a-003), and server-side
-controls and token RBAC (REQ-BLD-116, D717a-004) replacing RFC-0008
-REQ-BLD-073 and superseding D7141-102. v1.5
-(2026-12-11, mission 40ff-12-rfc5-4-14-agy): adds Antigravity (App 2.0 and
+controls and token RBAC (REQ-BLD-116, D717a-002, D717a-004) replacing
+RFC-0008 REQ-BLD-073 and superseding D7141-102. v1.5 (2026-12-11, mission
+40ff-12-rfc5-4-14-agy): adds Antigravity (App 2.0 and
 `agy` CLI 1.5.28) coverage via `.agents/hooks.json` `PreToolUse`
 (`read_file`, `run_command`, `call_mcp_tool|mcp_.*`; RFC-0004 REQ-SEC-164,
 D40ff-001), documents why native `.agents/settings.json` and user-level

@@ -49,17 +49,16 @@ or in its own change with the review that file requires:
 Made with v1.7, in the same pull request: decisions D7141-152 and the
 since-superseded D7141-151 (successor D7141-157), principles v1.33 (P14,
 P16), `docs/design-principles-history.md`, the regenerated
-`.cursor/rules/design-principles.mdc`, and the
-`design-principles.md` row of `docs/AGENTS.md`, which says that each new
-version moves its predecessor's entry to the history file (REQ-HRN-265).
+`.cursor/rules/design-principles.mdc`, and the `design-principles.md` row
+of `docs/AGENTS.md`, which says that each new version moves its
+predecessor's entry to the history file (REQ-HRN-265).
 
 Still needed for v1.7, each in its own change:
 
 - The root `AGENTS.md` "Read before working" points to `agents/profiles/`
   and `docs/engineering/context-profiles.md` once the commander replaces
-  D7141-074's reading ("Moving to profiles"), which D7141-157 did,
-  superseding D7141-151; until the profiles are on `main` it stays as it
-  is.
+  D7141-074's reading ("Moving to profiles"), which D7141-157 did, superseding
+  D7141-151; until the profiles are on `main` it stays as it is.
 - `agents/prompts/doc-reviewer.md`, "Read first" step 3: read the section
   each link targets and search for other files on the topic, as the
   `doc-reviewer` profile says, in place of every linked file in full.
@@ -232,9 +231,9 @@ missions of RFC-0016, "Changes other documents need"):
   (mission 65ce-12-5).
 - Every other file citing the superseded REQ-HRN-282 as current
   (`docs/features.json`, `docs/engineering/credential-deny-rules.md`,
-  RFC-0014, `tools/repo-check`): REQ-HRN-080 in its place (mission 65ce-12-5, v0.0,
-  with its settings change); `agents/rules/harness.md` (`HRN-4`) and
-  RFC-0004 v1.25 (T13, T14, T16 and T24) already do so.
+  RFC-0014, `tools/repo-check`): REQ-HRN-080 in its place (mission
+  65ce-12-5, v0.0, with its settings change); `agents/rules/harness.md`
+  (`HRN-4`) and RFC-0004 v1.25 (T13, T14, T16 and T24) already do so.
 - `tools/agent-hooks/`: the `pr-preflight` hook and its wiring in
   `.claude/settings.json`, `.cursor/hooks.json` and, after its probe,
   `.agents/hooks.json`; the Hooks table names its file (mission

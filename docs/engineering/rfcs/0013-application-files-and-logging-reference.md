@@ -18,6 +18,6 @@ Version 1.5 answered these questions. Version 1.6 closed them.
   same name on every OS, and none keeps Spotlight out of the library
   ([RFC-0013, "Backups and
   indexers"](../../../rfcs/0013-application-files-and-logging.md#backups-and-indexers)).
-  D7141-146: no macOS-only marker, and the first-run notice
-  says that Spotlight may index the library's file names and sizes in
-  Application Support and extracts no text (RFC-0001 REQ-UI-115).
+  D7141-146: no macOS-only marker, and the first-run notice says that
+  Spotlight may index the library's file names and sizes in Application
+  Support and extracts no text (RFC-0001 REQ-UI-115).

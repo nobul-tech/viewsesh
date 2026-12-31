@@ -20,10 +20,10 @@ Antigravity (root `CLAUDE.md` 559, `AGENTS.md` 8,527,
 `len()`), 260, 39 and 597 characters under since-superseded REQ-HRN-204's
 24,000. D65ce-011 raised the budget by half to 36,000 characters
 (REQ-HRN-152), which leaves 12,260, 12,039 and 12,597 characters of room
-at that commit. With
-principles v1.42 (pull request #140) the totals are 24,152, 24,373 and
-23,815 characters, 11,848, 11,627 and 12,185 under 36,000; the first two
-would have failed since-superseded REQ-HRN-204's 24,000.
+at that commit. With principles v1.42 (pull request #140) the totals are
+24,152, 24,373 and 23,815 characters, 11,848, 11,627 and 12,185 under
+36,000; the first two would have failed since-superseded REQ-HRN-204's
+24,000.
 
 On 2026-12-12, after principles v1.37 recorded D717a-001 to 007 and
 `npm run agents:sync` regenerated `.agents/rules/design-principles.md`,
@@ -35,11 +35,10 @@ for Antigravity, counted with Python's `len()` (root `CLAUDE.md` 684,
 1,672 characters under since-superseded REQ-HRN-204's 24,000-character soft
 budget. Earlier snapshots (Claude Code and Cursor): 22,131 and 22,350 at
 `729857b` (principles v1.36; Antigravity estimated ~21,607 before
-generation);
-21,246 and 21,470 at `5287e89` (principles v1.35); 23,753 and 23,985 at
-`60efe56` (principles v1.34); 23,273 and 23,505 at `a71d4b8` (RFC-0005
-v1.7); 26,876 and 27,118 at `ce3e010` before version history moved to
-`docs/design-principles-history.md` (RFC-0005 REQ-HRN-265).
+generation); 21,246 and 21,470 at `5287e89` (principles v1.35); 23,753 and
+23,985 at `60efe56` (principles v1.34); 23,273 and 23,505 at `a71d4b8`
+(RFC-0005 v1.7); 26,876 and 27,118 at `ce3e010` before version history
+moved to `docs/design-principles-history.md` (RFC-0005 REQ-HRN-265).
 
 ## REF-0014-03
 
@@ -64,10 +63,10 @@ v1.7); 26,876 and 27,118 at `ce3e010` before version history moved to
   subscriptions; other harnesses wait until a maintainer uses one.
 - May the live and behavioural tiers run in CI with the maintainer's
   subscription tokens as repository secrets (from design review e44a-3's
-  finding M2)? Answered by the commander (D7141-142,
-  D7141-143, quoted in Motivation): no; Claude Code's tiers run in CI
-  through OIDC federation, and Cursor's and Antigravity's stay on his
-  machine (D40ff-001). Before `harness-eval.yml`'s `harness-eval` job is
+  finding M2)? Answered by the commander (D7141-142, D7141-143, quoted
+  in Motivation): no; Claude Code's tiers run in CI through OIDC
+  federation, and Cursor's and Antigravity's stay on his machine
+  (D40ff-001). Before `harness-eval.yml`'s `harness-eval` job is
   added: Claude Code's tool-evaluation record and exact pin, plus
   tool-evaluation records and pins for the three Actions the workflow uses
   (`actions/cache`, `actions/upload-artifact` and
@@ -91,8 +90,8 @@ v1.7); 26,876 and 27,118 at `ce3e010` before version history moved to
   stays read-only (REQ-HRN-240; "Local scheduled run").
 - How are cost figures shown, in a public status issue? Answered by the
   commander (D7141-155): as the run's total and its mean per trial, per
-  harness and model, in the status issue and the job
-  summary (REQ-HRN-233, 241), with no switch to hide them, the session
-  commander's reading of his answer (review after); they hold no
-  account or billing detail, as the release's validation report already
-  publishes such figures ("Results and release review").
+  harness and model, in the status issue and the job summary (REQ-HRN-233,
+  241), with no switch to hide them, the session commander's reading of his
+  answer (review after); they hold no account or billing detail, as the
+  release's validation report already publishes such figures ("Results and
+  release review").

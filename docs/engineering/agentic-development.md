@@ -234,7 +234,7 @@ Test integrity rules for agents:
   requirement IDs at the PR's test commit and requires them to fail by an
   assertion, as opposed to a compile error, then requires them to pass at
   the head. It is a required check and posts a PR comment, so the proof
-  survives squash merges (REQ-BLD-043, 044).
+  survives squash merges (REQ-BLD-043, REQ-BLD-128).
 - **Tests are protected.** The `test-integrity` CI job fails a PR that edits
   a test file after its first passing commit, lowers a test file's assertion
   count, or adds `.only`, `.skip` or `todo`, unless the PR body lists the

@@ -63,11 +63,10 @@ v1.1 closes these v1.0 questions. The commander's turn-45 answers
 settled the repository model (D7141-057), the OS versions (the
 since-superseded D7141-059; D7141-085 below), update checks (D7141-061;
 RFC-0010), npm publishing (D7141-057: the CLI, as `viewsesh`), required
-approvals, the badge and Discussions (D7141-062)
-and the security settings (D7141-075); his turn-46 answers settled the
-linter, the test runner and the packager (D7141-069: Biome, Vitest,
-Electron Forge), the security-release exception to the age rule
-(D7141-070, "Toolchain") and
+approvals, the badge and Discussions (D7141-062) and the security
+settings (D7141-075); his turn-46 answers settled the linter, the test
+runner and the packager (D7141-069: Biome, Vitest, Electron Forge), the
+security-release exception to the age rule (D7141-070, "Toolchain") and
 [RFC acceptance](../../../rfcs/0000-rfc-process.md#lifecycle) (D7141-071).
 The changes made with v1.1 settled RFC-0007's bot exemptions (RFC-0007 v1.2)
 and the methodology's build-hash sentence (v0.7), and GitHub's runner list
@@ -119,11 +118,10 @@ tool?": the release-please CLI, not its Action, run by `ci:release`
 
 v1.20 closes one more. The commander's D717a-001, superseding D7141-017,
 settled "How does the CI review action get Anthropic access?": CI keeps
-only the single
-`main`-scoped Anthropic OIDC federation rule, and pull request reviews
-stay session-driven with no CI review action and no second federation rule
-("CI workflows"; narrowing D7141-142). v1.26: D65ce-024 partly reverses
-that answer with one advisory API review under the same rule ("CI
-workflows", RFC-0016 REQ-DLV-070 to 075).
+only the single `main`-scoped Anthropic OIDC federation rule, and pull
+request reviews stay session-driven with no CI review action and no second
+federation rule ("CI workflows"; narrowing D7141-142). v1.26: D65ce-024
+partly reverses that answer with one advisory API review under the same
+rule ("CI workflows", RFC-0016 REQ-DLV-070 to 075).
 
 v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
