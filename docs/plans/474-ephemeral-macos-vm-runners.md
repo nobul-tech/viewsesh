@@ -50,6 +50,11 @@ v1.0 (2026-12-31): first version, written with the design pull request for
   runners; its key lives only in the runner account.
 - `D2f16-018`: the design lives in Proposed RFC-0043, its security
   requirements included until the commander accepts it.
+- `D2f16-019`: the rule that no token enters a VM covers the App's
+  installation tokens and its key; a VM receives only GitHub's one-job
+  runner configuration.
+- `D2f16-020`: the security requirements stay in RFC-0043 after its
+  acceptance, and RFC-0004 T28 points to them.
 
 ## Why the runner account needs a keychain
 
@@ -78,12 +83,14 @@ below map onto it. Each ends with its evidence, and steps marked
    tool applies the new approval setting. Done when
    `npm run repo:settings -- --check` exits 0.
 3. **Commander rulings still open** (RFC-0043 "Unresolved questions"):
-   Tart's trial approval, the root-owned install of its Softnet network
-   helper and the gateway reach it leaves, and the registration key's
-   residual risk at App creation.
-4. **Gated host setup the maintainer authenticates.** Tart's trial with
-   Softnet, the runner account, the pinned Tart and Softnet installs, the
-   App and its key.
+   the root-owned install of the Softnet network helper, the gateway
+   reach it leaves and the listener of the qualification's network
+   probe; Tart's and Softnet's trial approval; and the registration
+   key's residual risk at App creation. The commander's acceptance of
+   RFC-0043 comes before the first qualification.
+4. **Gated host setup the maintainer authenticates.** The runner account,
+   then Tart's trial with Softnet in that account, the pinned Tart and
+   Softnet installs, the App and its key.
 5. **Controller, workflow and checks, test-first.** Failing
    requirement-named tests, independent pre-implementation review
    (`REQ-PRC-134`), then the implementation by a different agent, with

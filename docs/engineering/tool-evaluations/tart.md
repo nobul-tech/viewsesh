@@ -212,10 +212,13 @@ tagged release, are to be confirmed at Phase 2.
 
 ## Phase 2 test
 
-For the commander to run on the maintainer's Mac, in a logged-in session of
-the user that will run the controller (D7141-095). The clone downloads a
-large image; the quick start's base image is 25 GB [S7]. Nothing here runs
-until then.
+For the maintainer to run on his Mac, in a logged-in session of the runner
+account that will run the controller (D7141-095), as step 4 of RFC-0043's
+"Bring-up and requalification" list: after the account exists (step 2)
+and the commander has ruled on Softnet's root-owned install (step 3),
+with Softnet installed root-owned first. The commander approves the
+result at step 5. The clone downloads a large image; the quick start's
+base image is 25 GB [S7]. Nothing here runs until then.
 
 ```text
 brew install openai/tools/tart
