@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-010
 created: "2026-12-09"
-version: "1.15"
+version: "1.16"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,14 @@ superseded_by: []
 
 Versions:
 
+- v1.16 (2026-12-31, `#482`; citation-only, `D1062-001`, no requirement
+  changed): repoints the Dependabot citation in `## Motivation`'s decision
+  list and `REF-0014-03` in
+  [0014-harness-evaluation-reference.md](../docs/engineering/rfcs/0014-harness-evaluation-reference.md)
+  from the superseded RFC-0008 Dependabot row to its successor `REQ-BLD-272`
+  (RFC-0008 v1.43), keeps every frozen `REQ-HRN-*` row intact, and archives
+  `v1.13` in
+  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.15 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
   `D1062-009` in place of superseded `D7141-095` and RFC-0008
   `REQ-BLD-239` in place of superseded `REQ-BLD-095` across prose and
@@ -46,19 +54,7 @@ Versions:
   `REQ-HRN-263, 264` to `REQ-HRN-081, 263` (`D1062-001`), keeps every frozen
   `REQ-HRN-*` row intact, and archives `v1.11` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
-- v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
-  after): applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
-  across active prose and retained Accepted requirements `REQ-HRN-202`,
-  `REQ-HRN-217`, `REQ-HRN-244` and `REQ-HRN-245` (zero behavioral or ID
-  changes); replaces legacy `RFI` citations with governing `D*` IDs, updates
-  superseded `D7141-089`/`D7141-092`, `REQ-HRN-010`/`256`/`258`–`260`,
-  `262`/`282` and `REQ-BLD-044` citations to active successors (adding
-  `docs/engineering/active-decisions.md` and `tools/governance/` to Harness
-  artifacts and `governance:sync` `REQ-GOV-060`/`071`/`075` in Must-fail
-  proofs), clarifies open reserved slots `166` to `169` under `REQ-HRN-153`
-  to `169`, and archives `v1.10` in
-  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
-- Older versions (v1.0 to v1.12): see
+- Older versions (v1.0 to v1.13): see
   [version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 
 ## Summary
@@ -181,7 +177,7 @@ Decisions this follows ([decision log](../docs/decisions.md)):
   status issue and the job summary as totals and per-trial means per
   harness and model, with no switch to hide them (that last part is the
   session commander's reading of his answer, review after).
-- D717a-013 and D717a-017: Dependabot (`RFC-0008` REQ-BLD-129) and
+- D717a-013 and D717a-017: Dependabot (`RFC-0008` REQ-BLD-272) and
   `ci:dependency-gate` (REQ-BLD-131) own Action pins while `session-context`
   monitors `pins.yml` for >48h gaps (REQ-HRN-151), and
   `HARNESS_EVAL_CI_ENABLED=false` provides the Plan B local `launchd`
@@ -1497,7 +1493,7 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
   (`TC-0014-01`): verification cases mapping all 64 active RFC-0014
   `REQ-HRN-*` requirements to test layers.
 - [Version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
-  (`Versions`): archived change log entries `v1.0` through `v1.12`.
+  (`Versions`): archived change log entries `v1.0` through `v1.13`.
 
 ## Sources
 

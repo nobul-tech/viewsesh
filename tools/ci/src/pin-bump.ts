@@ -1,9 +1,22 @@
 // Automated toolchain pin-bump job (`npm run ci:pin-bump`, RFC-0008 REQ-BLD-133; D7141-094, D7141-117, D717a-013, D717a-015, D40ff-008).
+// The CodeQL Action move follows REQ-BLD-270, REQ-BLD-271 and REQ-BLD-273 (D2f16-010, D2f16-011).
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { isScalar, parseDocument, visit } from 'yaml';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 import { parseWorkflowActionUses } from '../../repo-check/src/tool-pins.ts';
+import {
+  BARE_VERSION_RE,
+  BUNDLE_PREFIX,
+  bareBundleVersion,
+  compareParts,
+  GHSA_RE,
+  OBJECT_SHA_RE,
+  RELEASE_TAG_RE,
+  rejectedForm,
+  versionParts,
+} from './codeql-pin.ts';
 import { mintAppJwt } from './merge.ts';
 
 type StrMap = Record<string, string>;
@@ -12,7 +25,7 @@ type HttpResp = { ok: boolean; status: number; text: string; data: unknown };
 type FetchCtx = { fetch: typeof globalThis.fetch; sleep: (ms: number) => Promise<void>; token?: string };
 type PrRes = { url: string; action: 'created' | 'updated' };
 type RunCtx = { root: string; pins: Json; nowMs: number; ctx: FetchCtx; skipped: PinBumpSkipped[]; errors: PinBumpError[] };
-export type PinBumpErrorKind = 'checksum-mismatch' | 'http-403-workflows' | 'upstream-error' | 'invalid-config';
+export type PinBumpErrorKind = 'checksum-mismatch' | 'http-403-workflows' | 'upstream-error' | 'invalid-config' | 'codeql-pin' | 'stale-reference';
 export type PinBumpSkipped = { pin: string; reason: string };
 export type PinBumpError = { pin: string; kind: PinBumpErrorKind; message: string; remediation: string };
 type PinMeta = { pin: string; branch: string; title: string; from: string; to: string; record: string; securityFix: boolean };
@@ -378,31 +391,371 @@ async function evalZizmor(s: RunCtx) {
   }
   return undefined;
 }
-async function evalCodeql(s: RunCtx) {
-  const q = obj(obj(s.pins, 'actions'), 'codeql');
-  const [curTag, curB] = [str(q?.tag), str(q?.bundleVersion)];
-  const [repo, rec] = [str(q?.repo) ?? 'github/codeql-action', str(q?.record) ?? 'docs/engineering/tool-evaluations/codeql-action.md'];
-  const tMaj = parseVer(curTag)?.[0];
-  if (!curTag || !curB || tMaj === undefined) return undefined;
-  for (const c of await ghReleases(s, repo, tMaj, curTag.replace(/^v/, ''), false, 'codeql')) {
-    const sha = await resolveTagSha(s, repo, c.tag);
-    if (!sha) continue;
-    const defR = await httpGet(`${RAW}/${repo}/${sha}/src/defaults.json`, s.ctx);
-    const bv = defR.ok && isObj(defR.data) ? str(defR.data.bundleVersion) : undefined;
-    if (!bv) continue;
-    let bR = await httpGet(`${GH}/repos/${repo}/releases/tags/codeql-bundle-v${bv}`, s.ctx);
-    if (!bR.ok) bR = await httpGet(`${GH}/repos/${repo}/releases/tags/v${bv}`, s.ctx);
-    const bMs = bR.ok && isObj(bR.data) ? parseMs(str(bR.data.published_at)) : undefined;
-    if (bMs === undefined) continue;
-    const pubMs = Math.max(c.pubMs, bMs);
-    const gate = await checkGate(s, pubMs, repo, curTag.replace(/^v/, ''), c.ver);
-    if (!gate.ok) continue;
-    const pinsJson = patchPins(s.pins, (n) => Object.assign((n.actions as Json).codeql as Json, { sha, tag: c.tag, version: c.ver, bundleVersion: bv }));
-    const files = { '.github/tool-pins.json': pinsJson, ...updateWfAction(s.root, repo, sha, c.tag) };
-    const title = `chore(pins): bump codeql-action to ${c.tag} (bundle ${bv})`;
-    return mkChange(s, 'codeql', [`${curTag}/${curB}`, `${c.tag}/${bv}`], rec, pubMs, files, gate.adv, title);
+// ---- CodeQL Action move (REQ-BLD-270, REQ-BLD-271, REQ-BLD-273) ----
+// Every upstream-derived string a summary line prints outside the validated forms (tag, version, SHA, bundle version, GHSA
+// identifier) appears only in REQ-BLD-270's rejected-value form inside a Markdown code span; advisory free text appears nowhere.
+
+const CQL_REPO = 'github/codeql-action';
+const CQL_API = `${GH}/repos/${CQL_REPO}`;
+const CQL_RECORD = 'docs/engineering/tool-evaluations/codeql-action.md';
+const MAX_PEELS = 5;
+const MAX_PAGES = 100;
+const CQL_RERUN = 'Rerun pins.yml once the GitHub API recovers or the upstream release is complete.';
+type Triple = [number, number, number];
+/** One GitHub read under REQ-BLD-271: the JSON body and the `Link` next URL, or the HTTP status, a network error or a parse error. */
+type GhRead = { ok: true; data: unknown; next?: string } | { ok: false; status?: number; network?: boolean; parse?: string };
+type GhFailure = Extract<GhRead, { ok: false }>;
+type TagLookup = { sha: string } | { url: string; failure: string };
+type CqlCandidate = { tag: string; parts: Triple; published: unknown };
+
+/** The raw `rel="next"` URL of a `Link` header, or undefined. */
+function linkNext(header: string | null): string | undefined {
+  for (const part of (header ?? '').split(',')) {
+    const m = /^\s*<([^>]*)>\s*;(.*)$/.exec(part);
+    if (m && /\brel\s*=\s*"?[^";]*\bnext\b/.test(m[2])) return m[1];
   }
   return undefined;
+}
+/** A value printed in REQ-BLD-270's rejected-value form inside a Markdown code span. */
+const spanOf = (v: unknown): string => `\`${rejectedForm(v)}\``;
+/** The status, network error or parse error of a failed read; a parse error names no HTTP status. */
+const readFailure = (r: GhFailure): string =>
+  r.parse !== undefined
+    ? `parse error: ${r.parse}`
+    : r.status === 404
+      ? 'HTTP 404'
+      : r.status !== undefined
+        ? `HTTP ${r.status} after ${MAX_RETRIES + 1} attempts`
+        : `a network error after ${MAX_RETRIES + 1} attempts`;
+
+/**
+ * GET `url` under REQ-BLD-271: HTTP 404 returns at once; a network error or any other non-success status is retried three times
+ * (four attempts); a success body that is not JSON is a parse error. `Link` is read only when `wantLink` is set.
+ */
+async function ghRead(ctx: FetchCtx, url: string, wantLink = false): Promise<GhRead> {
+  const headers: StrMap = { 'user-agent': 'viewsesh-pin-bump', accept: 'application/json' };
+  if (ctx.token && (url.startsWith(`${GH}/`) || url.startsWith(`${RAW}/`))) headers.authorization = `Bearer ${ctx.token}`;
+  let last: GhFailure = { ok: false, network: true };
+  for (let i = 0; i <= MAX_RETRIES; i += 1) {
+    if (i > 0) await ctx.sleep(250 * 2 ** (i - 1));
+    let res: Response;
+    let text: string;
+    try {
+      res = await ctx.fetch(url, { headers });
+      text = await res.text();
+    } catch {
+      last = { ok: false, network: true };
+      continue;
+    }
+    if (res.status === 404) return { ok: false, status: 404 };
+    if (!res.ok) {
+      last = { ok: false, status: res.status };
+      continue;
+    }
+    try {
+      return { ok: true, data: JSON.parse(text), next: wantLink ? linkNext(res.headers.get('link')) : undefined };
+    } catch {
+      return { ok: false, parse: 'the response body is not JSON' };
+    }
+  }
+  return last;
+}
+
+/**
+ * Reads every page of a GitHub list from `firstUrl`, following `Link` next URLs that start with `https://api.github.com/` (REQ-BLD-271).
+ * A failed page, or a next URL left unrequested, ends the read; `failure` names its URL (a followed or unrequested `Link` URL in
+ * rejected-value form) and the HTTP status or parse error, and `items` holds the pages already read.
+ */
+async function readPages(ctx: FetchCtx, firstUrl: string): Promise<{ items: unknown[]; failure?: string }> {
+  const items: unknown[] = [];
+  const seen = new Set<string>();
+  let [url, shown] = [firstUrl, firstUrl];
+  for (let page = 1; ; page += 1) {
+    seen.add(url);
+    const r = await ghRead(ctx, url, true);
+    if (!r.ok) return { items, failure: `${shown}: ${readFailure(r)}` };
+    if (!Array.isArray(r.data)) return { items, failure: `${shown}: parse error: the page is not a JSON array` };
+    items.push(...r.data);
+    if (r.next === undefined) return { items };
+    const next = spanOf(r.next);
+    if (!r.next.startsWith(`${GH}/`)) return { items, failure: `${next}: parse error: the Link next URL is outside ${GH}/ and was left unrequested` };
+    if (seen.has(r.next) || page >= MAX_PAGES)
+      return { items, failure: `${next}: parse error: the Link next URL repeats a page or passes ${MAX_PAGES} pages and was left unrequested` };
+    [url, shown] = [r.next, next];
+  }
+}
+
+/**
+ * REQ-BLD-273 (b): the commit a CodeQL Action tag peels to, read from `git/ref/tags/<tag>` and peeled at most five times through
+ * `git/tags/<sha>`; each object SHA is checked against ^[0-9a-f]{40}$ before it is requested or written. `tag` is a validated
+ * `v<X.Y.Z>`.
+ */
+async function peelTag(ctx: FetchCtx, tag: string): Promise<TagLookup> {
+  let url = `${CQL_API}/git/ref/tags/${tag}`;
+  let r = await ghRead(ctx, url);
+  for (let peels = 0; ; peels += 1) {
+    if (!r.ok) return { url, failure: readFailure(r) };
+    const o = obj(r.data, 'object');
+    const [type, sha] = [o?.type, o?.sha];
+    if (typeof sha !== 'string' || !OBJECT_SHA_RE.test(sha))
+      return { url, failure: `parse error: the object SHA ${spanOf(sha)} is not 40 lowercase hex digits` };
+    if (type === 'commit') return { sha };
+    if (type !== 'tag') return { url, failure: `parse error: the object type ${spanOf(type)} is neither a tag nor a commit` };
+    if (peels === MAX_PEELS) return { url, failure: `parse error: the object is still a tag after ${MAX_PEELS} peels` };
+    url = `${CQL_API}/git/tags/${sha}`;
+    r = await ghRead(ctx, url);
+  }
+}
+
+/** The CodeQL `uses:` values of a workflow or composite action: source offsets of each scalar and its parsed value. */
+function codeqlUses(text: string): { refs: Array<{ start: number; end: number; value: string }>; parses: boolean } {
+  const doc = parseDocument(text);
+  const refs: Array<{ start: number; end: number; value: string }> = [];
+  visit(doc, {
+    Pair(_, pair) {
+      if (!isScalar(pair.key) || pair.key.value !== 'uses' || !isScalar(pair.value) || typeof pair.value.value !== 'string') return;
+      const [value, range] = [pair.value.value, pair.value.range];
+      const name = value.includes('@') ? value.slice(0, value.indexOf('@')) : value;
+      if (range && (name === CQL_REPO || name.startsWith(`${CQL_REPO}/`))) refs.push({ start: range[0], end: range[1], value });
+    },
+  });
+  return { refs, parses: doc.errors.length === 0 };
+}
+
+/** The files REQ-BLD-273 (e) reads: `.github/workflows/*.y(a)ml` and `.github/actions/**\/action.y(a)ml`, `**` matching zero or more directories. */
+function codeqlRefFiles(root: string): string[] {
+  const out = [...listWorkflows(root)];
+  const walk = (rel: string): void => {
+    const entries = fs.readdirSync(path.join(root, ...rel.split('/')), { withFileTypes: true });
+    for (const d of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      if (isMacosMetadata(d.name)) continue;
+      if (d.isDirectory()) walk(`${rel}/${d.name}`);
+      else if (d.isFile() && (d.name === 'action.yml' || d.name === 'action.yaml')) out.push(`${rel}/${d.name}`);
+    }
+  };
+  if (fs.existsSync(path.join(root, '.github', 'actions'))) walk('.github/actions');
+  return out;
+}
+
+const TRAILING_VERSION_COMMENT = /^(\s+#\s*v)(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\s*)$/;
+/**
+ * REQ-BLD-273 (e): rewrites every CodeQL reference to `newSha`, changing only a 40-hex ref after `@` and the version of a trailing
+ * `# v<X.Y.Z>` comment on that line, then lists each reference that still holds another ref or another `# v<X.Y.Z>` comment.
+ */
+function rewriteCodeqlRefs(root: string, newSha: string, newVer: string): { files: StrMap; stale: string[] } {
+  const [files, stale] = [{} as StrMap, [] as string[]];
+  for (const rel of codeqlRefFiles(root)) {
+    const before = readRel(root, rel);
+    if (before === undefined) continue;
+    const found = codeqlUses(before);
+    if (found.refs.length === 0) continue;
+    let text = before;
+    for (const ref of [...found.refs].sort((a, b) => b.start - a.start)) {
+      const src = text.slice(ref.start, ref.end).replace(/@[0-9a-f]{40}(["']?)$/, `@${newSha}$1`);
+      const lineEnd = text.indexOf('\n', ref.end) === -1 ? text.length : text.indexOf('\n', ref.end);
+      const rest = text.slice(ref.end, lineEnd).replace(TRAILING_VERSION_COMMENT, (_m, lead: string, _x, _y, _z, tail: string) => `${lead}${newVer}${tail}`);
+      text = `${text.slice(0, ref.start)}${src}${rest}${text.slice(lineEnd)}`;
+    }
+    const after = codeqlUses(text);
+    if (!after.parses) stale.push(`${rel}: the rewritten file does not parse as YAML, so its github/codeql-action references cannot be checked`);
+    for (const ref of after.refs) {
+      const line = text.slice(0, ref.start).split('\n').length;
+      const lineEnd = text.indexOf('\n', ref.end) === -1 ? text.length : text.indexOf('\n', ref.end);
+      const rest = text.slice(ref.end, lineEnd);
+      const at = ref.value.indexOf('@');
+      // Only a trailing comment that is exactly # v<X.Y.Z> is the version comment; one of another form (# v4, or # v<X.Y.Z> with
+      // further text) stays as written and is not checked (REQ-BLD-273 (e)).
+      const comment = TRAILING_VERSION_COMMENT.exec(rest);
+      if (at === -1 || ref.value.slice(at + 1) !== newSha)
+        stale.push(`${rel} line ${line}: the github/codeql-action reference ${spanOf(ref.value)} holds a ref other than the new SHA ${newSha}`);
+      else if (comment !== null && comment.slice(2, 5).join('.') !== newVer)
+        stale.push(`${rel} line ${line}: the github/codeql-action reference carries a version comment ${spanOf(rest.trim())} other than # v${newVer}`);
+    }
+    if (text !== before) files[rel] = text;
+  }
+  return { files, stale };
+}
+
+/** True when advisory `a` meets every condition of REQ-BLD-273 (d) for a candidate `cand` above the pinned `pin`, its `ghsa_id` aside. */
+function advisoryInRange(a: unknown, pin: Triple, cand: Triple): boolean {
+  if (!isObj(a) || a.state !== 'published' || a.withdrawn_at !== null || !Array.isArray(a.vulnerabilities)) return false;
+  return a.vulnerabilities.some((v) => {
+    const pkg = obj(v, 'package');
+    if (!isObj(v) || pkg?.ecosystem !== 'actions' || pkg?.name !== CQL_REPO || typeof v.patched_versions !== 'string') return false;
+    const patched = v.patched_versions.trim();
+    const parts = BARE_VERSION_RE.test(patched) ? versionParts(patched) : undefined;
+    return parts !== undefined && compareParts(parts, pin) > 0 && compareParts(parts, cand) <= 0;
+  });
+}
+
+/** Moves `github/codeql-action` atomically under REQ-BLD-270, REQ-BLD-271 and REQ-BLD-273, reporting every failure in `s.errors`. */
+async function evalCodeql(s: RunCtx): Promise<PinChange | undefined> {
+  // An absent actions.codeql entry is a missing tag under REQ-BLD-273 (a): (a) below names actions.codeql.tag as absent, exit 1.
+  const q: Json = obj(obj(s.pins, 'actions'), 'codeql') ?? {};
+  const rec = str(q.record) ?? CQL_RECORD;
+  const pinErr = (message: string, remediation: string): undefined => fail(s, 'codeql', 'codeql-pin', message, remediation);
+  const upErr = (message: string, remediation: string): undefined => fail(s, 'codeql', 'upstream-error', message, remediation);
+  const PIN_FIX = 'Correct actions.codeql in .github/tool-pins.json (tag v<X.Y.Z>, version <X.Y.Z>, sha the commit that tag peels to), then rerun pins.yml.';
+  const tags = new Map<string, Promise<TagLookup>>();
+  const lookup = (tag: string): Promise<TagLookup> => {
+    let pending = tags.get(tag);
+    if (pending === undefined) {
+      pending = peelTag(s.ctx, tag);
+      tags.set(tag, pending);
+    }
+    return pending;
+  };
+
+  // (a) The current pin: a v<X.Y.Z> tag, the version it names and the commit it peels to.
+  const [tag, version, pinSha] = [q.tag, q.version, q.sha];
+  if (typeof tag !== 'string' || !RELEASE_TAG_RE.test(tag))
+    return pinErr(`actions.codeql.tag ${spanOf(tag)} is not v<X.Y.Z>; no CodeQL candidate was evaluated`, PIN_FIX);
+  if (version !== tag.slice(1))
+    return pinErr(`actions.codeql.version ${spanOf(version)} disagrees with actions.codeql.tag ${tag}; no CodeQL candidate was evaluated`, PIN_FIX);
+  const pinned = await lookup(tag);
+  if ('failure' in pinned)
+    return upErr(
+      `actions.codeql.tag ${tag}: the tag lookup ${pinned.url} failed with ${pinned.failure}; no CodeQL candidate was evaluated`,
+      `Wait for the GitHub API to recover or correct actions.codeql.tag in .github/tool-pins.json, then rerun pins.yml.`,
+    );
+  if (pinSha !== pinned.sha)
+    return pinErr(`actions.codeql.sha ${spanOf(pinSha)} is not the commit ${pinned.sha} that ${tag} peels to; no CodeQL candidate was evaluated`, PIN_FIX);
+  const pinParts = versionParts(tag) as Triple;
+  const stored = q.bundleVersion;
+  const from = `${tag}/${typeof stored === 'string' && BARE_VERSION_RE.test(stored) ? stored : rejectedForm(stored)}`;
+
+  // (c) Candidates: Releases not marked pre-release, tagged v<X.Y.Z> on the pinned major line and above the pin, highest first.
+  const listUrl = `${CQL_API}/releases?per_page=100`;
+  const list = await readPages(s.ctx, listUrl);
+  if (list.failure !== undefined) upErr(`Releases list page ${list.failure}; candidates from the pages already read were still evaluated`, CQL_RERUN);
+  const byTag = new Map<string, CqlCandidate>();
+  for (const x of list.items) {
+    if (!isObj(x) || x.prerelease === true || typeof x.tag_name !== 'string' || !RELEASE_TAG_RE.test(x.tag_name)) continue;
+    const parts = versionParts(x.tag_name) as Triple;
+    if (parts[0] === pinParts[0] && compareParts(parts, pinParts) > 0 && !byTag.has(x.tag_name))
+      byTag.set(x.tag_name, { tag: x.tag_name, parts, published: x.published_at });
+  }
+  const cands = [...byTag.values()].sort((a, b) => compareParts(b.parts, a.parts));
+
+  // (d) The repository advisories, read at most once per run and only when a candidate is younger than 30 days.
+  let advisories: Promise<{ items: unknown[]; failure?: string }> | undefined;
+  const reported = new Set<unknown>();
+  const admittingAdvisory = async (cand: Triple): Promise<string | undefined> => {
+    if (advisories === undefined) {
+      advisories = readPages(s.ctx, `${CQL_API}/security-advisories?per_page=100`);
+      const read = await advisories;
+      if (read.failure !== undefined)
+        upErr(`Security advisories page ${read.failure}; no advisory admits a candidate in this run`, `${CQL_RERUN} Young candidates stay waiting.`);
+    }
+    const read = await advisories;
+    if (read.failure !== undefined) return undefined;
+    // Every in-range advisory is checked before the first valid identifier is returned, so a malformed ghsa_id after a valid one
+    // is still named and the run still exits 1 (REQ-BLD-273 (d)); each advisory counts on its own.
+    let admitting: string | undefined;
+    for (const a of read.items) {
+      if (!advisoryInRange(a, pinParts, cand)) continue;
+      const id = isObj(a) && Object.hasOwn(a, 'ghsa_id') ? a.ghsa_id : undefined;
+      if (typeof id === 'string' && GHSA_RE.test(id)) {
+        admitting ??= id;
+        continue;
+      }
+      if (!reported.has(a)) {
+        reported.add(a);
+        upErr(
+          `a published advisory for ${CQL_REPO} carries the ghsa_id ${spanOf(id)}, which is not a GHSA identifier, so it admits no candidate`,
+          'Read the advisory and, where it names a fix, move github/codeql-action by hand under D7141-070, then rerun pins.yml.',
+        );
+      }
+    }
+    return admitting;
+  };
+
+  for (const c of cands) {
+    const unresolvable = (detail: string): undefined => upErr(`candidate ${c.tag} is unresolvable: ${detail}`, CQL_RERUN);
+    // (b) and REQ-BLD-270: the tag's commit, its bare bundle version and its bundle Release.
+    const t = await lookup(c.tag);
+    if ('failure' in t) {
+      unresolvable(`the tag lookup ${t.url} failed with ${t.failure}`);
+      continue;
+    }
+    const defaultsUrl = `${RAW}/${CQL_REPO}/${t.sha}/src/defaults.json`;
+    const d = await ghRead(s.ctx, defaultsUrl);
+    if (!d.ok) {
+      unresolvable(`src/defaults.json ${defaultsUrl} failed with ${readFailure(d)}`);
+      continue;
+    }
+    const raw = isObj(d.data) && Object.hasOwn(d.data, 'bundleVersion') ? d.data.bundleVersion : undefined;
+    const bare = bareBundleVersion(raw);
+    if (bare === undefined) {
+      unresolvable(`src/defaults.json ${defaultsUrl}: parse error: bundleVersion ${spanOf(raw)} is not ${BUNDLE_PREFIX}<X.Y.Z> or <X.Y.Z>`);
+      continue;
+    }
+    const bundleTag = `${BUNDLE_PREFIX}${bare}`;
+    const bundleUrl = `${CQL_API}/releases/tags/${bundleTag}`;
+    const b = await ghRead(s.ctx, bundleUrl);
+    if (!b.ok) {
+      unresolvable(`bundle Release ${bundleTag} ${bundleUrl} failed with ${readFailure(b)}`);
+      continue;
+    }
+    const bundleMs = isObj(b.data) && typeof b.data.published_at === 'string' ? parseMs(b.data.published_at) : undefined;
+    const actionMs = typeof c.published === 'string' ? parseMs(c.published) : undefined;
+    if (bundleMs === undefined || actionMs === undefined) {
+      unresolvable(`parse error: the ${bundleMs === undefined ? `bundle Release ${bundleTag}` : `${c.tag} Release`} published_at is missing or unreadable`);
+      continue;
+    }
+    const pubMs = Math.max(actionMs, bundleMs);
+    const eligibleAt = new Date(pubMs + AGE_MS).toISOString();
+    const advisory = s.nowMs >= pubMs + AGE_MS ? undefined : await admittingAdvisory(c.parts);
+    if (s.nowMs < pubMs + AGE_MS && advisory === undefined) {
+      // (f) Listed as waiting before the next lower candidate is evaluated; the exit status stays as it is.
+      s.skipped.push({ pin: 'codeql', reason: `${c.tag} (bundle ${bare}) waiting: max(action, bundle) age reaches 30 days at ${eligibleAt}` });
+      continue;
+    }
+    // (e) The first eligible candidate: every workflow reference and actions.codeql move together.
+    const rewrite = rewriteCodeqlRefs(s.root, t.sha, c.tag.slice(1));
+    if (rewrite.stale.length > 0) {
+      for (const line of rewrite.stale)
+        fail(
+          s,
+          'codeql',
+          'stale-reference',
+          `${line}; no CodeQL pull request opened for ${c.tag}`,
+          'Pin the reference to the 40-hex commit SHA with a # v<X.Y.Z> comment, or correct the updater, then rerun pins.yml.',
+        );
+      return undefined;
+    }
+    const pinsJson = patchPins(s.pins, (n) =>
+      Object.assign((n.actions as Json).codeql as Json, { sha: t.sha, tag: c.tag, version: c.tag.slice(1), bundleVersion: bare }),
+    );
+    const title = `chore(pins): bump codeql-action to ${c.tag} (bundle ${bare})`;
+    return mkChange(s, 'codeql', [from, `${c.tag}/${bare}`], rec, pubMs, { '.github/tool-pins.json': pinsJson, ...rewrite.files }, advisory, title);
+  }
+  return undefined;
+}
+
+/**
+ * The version of the open CodeQL pull request on `branch`, read from its title, for REQ-BLD-273's open-pull-request exception;
+ * undefined when none is open, or `unknown` when the list cannot be read.
+ */
+async function openCodeqlPrVersion(fetchImpl: typeof globalThis.fetch, repo: string, token: string, branch: string): Promise<Triple | undefined | 'unknown'> {
+  const hq = encodeURIComponent(`${repo.split('/')[0]}:${branch}`);
+  let res: Response;
+  try {
+    res = await fetchImpl(`${GH}/repos/${repo}/pulls?state=open&head=${hq}&base=main`, { headers: ghHdr(token) });
+  } catch {
+    return 'unknown';
+  }
+  if (res.status === 404) return undefined;
+  if (!res.ok) return 'unknown';
+  let list: unknown;
+  try {
+    list = JSON.parse(await res.text());
+  } catch {
+    return 'unknown';
+  }
+  const title = Array.isArray(list) && isObj(list[0]) && typeof list[0].title === 'string' ? list[0].title : undefined;
+  const m = title === undefined ? null : /^chore\(pins\): bump codeql-action to (v\S+) /.exec(title);
+  return m && RELEASE_TAG_RE.test(m[1]) ? versionParts(m[1]) : undefined;
 }
 async function ghApi(fetchImpl: typeof globalThis.fetch, url: string, token: string, method = 'GET', body?: unknown): Promise<Json> {
   const res = await fetchImpl(url, { method, headers: ghHdr(token, body !== undefined), body: body !== undefined ? JSON.stringify(body) : undefined });
@@ -503,8 +856,25 @@ export async function runPinBump(opts: PinBumpOptions, deps?: PinBumpDeps): Prom
     try {
       const token = await mint(repo, appId as string, appKey as string, { ...APP_PERMS });
       if (env.GITHUB_ACTIONS === 'true') (deps?.stdout ?? ((t) => process.stdout.write(t)))(`::add-mask::${token}\n`);
-      for (const change of changes)
+      for (const change of changes) {
+        // REQ-BLD-273: after a CodeQL failure in this run, an open CodeQL pull request for a higher version stays as it is.
+        if (change.pin === 'codeql' && s.errors.some((e) => e.pin === 'codeql')) {
+          const open = await openCodeqlPrVersion(fetchImpl, repo, token, change.branch);
+          const next = versionParts(change.to.split('/')[0] ?? '');
+          if (open === 'unknown') {
+            fail(s, 'codeql', 'upstream-error', `the open CodeQL pull request on ${change.branch} could not be read, so none was opened or updated`, CQL_RERUN);
+            continue;
+          }
+          if (open !== undefined && next !== undefined && compareParts(open, next) > 0) {
+            s.skipped.push({
+              pin: 'codeql',
+              reason: 'the open CodeQL pull request for a higher version stays unchanged because this run had a CodeQL failure',
+            });
+            continue;
+          }
+        }
         openedPrs.push({ pin: change.pin, branch: change.branch, ...(await openPr({ change, repo, token, body: buildPrBody(change) })) });
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const isPerm = /\b(?:403|422)\b/.test(msg);

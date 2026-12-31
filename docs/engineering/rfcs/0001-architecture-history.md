@@ -9,6 +9,13 @@
 Undated entries refer to 2026-12-08, with design review by mission 7141-19 for
 v1.1 through v1.6.
 
+- v1.21 (2026-12-21, mission Mcdf7-004-consolidate-rfc0001-rfc0013):
+  documents the v0.1 vs v0.2 desktop and CLI intake boundary (D65ce-001,
+  D65ce-006, #210) under Design ("CLI in packaged builds"), and reconciles
+  CLI dispatch (#377), renderer and bundled-document status (#204, #205,
+  #306, D65ce-004) and RFC-0002 upgrade, timestamp and deletion interfaces
+  (#252, #362, #367) at `29400c66` under Test plan. Accepted requirement
+  IDs and obligations remain unchanged.
 - v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
   directory in development builds under D65ce-056 and fixes Markdown table
   spacing and the display of REQ-UI-031's message. Obligations stand.

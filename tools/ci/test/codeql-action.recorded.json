@@ -1,0 +1,729 @@
+{
+  "provenance": {
+    "source": "Unauthenticated public GitHub REST API responses for the public repository github/codeql-action. Only response bodies and the Link response header are kept; no request headers, tokens, cookies, rate-limit or request-id headers.",
+    "responses": {
+      "tagRef": {
+        "command": "curl -sS --fail-with-body -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/github/codeql-action/git/ref/tags/v4.39.3'",
+        "recorded_at": "2026-12-31T18:40:02Z",
+        "scrubbed_to": ["object.type", "object.sha"],
+        "rerecord": "Rerun this unauthenticated curl command (no token, no Authorization header), keep only the scrubbed_to fields, then rerun the (recorded) tests."
+      },
+      "tagObject": {
+        "command": "curl -sS --fail-with-body -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/github/codeql-action/git/tags/f3bbb05694c2f74569081c28664c0866d64dec21'",
+        "recorded_at": "2026-12-31T18:40:02Z",
+        "scrubbed_to": ["object.type", "object.sha"],
+        "rerecord": "Rerun this unauthenticated curl command (no token, no Authorization header), keep only the scrubbed_to fields, then rerun the (recorded) tests."
+      },
+      "releases": {
+        "command": "curl -sS --fail-with-body -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/github/codeql-action/releases?per_page=100'",
+        "recorded_at": "2026-12-31T18:40:03Z",
+        "scrubbed_to": ["the Link response header", "[].tag_name", "[].prerelease", "[].draft", "[].published_at"],
+        "rerecord": "Rerun this unauthenticated curl command (no token, no Authorization header), keep only the scrubbed_to fields, then rerun the (recorded) tests."
+      },
+      "advisories": {
+        "command": "curl -sS --fail-with-body -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/github/codeql-action/security-advisories?per_page=100'",
+        "recorded_at": "2026-12-31T18:40:03Z",
+        "scrubbed_to": [
+          "[].ghsa_id",
+          "[].state",
+          "[].withdrawn_at",
+          "[].published_at",
+          "[].vulnerabilities[].package.ecosystem",
+          "[].vulnerabilities[].package.name",
+          "[].vulnerabilities[].patched_versions",
+          "[].vulnerabilities[].first_patched_version"
+        ],
+        "rerecord": "Rerun this unauthenticated curl command (no token, no Authorization header), keep only the scrubbed_to fields, then rerun the (recorded) tests.",
+        "note": "Upstream sent no first_patched_version key in any vulnerabilities entry on 2026-12-31; the field is kept only where present."
+      }
+    }
+  },
+  "tagRef": {
+    "url": "https://api.github.com/repos/github/codeql-action/git/ref/tags/v4.39.3",
+    "body": {
+      "object": {
+        "type": "tag",
+        "sha": "f3bbb05694c2f74569081c28664c0866d64dec21"
+      }
+    }
+  },
+  "tagObject": {
+    "url": "https://api.github.com/repos/github/codeql-action/git/tags/f3bbb05694c2f74569081c28664c0866d64dec21",
+    "body": {
+      "object": {
+        "type": "commit",
+        "sha": "33d7b85da1a04171e211befe2c739303b9a4c066"
+      }
+    }
+  },
+  "releases": {
+    "url": "https://api.github.com/repos/github/codeql-action/releases?per_page=100",
+    "link": "<https://api.github.com/repositories/259445878/releases?per_page=100&page=2>; rel=\"next\", <https://api.github.com/repositories/259445878/releases?per_page=100&page=6>; rel=\"last\"",
+    "body": [
+      {
+        "tag_name": "v4.39.7",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-12-14T18:03:27Z"
+      },
+      {
+        "tag_name": "v3.39.7",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-12-14T18:03:28Z"
+      },
+      {
+        "tag_name": "v4.39.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-12-09T11:04:59Z"
+      },
+      {
+        "tag_name": "v3.39.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-12-09T11:24:41Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.7",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-12-14T17:56:13Z"
+      },
+      {
+        "tag_name": "v4.39.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-24T14:58:24Z"
+      },
+      {
+        "tag_name": "v3.39.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-24T15:59:20Z"
+      },
+      {
+        "tag_name": "v4.39.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-20T10:06:18Z"
+      },
+      {
+        "tag_name": "v3.39.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-20T10:43:04Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-24T09:57:45Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-19T14:50:33Z"
+      },
+      {
+        "tag_name": "v4.39.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-04T16:49:20Z"
+      },
+      {
+        "tag_name": "v3.39.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-04T17:53:40Z"
+      },
+      {
+        "tag_name": "v4.39.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-03T10:46:38Z"
+      },
+      {
+        "tag_name": "v3.39.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-03T11:11:57Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-11-02T16:13:49Z"
+      },
+      {
+        "tag_name": "v4.39.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-21T15:48:42Z"
+      },
+      {
+        "tag_name": "v3.39.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-21T16:31:09Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-20T16:51:44Z"
+      },
+      {
+        "tag_name": "v4.39.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-15T10:57:05Z"
+      },
+      {
+        "tag_name": "v3.39.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-15T11:41:02Z"
+      },
+      {
+        "tag_name": "v4.38.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-08T13:01:01Z"
+      },
+      {
+        "tag_name": "v3.38.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-08T14:45:18Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-10-07T09:38:20Z"
+      },
+      {
+        "tag_name": "v4.38.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-24T10:27:53Z"
+      },
+      {
+        "tag_name": "v3.38.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-24T11:01:58Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-22T17:10:11Z"
+      },
+      {
+        "tag_name": "v4.38.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-18T13:11:14Z"
+      },
+      {
+        "tag_name": "v3.38.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-18T14:07:30Z"
+      },
+      {
+        "tag_name": "v4.38.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-09T14:04:03Z"
+      },
+      {
+        "tag_name": "v3.38.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-09T14:53:40Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.27.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-09-09T11:31:59Z"
+      },
+      {
+        "tag_name": "v4.37.9",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-26T14:41:23Z"
+      },
+      {
+        "tag_name": "v3.37.9",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-26T17:07:22Z"
+      },
+      {
+        "tag_name": "v4.37.8",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-21T12:25:47Z"
+      },
+      {
+        "tag_name": "v3.37.8",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-21T12:49:59Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.26.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-26T08:21:37Z"
+      },
+      {
+        "tag_name": "v4.37.7",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-13T13:30:27Z"
+      },
+      {
+        "tag_name": "v3.37.7",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-13T13:58:54Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.26.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-12T15:28:11Z"
+      },
+      {
+        "tag_name": "v4.37.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-04T13:34:40Z"
+      },
+      {
+        "tag_name": "v3.37.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-04T14:35:51Z"
+      },
+      {
+        "tag_name": "v4.37.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-03T11:02:52Z"
+      },
+      {
+        "tag_name": "v3.37.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-08-03T11:30:41Z"
+      },
+      {
+        "tag_name": "v4.37.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-30T09:21:20Z"
+      },
+      {
+        "tag_name": "v3.37.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-30T13:38:56Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.26.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-29T12:20:23Z"
+      },
+      {
+        "tag_name": "v4.37.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-22T05:36:40Z"
+      },
+      {
+        "tag_name": "v3.37.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-22T06:03:03Z"
+      },
+      {
+        "tag_name": "v4.37.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-21T14:26:50Z"
+      },
+      {
+        "tag_name": "v3.37.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-21T15:07:24Z"
+      },
+      {
+        "tag_name": "v4.37.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-16T15:35:08Z"
+      },
+      {
+        "tag_name": "v3.37.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-16T18:18:38Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.26.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-16T09:06:32Z"
+      },
+      {
+        "tag_name": "v4.37.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-08T12:09:42Z"
+      },
+      {
+        "tag_name": "v3.37.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-08T13:16:33Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.26.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-08T07:32:44Z"
+      },
+      {
+        "tag_name": "v4.36.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-02T09:29:18Z"
+      },
+      {
+        "tag_name": "v3.36.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-07-02T11:11:18Z"
+      },
+      {
+        "tag_name": "v4.36.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-06-04T14:27:19Z"
+      },
+      {
+        "tag_name": "v3.36.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-06-04T14:53:31Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.25.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-06-04T10:41:08Z"
+      },
+      {
+        "tag_name": "v4.36.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-06-02T10:09:21Z"
+      },
+      {
+        "tag_name": "v3.36.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-06-02T10:37:05Z"
+      },
+      {
+        "tag_name": "v4.36.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-22T11:07:48Z"
+      },
+      {
+        "tag_name": "v3.36.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-22T11:28:51Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.25.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-22T10:16:45Z"
+      },
+      {
+        "tag_name": "v4.35.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-15T11:24:04Z"
+      },
+      {
+        "tag_name": "v3.35.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-15T12:42:09Z"
+      },
+      {
+        "tag_name": "v3.35.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-08T06:21:06Z"
+      },
+      {
+        "tag_name": "v4.35.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-07T15:54:03Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.25.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-07T12:47:07Z"
+      },
+      {
+        "tag_name": "v4.35.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-01T14:06:45Z"
+      },
+      {
+        "tag_name": "v3.35.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-05-01T14:44:14Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.25.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-04-30T15:29:38Z"
+      },
+      {
+        "tag_name": "v4.35.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-04-15T11:24:18Z"
+      },
+      {
+        "tag_name": "v3.35.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-04-15T11:53:01Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.25.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-04-15T09:37:45Z"
+      },
+      {
+        "tag_name": "v4.35.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-27T16:10:46Z"
+      },
+      {
+        "tag_name": "v4.35.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-27T12:14:07Z"
+      },
+      {
+        "tag_name": "v3.35.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-27T16:44:04Z"
+      },
+      {
+        "tag_name": "v3.35.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-27T16:02:48Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.25.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-27T09:41:47Z"
+      },
+      {
+        "tag_name": "v4.34.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-20T18:14:53Z"
+      },
+      {
+        "tag_name": "v4.34.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-20T11:56:24Z"
+      },
+      {
+        "tag_name": "v3.34.1",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-20T18:39:37Z"
+      },
+      {
+        "tag_name": "v3.34.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-20T15:18:00Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.25.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-19T11:59:17Z"
+      },
+      {
+        "tag_name": "v4.33.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-16T09:03:58Z"
+      },
+      {
+        "tag_name": "v3.33.0",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-16T12:25:53Z"
+      },
+      {
+        "tag_name": "v3.32.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-06T09:46:55Z"
+      },
+      {
+        "tag_name": "v4.32.6",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-05T19:33:18Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.24.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-05T15:33:06Z"
+      },
+      {
+        "tag_name": "v4.32.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-02T11:13:34Z"
+      },
+      {
+        "tag_name": "v3.32.5",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-03-02T12:03:57Z"
+      },
+      {
+        "tag_name": "v4.32.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-02-20T14:17:35Z"
+      },
+      {
+        "tag_name": "v3.32.4",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-02-20T15:36:37Z"
+      },
+      {
+        "tag_name": "codeql-bundle-v2.24.2",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-02-20T10:42:29Z"
+      },
+      {
+        "tag_name": "v4.32.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-02-13T11:52:48Z"
+      },
+      {
+        "tag_name": "v3.32.3",
+        "prerelease": false,
+        "draft": false,
+        "published_at": "2026-02-13T12:23:41Z"
+      }
+    ]
+  },
+  "advisories": {
+    "url": "https://api.github.com/repos/github/codeql-action/security-advisories?per_page=100",
+    "body": [
+      {
+        "ghsa_id": "GHSA-r4rr-x8p7-qv2x",
+        "state": "published",
+        "withdrawn_at": null,
+        "published_at": "2026-12-14T18:09:37Z",
+        "vulnerabilities": [
+          {
+            "package": {
+              "ecosystem": "actions",
+              "name": "github/codeql-action"
+            },
+            "patched_versions": "4.39.7"
+          },
+          {
+            "package": {
+              "ecosystem": "actions",
+              "name": "github/codeql-action"
+            },
+            "patched_versions": "3.39.7"
+          }
+        ]
+      },
+      {
+        "ghsa_id": "GHSA-vqf5-2xx6-9wfm",
+        "state": "published",
+        "withdrawn_at": null,
+        "published_at": "2025-01-24T15:55:51Z",
+        "vulnerabilities": [
+          {
+            "package": {
+              "ecosystem": "actions",
+              "name": "github/codeql-action"
+            },
+            "patched_versions": "3.28.3"
+          },
+          {
+            "package": {
+              "ecosystem": "",
+              "name": "CodeQL CLI"
+            },
+            "patched_versions": "2.20.3"
+          }
+        ]
+      },
+      {
+        "ghsa_id": "GHSA-g36v-2xff-pv5m",
+        "state": "published",
+        "withdrawn_at": null,
+        "published_at": "2021-05-25T16:48:59Z",
+        "vulnerabilities": [
+          {
+            "package": {
+              "ecosystem": "codeql runner",
+              "name": "CodeQL runner"
+            },
+            "patched_versions": "codeql-bundle-20210304"
+          }
+        ]
+      }
+    ]
+  }
+}

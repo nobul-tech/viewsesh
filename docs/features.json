@@ -983,9 +983,9 @@
     {
       "id": "F-BLD-068",
       "title": "Maintenance: daily grouped Dependabot updates with the age cooldown, an owner for every path, tier-3 lines in CODEOWNERS (RFC-0008)",
-      "requirements": ["REQ-BLD-129", "REQ-BLD-069", "REQ-BLD-070"],
+      "requirements": ["REQ-BLD-272", "REQ-BLD-069", "REQ-BLD-070"],
       "status": "passing",
-      "note": "Checks cover the committed Dependabot schedule, cooldown and groups, tracked path ownership and explicit owners for tier-3 paths, including Codex policy and reading files.",
+      "note": "Checks cover the committed Dependabot schedule, cooldown and groups, tracked path ownership and explicit owners for tier-3 paths, including Codex policy and reading files. REQ-BLD-272 (superseding REQ-BLD-129, D2f16-011) excludes zizmorcore/zizmor-action and github/codeql-action* through dependency-name-only ignore entries and exclude-patterns; checkDependabot enforces it and its REQ-BLD-272 tests in workflows.test.ts pass (#482).",
       "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/codeowners.test.ts", "tools/md-lint/test/codex-review.test.ts"]
     },
     {
@@ -1050,6 +1050,14 @@
         "tools/ci/test/pin-bump.test.ts",
         "tools/repo-check/test/workflows.test.ts"
       ]
+    },
+    {
+      "id": "F-BLD-270",
+      "title": "CodeQL Action pins: prefixed bundle lookup, loud pin-bump failures for unresolvable releases, pin-bump ownership of the Action (RFC-0008)",
+      "requirements": ["REQ-BLD-270", "REQ-BLD-271", "REQ-BLD-273"],
+      "status": "passing",
+      "note": "Specified under D2f16-010 and D2f16-011 and implemented under #482: dependency-gate and pin-bump request only releases/tags/codeql-bundle-v<X.Y.Z>, pin-bump reports each unresolvable candidate and moves the Action atomically. Proved by the REQ-BLD-270, 271 and 273 tests, including the advisory-order and absent-pin controls, the validator-report tests and the tests over recorded upstream responses; test gaps that remain are queued on #511.",
+      "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/ci/test/pin-bump.test.ts"]
     },
     {
       "id": "F-BLD-097",
