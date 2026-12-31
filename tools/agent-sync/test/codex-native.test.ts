@@ -30,7 +30,12 @@ function fixture(t: TestContext): string {
   write(root, config, '# local settings\n');
   write(root, '.codex/rules/local.rules', '# local policy\n');
   for (const name of [...roles, 'rfc-writer']) {
-    write(root, `agents/prompts/${name}.md`, `---\nname: ${name}\ndescription: Review as ${name}.\n---\n\nPrompt for ${name}.\n`);
+    // Each role prompt states its REQ-HRN-183 write boundary and the calling-session statement agents:sync checks.
+    write(
+      root,
+      `agents/prompts/${name}.md`,
+      `---\nname: ${name}\ndescription: Review as ${name}.\n---\n\nPrompt for ${name}.\n\nWrite only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.\n`,
+    );
   }
   for (const name of ['code-reviewer', 'doc-reviewer']) {
     write(

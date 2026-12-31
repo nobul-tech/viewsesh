@@ -62,6 +62,10 @@ const REV_H2_RE = /^REV-(\d{4})-(\d{2}):[ \t]*(.*?)[ \t]*$/;
 const SKELETON_REV_RE = /^ {0,3}## REV-<NNNN>-(\d{2}):[ \t]*(.+?)[ \t]*$/;
 const NORMATIVE_TABLE_HEADER_RE = /^\s*\|\s*ID\s*\|\s*Requirement\b.*\|/i;
 const FIRST_COL_REQ_ROW_RE = /^\s*\|\s*`?(REQ-[A-Z]+-\d{3,})`?\s*\|/;
+/** An HTML comment, HTML block, processing instruction or declaration opening a line (REQ-GOV-032, TC-0000-02 N43). */
+const HTML_LINE_RE = /^[ \t]*<[A-Za-z/!?]/;
+/** A setext heading underline: a line of only `=` or only `-` characters (REQ-GOV-032, TC-0000-02 N43). */
+const SETEXT_UNDERLINE_RE = /^[ \t]*(?:=+|-+)[ \t]*$/;
 const UNIX_HOME_RE = /(?:\/Users|\/home)\/[^\s"'<>|:,;)\]]+/g;
 const WIN_HOME_RE = /[A-Za-z]:[\\/]Users[\\/][^\s"'<>|:,;)\]]+/gi;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
@@ -389,6 +393,23 @@ export function validateReviewReportContent(rel: string, content: string, sectio
       }
       continue;
     }
+    if (HTML_LINE_RE.test(entry.text)) {
+      defects.push({
+        file,
+        line: lineNo,
+        message: 'HTML comment or HTML block outside a code fence can hide report text; write it as Markdown or move it into a code fence',
+      });
+      continue;
+    }
+    const previous = i > 0 ? (scan.lines[i - 1]?.text ?? '') : '';
+    if (SETEXT_UNDERLINE_RE.test(entry.text) && previous.trim() !== '') {
+      defects.push({
+        file,
+        line: lineNo,
+        message: `setext heading underline outside a code fence turns line ${lineNo - 1} into a heading; use the template's ## REV-${rfc}-<NN> headings and put a blank line before a thematic break`,
+      });
+      continue;
+    }
     if (NORMATIVE_TABLE_HEADER_RE.test(entry.text)) {
       defects.push({ file, line: lineNo, message: 'normative REQ-* table header is forbidden outside fenced code blocks' });
       continue;
@@ -404,7 +425,11 @@ export function validateReviewReportContent(rel: string, content: string, sectio
   return defects;
 }
 
-/** Reads the fourteen-field verdict block of the report's `## REV-<NNNN>-01` section, ignoring blocks elsewhere (REQ-GOV-033). */
+/**
+ * Reads the fourteen-field verdict block of the report's `## REV-<NNNN>-01` section, ignoring blocks elsewhere
+ * (REQ-GOV-033). The section must hold exactly one line starting with `VERDICT:`, lines inside code fences and HTML
+ * comments included (TC-0000-02 N48).
+ */
 export function parseReportVerdictBlock(content: string): { ok: true; block: ReportVerdictBlock } | { ok: false; defect: string } {
   const lines = normalizedLines(content);
   const scan = scanMarkdown(lines);
@@ -413,8 +438,15 @@ export function parseReportVerdictBlock(content: string): { ok: true; block: Rep
   let end = scan.lines.findIndex((l, i) => i > start && l.h2 !== undefined);
   if (end === -1) end = lines.length;
   const body = lines.slice(start + 1, end).map((l) => l.trim());
+  const verdictLines = body.flatMap((l, i) => (l.startsWith('VERDICT:') ? [start + 2 + i] : []));
+  if (verdictLines.length === 0) return { ok: false, defect: 'REV-<NNNN>-01 holds no verdict block' };
+  if (verdictLines.length > 1) {
+    return {
+      ok: false,
+      defect: `REV-<NNNN>-01 holds ${verdictLines.length} VERDICT: lines (lines ${verdictLines.join(', ')}), counting lines inside code fences and HTML comments; keep exactly one verdict block in the section`,
+    };
+  }
   const first = body.findIndex((l) => l.startsWith('VERDICT:'));
-  if (first === -1) return { ok: false, defect: 'REV-<NNNN>-01 holds no verdict block' };
   const values: Partial<Record<keyof ReportVerdictBlock, string>> = {};
   for (let k = 0; k < VERDICT_FIELDS.length; k += 1) {
     const [label, key] = VERDICT_FIELDS[k] ?? ['', 'verdict'];
