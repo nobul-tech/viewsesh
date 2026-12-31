@@ -1071,6 +1071,51 @@ const BLOCK_FILE_SCRIPT = [
   'fs.mkdirSync(target);',
 ].join('\n');
 
+test('REQ-BLD-240 a check.log that cannot be written stops a first run with exit 2 before any stage and leaves an empty status.json', async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const l = layout(t);
+  fs.mkdirSync(path.join(l.stateDir, 'check.log'), { recursive: true });
+  const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+    parentEnv: l.parentEnv,
+    tmpRoot: l.tmpRoot,
+    steps: captureSteps(l.captureDir),
+  });
+  assert.equal(cli.exitCode, 2, `an unwritable check.log is refused with exit 2:\n${cli.stderr}`);
+  assert.ok(cli.stderr.includes('check.log'), `the error names check.log:\n${cli.stderr}`);
+  assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), 'no stage ran');
+  assert.deepEqual(listTree(l.tmpRoot), [], 'the temporary directory is removed');
+  const statusPath = path.join(l.stateDir, 'status.json');
+  assert.ok(fs.existsSync(statusPath), 'the write check leaves status.json behind');
+  assert.equal(fs.readFileSync(statusPath, 'utf8'), '', 'status.json is empty, which a reader treats as a failing status');
+});
+
+test("REQ-BLD-240 a refused start leaves an earlier run's status.json unchanged", async (t) => {
+  const mod = await loadModule();
+  const { bare } = bareFixture(t);
+  const earlier = `${JSON.stringify({ schema: 1, ok: true, revision: 'f'.repeat(40) }, null, 2)}\n`;
+  const cases: [string, (l: Layout) => void, MainDeps][] = [
+    ['an unwritable check.log', (l) => fs.mkdirSync(path.join(l.stateDir, 'check.log')), {}],
+    ['a run as root', () => undefined, { uid: 0 }],
+  ];
+  for (const [label, prepare, deps] of cases) {
+    const l = layout(t);
+    fs.mkdirSync(l.stateDir, { recursive: true });
+    const statusPath = path.join(l.stateDir, 'status.json');
+    fs.writeFileSync(statusPath, earlier);
+    prepare(l);
+    const cli = await runMain(mod, ['--repo', bare, '--state-dir', l.stateDir], {
+      parentEnv: l.parentEnv,
+      tmpRoot: l.tmpRoot,
+      steps: captureSteps(l.captureDir),
+      ...deps,
+    });
+    assert.equal(cli.exitCode, 2, `${label}: the start is refused with exit 2:\n${cli.stderr}`);
+    assert.ok(!fs.existsSync(path.join(l.captureDir, 'order.txt')), `${label}: no stage ran`);
+    assert.equal(fs.readFileSync(statusPath, 'utf8'), earlier, `${label}: the earlier status.json is unchanged`);
+  }
+});
+
 test('REQ-BLD-240 a status.json that cannot be written stops the run with exit 2 before any stage, and check.log ends in no ok line', async (t) => {
   const mod = await loadModule();
   const { bare } = bareFixture(t);
@@ -1572,6 +1617,21 @@ test('REQ-BLD-241 --print-launchd refuses the shared groups staff, admin, wheel 
     assert.equal(r.stdout, '', `--group ${group}: nothing but the error is printed`);
   }
   assert.deepEqual(spawned, [], 'no process starts');
+});
+
+test('REQ-BLD-241 --print-launchd with git found in /usr/bin lists /usr/bin once, in the system part of PATH after the python3 folder', async () => {
+  const mod = await loadModule();
+  const r = await runMain(mod, ['--print-launchd'], { nodePath: LAUNCHD_FIXTURE.nodePath, npmCliPath: LAUNCHD_FIXTURE.npmCliPath, gitDir: '/usr/bin' });
+  assertPrintStreams(r);
+  const printed = plistString(plistBlock(extractPlist(r.stdout), 'EnvironmentVariables', 'dict'), 'PATH');
+  assert.equal(
+    printed,
+    ['/opt/homebrew/Cellar/node/26.15.0/bin', '/Users/viewsesh-check/.local/bin', ...SYSTEM_PATH_SUFFIX].join(':'),
+    'the python3 folder precedes /usr/bin, which appears only among the system folders',
+  );
+  const entries = printed.split(':');
+  assert.equal(entries.filter((e) => e === '/usr/bin').length, 1, '/usr/bin appears once');
+  assert.ok(entries.indexOf('/Users/viewsesh-check/.local/bin') < entries.indexOf('/usr/bin'), 'a python3 in /usr/bin cannot shadow the pinned python3 folder');
 });
 
 test('REQ-BLD-241 --print-launchd with npm_execpath unset and no npm CLI path refuses with exit 2 naming npm_execpath (REQ-HRN-071)', async () => {
