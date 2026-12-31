@@ -2444,25 +2444,67 @@ test('REQ-BLD-272 checkDependabot prints required YAML snippet, requires wildcar
 // dependency-name ignore entry that carries no update-types and no versions key and the github-actions group's exclude-patterns. The
 // wildcard covers the sub-path names Dependabot reports, such as github/codeql-action/init and github/codeql-action/analyze (#394).
 const CODEQL_ACTION_PKG = 'github/codeql-action*';
-/** The required YAML snippet names the github/codeql-action* ignore entry and the exclude-patterns that hold it (quoting free). */
-const SNIPPET_272 = ['dependency-name', 'exclude-patterns', CODEQL_ACTION_PKG];
+const ZIZMOR_ACTION_PKG = 'zizmorcore/zizmor-action';
+/** The two Actions ci:pin-bump owns, which the required snippet names under `ignore` and under `exclude-patterns`. */
+const OWNED_ACTIONS_272 = [ZIZMOR_ACTION_PKG, CODEQL_ACTION_PKG];
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * The `github-actions` entry of the YAML snippet a finding prints: the text from the line of its first `package-ecosystem:`, parsed as
+ * YAML with trailing prose lines dropped until it parses to a list holding that entry; undefined when no such prefix exists.
+ */
+function snippetActionsEntry(message: string): Record<string, unknown> | undefined {
+  const at = message.indexOf('package-ecosystem:');
+  if (at === -1) return undefined;
+  const lines = message.slice(message.lastIndexOf('\n', at) + 1).split('\n');
+  for (let n = lines.length; n > 0; n -= 1) {
+    const doc = parseDocument(lines.slice(0, n).join('\n'));
+    if (doc.errors.length > 0) continue;
+    const list: unknown = doc.toJS();
+    const entry = Array.isArray(list) ? list.find((e) => isRecord(e) && e['package-ecosystem'] === 'github-actions') : undefined;
+    if (isRecord(entry)) return entry;
+  }
+  return undefined;
+}
+
+/** True when the snippet's `github-actions` entry names both owned Actions as `ignore` dependency names and in a group's `exclude-patterns`. */
+function snippetNamesBothActions(entry: Record<string, unknown> | undefined): boolean {
+  if (entry === undefined) return false;
+  const ignored = (Array.isArray(entry.ignore) ? entry.ignore : []).map((i) => (isRecord(i) ? i['dependency-name'] : undefined));
+  const groups = isRecord(entry.groups) ? Object.values(entry.groups) : [];
+  const excluded = groups.flatMap((g) => (isRecord(g) && Array.isArray(g['exclude-patterns']) ? g['exclude-patterns'] : []));
+  return OWNED_ACTIONS_272.every((a) => ignored.includes(a) && excluded.includes(a));
+}
 
 /**
  * Asserts a REQ-BLD-272 finding at .github/dependabot.yml whose text before the printed YAML snippet (which starts at the first
- * `package-ecosystem:`) names every one of `names`, and whose snippet holds every one of SNIPPET_272.
+ * `package-ecosystem:`) names every one of `names`, and whose snippet names both zizmorcore/zizmor-action and github/codeql-action*
+ * under `ignore` and under `exclude-patterns`.
  */
 function assert272(r: CheckResult, names: string[]): void {
   const hit = findingsOf(r, REQ_272).some((f) => {
     const at = f.message.indexOf('package-ecosystem:');
     if (f.path !== DEPENDABOT || at === -1) return false;
-    const [lead, yml] = [f.message.slice(0, at), f.message.slice(at)];
-    return names.every((n) => lead.includes(n)) && SNIPPET_272.every((s) => yml.includes(s));
+    return names.every((n) => f.message.slice(0, at).includes(n)) && snippetNamesBothActions(snippetActionsEntry(f.message));
   });
-  assert.ok(hit, `expected a ${REQ_272} finding at ${DEPENDABOT} naming ${names.join(', ')} before the required snippet; got ${JSON.stringify(r.findings)}`);
+  assert.ok(
+    hit,
+    `expected a ${REQ_272} finding at ${DEPENDABOT} naming ${names.join(', ')} before a required snippet that names ${OWNED_ACTIONS_272.join(' and ')} under ignore and exclude-patterns; got ${JSON.stringify(r.findings)}`,
+  );
 }
 
-test('REQ-BLD-272 checkDependabot passes the live file and a file excluding both Actions, and fails a missing github/codeql-action* ignore or exclude-patterns entry, naming ecosystem, field and exclusion with the YAML snippet', (t) => {
+test('REQ-BLD-272 checkDependabot passes the live file and a file excluding both Actions whose dependency-name "*" ignore entry carries update-types, and fails a missing github/codeql-action* ignore or exclude-patterns entry, naming ecosystem, field and exclusion with a YAML snippet naming both Actions', (t) => {
   const valid = validDependabotYml();
+  // The narrowing rule reads only the zizmorcore/zizmor-action and github/codeql-action* entries: the dependency-name "*" entry with
+  // update-types, as the live file holds it under github-actions, stays allowed.
+  const actionsEntry = (parseDocument(valid).toJS() as { updates: Array<Record<string, unknown>> }).updates.find(
+    (u) => u['package-ecosystem'] === 'github-actions',
+  );
+  assert.deepEqual(
+    (actionsEntry?.ignore as unknown[] | undefined)?.[0],
+    { 'dependency-name': '*', 'update-types': ['version-update:semver-major'] },
+    'the valid variant must hold the dependency-name "*" entry with update-types under github-actions',
+  );
   assertPasses(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: valid })), REQ_272, [DEPENDABOT]);
   assertPasses(checkDependabot(REPO_ROOT), REQ_272, [DEPENDABOT]);
 

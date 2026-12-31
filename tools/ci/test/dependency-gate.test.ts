@@ -825,6 +825,62 @@ test('REQ-BLD-270 dependency-gate reads prefixed codeql-bundle-v2.27.4 and bare 
   }
 });
 
+test('REQ-BLD-270 dependency-gate passes an upstream codeql-bundle-v2.28.0 as 2.28.0 beside a stored 2.28.0, requesting only releases/tags/codeql-bundle-v2.28.0 (a single 0 group is no leading zero)', async (t) => {
+  const bundle2280 = `${CQL_REL}codeql-bundle-v2.28.0`;
+  const routes = cqlRoutes(
+    { [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion: 'codeql-bundle-v2.28.0', cliVersion: '2.28.0' } },
+    { [bundle2280]: { body: { tag_name: 'codeql-bundle-v2.28.0', published_at: '2026-11-01T00:00:00Z' } } },
+  );
+  const r = await runAt(cqlPr(t, { bundleVersion: '2.28.0' }), routes, NOW);
+  assert.equal(r.res.exitCode, 0, show('upstream codeql-bundle-v2.28.0, stored 2.28.0', r));
+  assert.deepEqual(bundleRequests(r.calls), [bundle2280], show('upstream codeql-bundle-v2.28.0, stored 2.28.0', r));
+});
+
+test('REQ-BLD-270 dependency-gate compares a pull request that changes only a github/codeql-action/init reference, reading src/defaults.json once at the head actions.codeql.sha, and reads it zero times when neither actions.codeql nor a CodeQL reference changes or when REQ-BLD-131 rejects an untagged head SHA', async (t) => {
+  const defaultsReads = (calls: string[]): string[] => calls.filter((u) => u.endsWith('/src/defaults.json'));
+  // Only the workflow reference moves (v4.39.2 at the merge base, v4.39.3 at the head); actions.codeql stays at v4.39.3 storing 2.27.3.
+  const refOnly = makeGitRepoOnBase(
+    t,
+    { 'README.md': 'merge base\n', '.github/workflows/ci.yml': cqlCi(CQL_PREV), '.github/tool-pins.json': cqlPins(CQL_OLD, { bundleVersion: '2.27.3' }) },
+    { '.github/workflows/ci.yml': cqlCi(CQL_OLD) },
+  );
+  assert.equal(git(refOnly.repo, ['diff', '--name-only', refOnly.base, refOnly.head]), '.github/workflows/ci.yml');
+  const ref = await runAt(refOnly, cqlRoutes(), NOW);
+  assert.equal(ref.res.exitCode, 1, show('only the init reference changes, stored 2.27.3', ref));
+  assert.ok(
+    ref.res.violations.some((v) => namesBothValues(v, '2.27.3')),
+    show('only the init reference changes, stored 2.27.3', ref),
+  );
+  assert.deepEqual(defaultsReads(ref.calls), [defaultsUrl(CQL_OLD)], show('only the init reference changes, stored 2.27.3', ref));
+
+  // Neither an actions.codeql field nor a CodeQL reference changes: only tools.gh moves, to a release 40 days old.
+  const ghPins = JSON.parse(cqlPins(CQL_OLD)) as { tools: { gh: { version: string } } };
+  ghPins.tools.gh.version = '2.106.1';
+  const neither = makeGitRepo(t, { '.github/tool-pins.json': JSON.stringify(ghPins) });
+  assert.equal(git(neither.repo, ['diff', '--name-only', neither.base, neither.head]), '.github/tool-pins.json');
+  const ghRoutes: Routes = {
+    [`${GH}/repos/cli/cli/releases/tags/v2.106.1`]: { body: { tag_name: 'v2.106.1', published_at: '2026-11-03T12:00:00Z' } },
+    [`${GH}/repos/cli/cli/security-advisories`]: { body: [] },
+  };
+  const gh = await runAt(neither, cqlRoutes({}, ghRoutes), NOW);
+  assert.equal(gh.res.exitCode, 0, show('only tools.gh changes', gh));
+  assert.deepEqual(defaultsReads(gh.calls), [], show('only tools.gh changes', gh));
+
+  // REQ-BLD-131 rejects a head actions.codeql.sha (and workflow reference) on no Release tag before any src/defaults.json read.
+  const untagged = makeGitRepoOnBase(
+    t,
+    { 'README.md': 'merge base\n' },
+    { '.github/workflows/ci.yml': cqlCi(CQL_NEW), '.github/tool-pins.json': cqlPins(CQL_OLD, { sha: CQL_NEW }) },
+  );
+  const u = await runAt(untagged, cqlRoutes(), NOW);
+  assert.equal(u.res.exitCode, 1, show('untagged head SHA', u));
+  assert.ok(
+    u.res.violations.some((v) => v.includes('github/codeql-action') && v.includes(CQL_NEW) && /untagged/i.test(v)),
+    show('untagged head SHA', u),
+  );
+  assert.deepEqual(defaultsReads(u.calls), [], show('untagged head SHA', u));
+});
+
 test('REQ-BLD-270 dependency-gate fails a 40-day-old Action Release whose 10-day-old bundle Release decides max(action, bundle), for both spellings', async (t) => {
   const ctx = cqlPr(t);
   // Ten days after the bundle Release (2026-11-02T16:13:49Z), and 40 days after the Action Release dated 2026-10-03T16:13:49Z here.
@@ -842,36 +898,47 @@ test('REQ-BLD-270 dependency-gate fails a 40-day-old Action Release whose 10-day
   }
 });
 
-/** The JSON-escaped text of `raw`, without the surrounding quotes. */
-const esc = (raw: string): string => JSON.stringify(raw).slice(1, -1);
-/** End of a 200-character raw value; cut to 80 characters, a printed value holds none of it. */
-const RAW_TAIL = 'RAW-TAIL-MARKER';
-/** A 200-character raw value that starts with `prefix` and holds a newline, a backtick and Markdown link syntax. */
-const rawValue200 = (prefix: string): string => {
-  const head = `${prefix}\n\`[link](https://example.invalid/injected)\``;
-  return `${head}${'y'.repeat(200 - head.length - RAW_TAIL.length)}${RAW_TAIL}`;
+/**
+ * REQ-BLD-270's rejected-value form, written here as the test's own oracle: the first 80 Unicode code points of the string (of the
+ * value's JSON text when it is not a string), as one JSON string literal with each backtick written as \u0060. Cut first, then escape,
+ * so no escape sequence is cut and the literal may be longer than 80 characters.
+ */
+const rejectedForm = (value: unknown): string => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  return JSON.stringify(Array.from(text).slice(0, 80).join('')).replaceAll('`', '\\u0060');
 };
+/** End of a 200-character raw value; cut to 80 code points, a printed value holds none of it. */
+const RAW_TAIL = 'RAW-TAIL-MARKER';
+/** The Markdown link syntax inside RAW_200, at code points 21 to 60. */
+const LINK_SYNTAX = '[link](https://example.invalid/injected)';
+/** A 200-character raw value whose 10th character is a newline and whose 20th is a backtick, with Markdown link syntax after it. */
+const RAW_200 = (() => {
+  const head = `zq-marker\nxxxxxxxxx\`${LINK_SYNTAX}`;
+  return `${head}${'y'.repeat(200 - head.length - RAW_TAIL.length)}${RAW_TAIL}`;
+})();
+/** RAW_200 in rejected-value form, spelled out: 86 characters between the quotes (80 code points, the newline as \n, the backtick as \u0060). */
+const RAW_200_FORM = `"zq-marker\\nxxxxxxxxx\\u0060${LINK_SYNTAX}${'y'.repeat(20)}"`;
 
-test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the raw value and the remedy on a missing or malformed bundleVersion, requesting no bundle Release while the Action Release request stays', async (t) => {
+test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the raw value in rejected-value form and the remedy on a missing or malformed bundleVersion, requesting no bundle Release while the Action Release request stays', async (t) => {
   const ctx = cqlPr(t);
   const { bundleVersion: _omit, ...noBundle } = CQL_DEFAULTS_V4393;
   const bv = (bundleVersion: string): Record<string, unknown> => ({ ...CQL_DEFAULTS_V4393, bundleVersion });
   const cases: Array<[string, Record<string, unknown>, string]> = [
     ['missing bundleVersion', noBundle, 'bundleVersion'],
-    ['two-part version', bv('codeql-bundle-v2.27'), 'codeql-bundle-v2.27'],
-    ['non-numeric version', bv('codeql-bundle-vX'), 'codeql-bundle-vX'],
-    ['pre-release suffix', bv('codeql-bundle-v2.27.4-rc1'), 'codeql-bundle-v2.27.4-rc1'],
-    ['trailing space', bv('2.27.4 '), esc('2.27.4 ')],
-    ['leading space', bv(' 2.27.4'), esc(' 2.27.4')],
-    ['leading zero', bv('codeql-bundle-v2.027.4'), 'codeql-bundle-v2.027.4'],
-    ['path segments', bv('codeql-bundle-v2.27.4/../..'), 'codeql-bundle-v2.27.4/../..'],
-    ['doubled prefix', bv('codeql-bundle-vcodeql-bundle-v2.27.4'), 'codeql-bundle-vcodeql-bundle-v2.27.4'],
+    ['two-part version', bv('codeql-bundle-v2.27'), '"codeql-bundle-v2.27"'],
+    ['non-numeric version', bv('codeql-bundle-vX'), '"codeql-bundle-vX"'],
+    ['pre-release suffix', bv('codeql-bundle-v2.27.4-rc1'), '"codeql-bundle-v2.27.4-rc1"'],
+    ['trailing space', bv('2.27.4 '), '"2.27.4 "'],
+    ['leading space', bv(' 2.27.4'), '" 2.27.4"'],
+    ['leading zero', bv('codeql-bundle-v2.027.4'), '"codeql-bundle-v2.027.4"'],
+    ['path segments', bv('codeql-bundle-v2.27.4/../..'), '"codeql-bundle-v2.27.4/../.."'],
+    ['doubled prefix', bv('codeql-bundle-vcodeql-bundle-v2.27.4'), '"codeql-bundle-vcodeql-bundle-v2.27.4"'],
   ];
   for (const [label, defaults, raw] of cases) {
     const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: defaults }), NOW);
     assert.equal(r.res.exitCode, 1, show(label, r));
     assert.ok(
-      r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes(raw) && v.includes('pr.yml')),
+      r.res.violations.some((v) => v.includes(CQL_OLD) && v.includes('src/defaults.json') && v.includes(raw) && v.includes('pr.yml')),
       show(label, r),
     );
     // Zero bundle Release requests (releases/tags/codeql-bundle-v*, and no v<value> fallback); REQ-BLD-131's own Release request stays.
@@ -880,21 +947,38 @@ test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the raw value a
   }
 });
 
-test('REQ-BLD-270 dependency-gate prints a malformed 200-character bundleVersion holding a newline and a backtick JSON-escaped on one line and cut to 80 characters', async (t) => {
-  const raw = rawValue200('codeql-bundle-v2.27.4');
-  assert.equal(raw.length, 200);
-  const r = await runAt(cqlPr(t), cqlRoutes({ [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion: raw } }), NOW);
-  assert.equal(r.res.exitCode, 1, show('200-character value', r));
-  // The first 40 escaped characters fall inside the 80-character cut whether the value is cut before or after escaping.
-  const hit = r.res.violations.find((v) => v.includes(CQL_OLD) && v.includes(esc(raw).slice(0, 40)));
-  assert.ok(hit !== undefined, show('200-character value', r));
-  assert.equal(hit.includes('\n'), false, `the value must print on one line\n${hit}`);
-  assert.equal(
-    r.res.violations.some((v) => v.includes(RAW_TAIL)),
-    false,
-    `the value must be cut to 80 characters\n${show('200-character value', r)}`,
-  );
-  assert.deepEqual(bundleRequests(r.calls), [], show('200-character value', r));
+test('REQ-BLD-270 dependency-gate prints a malformed bundleVersion in rejected-value form: a 200-character value as the 86-character JSON literal of its first 80 code points, a newline at position 80 as a whole \\n, U+1F600 at position 80 whole, and the number 2 as "2"', async (t) => {
+  const ctx = cqlPr(t);
+  // The oracle's own checks: the spelled-out 200-character case, and the shape of the two cases cut at position 80.
+  assert.equal(RAW_200.length, 200);
+  assert.deepEqual([RAW_200[9], RAW_200[19]], ['\n', '`']);
+  assert.equal(rejectedForm(RAW_200), RAW_200_FORM);
+  assert.equal(RAW_200_FORM.length - 2, 86);
+  const newlineAt80 = `codeql-bundle-v${'z'.repeat(64)}\n${RAW_TAIL}`;
+  const emojiAt80 = `codeql-bundle-v${'z'.repeat(64)}\u{1F600}${RAW_TAIL}`;
+  assert.equal(rejectedForm(newlineAt80), `"codeql-bundle-v${'z'.repeat(64)}\\n"`);
+  assert.equal(rejectedForm(emojiAt80), `"codeql-bundle-v${'z'.repeat(64)}\u{1F600}"`);
+  assert.equal(rejectedForm(2), '"2"');
+
+  const cases: Array<[string, unknown]> = [
+    ['200-character value with a newline at 10 and a backtick at 20', RAW_200],
+    ['newline at position 80', newlineAt80],
+    ['U+1F600 at position 80', emojiAt80],
+    ['the number 2', 2],
+  ];
+  for (const [label, raw] of cases) {
+    const r = await runAt(ctx, cqlRoutes({ [CQL_OLD]: { ...CQL_DEFAULTS_V4393, bundleVersion: raw } }), NOW);
+    assert.equal(r.res.exitCode, 1, show(label, r));
+    const hit = r.res.violations.find((v) => v.includes(CQL_OLD) && v.includes(rejectedForm(raw)) && v.includes('pr.yml'));
+    assert.ok(hit !== undefined, `${label}: expected ${rejectedForm(raw)}\n${show(label, r)}`);
+    assert.equal(hit.includes('\n'), false, `${label}: the value must print on one line\n${hit}`);
+    for (const v of r.res.violations) {
+      assert.equal(v.includes(RAW_TAIL), false, `${label}: the value must be cut to 80 code points\n${v}`);
+      // A cut by UTF-16 code unit would leave half of U+1F600, which JSON writes as a lone \ud83d escape.
+      assert.equal(/\\ud83d/i.test(v), false, `${label}: the cut split a code point\n${v}`);
+    }
+    assert.deepEqual(bundleRequests(r.calls), [], show(label, r));
+  }
 });
 
 test('REQ-BLD-270 dependency-gate exits 1 naming the Action SHA, the requested tag codeql-bundle-v2.27.4 and the remedy on a bundle Release HTTP 404, with one request and no fallback', async (t) => {
