@@ -1055,8 +1055,8 @@
       "id": "F-BLD-270",
       "title": "CodeQL Action pins: prefixed bundle lookup, loud pin-bump failures for unresolvable releases, pin-bump ownership of the Action (RFC-0008)",
       "requirements": ["REQ-BLD-270", "REQ-BLD-271", "REQ-BLD-273"],
-      "status": "failing",
-      "note": "Specified under D2f16-010 and D2f16-011 and implemented under #482: dependency-gate and pin-bump request only releases/tags/codeql-bundle-v<X.Y.Z>, pin-bump reports each unresolvable candidate and moves the Action atomically. Stays failing while one REQ-BLD-273 test in pin-bump.test.ts (advisories read failure) fails on an off-host request filter that also matches the gh checksums fixture URL; the test correction is open under #482.",
+      "status": "passing",
+      "note": "Specified under D2f16-010 and D2f16-011 and implemented under #482: dependency-gate and pin-bump request only releases/tags/codeql-bundle-v<X.Y.Z>, pin-bump reports each unresolvable candidate and moves the Action atomically. Proved on recorded upstream-shaped responses ([example]); live behavior is observed on the first pins.yml run after merge.",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/ci/test/pin-bump.test.ts"]
     },
     {
