@@ -101,8 +101,11 @@ pull-based local macOS check for
     fork pull-request workflow approval to all outside contributors.
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
-    governance lifecycle) closes after
-    [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
+    governance lifecycle) stays open after
+    [#454](https://github.com/nobul-tech/viewsesh/issues/454) merged in
+    `#485`: its remaining acceptance criteria, including the bare-number
+    continuations of `#477`, close first, and `F-GOV-001` and `F-GOV-004`
+    still name it as their tracker.
   - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
     by `#473`): report a failed or stale local macOS check run through
     `harness:status` or `session-context`.

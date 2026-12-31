@@ -1492,10 +1492,10 @@ and the `v1.25` and S3 rollout checklist lives in
   v0.0; no probe here shows a subagent type in `PreToolUse` input on any
   harness (Claude Code documents `agent_type` inside subagents, research
   7141-13; Cursor documents `subagent_type` on `subagentStart` and
-  `subagentStop` only, research 7141-14; Antigravity and Codex input
-  carries none, research 40ff-1 and 2882-39; OpenCode has no record), and
-  Antigravity workspace hooks fail open, while the
-  write-scope check works on all five harnesses where writes become
+  `subagentStop` only, research 7141-14; Antigravity input carries none,
+  research 40ff-1; Codex, research 2882-39, and OpenCode have no record of
+  a child's `PreToolUse` input), and Antigravity workspace hooks fail open,
+  while the write-scope check works on all five harnesses where writes become
   commits, within the blind spots "Security and privacy" records. Revisit
   (owner: session commander) with the per-hook RFCs (`0024` to `0035`) when
   an RFC-0014 probe shows the subagent type in `PreToolUse` input on all
@@ -1593,16 +1593,16 @@ request under a new requirement ID that supersedes `REQ-HRN-183`
 
 1. In `tools/agent-sync/src/sync.ts`, set `readonly: true` on the affected
    roles among `code-reviewer`, `compliance-verifier` and `rfc-reviewer`
-   (read-only before v1.35; `doc-reviewer` and `issue-writer` were writable
-   before it and stay so), which restores
-   `disallowedTools: [Edit, Write, NotebookEdit]` in Claude Code and
-   `readonly: true` in Cursor, and remove `write_file` and
-   `edit_file` from their `tools` lists for Antigravity. Codex is
-   prompt-only: its generated TOML sets no `sandbox_mode`, so step 3
-   carries the Codex restriction.
+   (read-only before v1.35; `doc-reviewer` and `issue-writer` stay
+   writable), restoring `disallowedTools: [Edit, Write, NotebookEdit]` in
+   Claude Code and `readonly: true` in Cursor, and remove `write_file` and
+   `edit_file` from their Antigravity `tools` and `write_file` from those of
+   `doc-reviewer`, as before v1.35. Codex is prompt-only: its generated TOML
+   sets no `sandbox_mode`, so step 3 carries the Codex restriction.
 2. In the same file, invert the Claude Code, Cursor and Antigravity
-   branches of `subagentWritePermissionDefect` for those roles, so `--check`
-   requires the fields step 1 restores, and leave its Codex branch as it is.
+   branches of `subagentWritePermissionDefect` for those roles, and its
+   Antigravity branch for `doc-reviewer`, so `--check` requires what step 1
+   restores, and keep its Codex branch.
    Retarget `promptBoundaryDefects` and its `TC-0005-55` control (8) test
    from `REQ-HRN-183` to the superseding ID, or retire that check and test.
    Change `tools/agent-sync/test/agent-write-perms.test.ts` and the

@@ -350,4 +350,12 @@ test('REQ-GOV-032 usage errors exit 2 with P11-redacted text, and diagnostics so
     absent.stderr.includes('docs/engineering/reviews/rfcs/absent.md'),
     `N15: diagnostics must name the target with forward slashes; got:\n${absent.stderr}`,
   );
+  // N15: a grammar-valid absent name reaches the absent-target branch, past the filename grammar.
+  const validAbsentRel = 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-01-01-00-00.md';
+  const validAbsent = run(['--root', crlf.dir, validAbsentRel], crlf.home);
+  assert.equal(validAbsent.status, 1, 'N15: a grammar-valid absent target must exit 1');
+  assert.ok(
+    validAbsent.stderr.includes(validAbsentRel) && validAbsent.stderr.includes('review report file does not exist'),
+    `N15: a grammar-valid absent target must print "review report file does not exist"; got:\n${validAbsent.stderr}`,
+  );
 });

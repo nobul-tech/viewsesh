@@ -45,9 +45,10 @@ change, and its templates landing is the trigger that replaces this rule.
   [RRR-TEMPLATE.md](RRR-TEMPLATE.md#filename-and-location).
 - **Write-scope check (`RFC-0005` `REQ-HRN-183`):** The calling session
   dispatches a round from a clean tree (`git status --porcelain` prints
-  nothing) or records that output at dispatch and compares against it.
-  Before staging a round's reports, it runs `git status --porcelain` and
-  `git diff --stat` over the whole tree, reverts any change other than the
+  nothing) or records that output at dispatch, with the object hash of each
+  dirty file, and compares against it. Before staging a round's reports, it
+  runs `git status --porcelain` and `git diff --stat` over the whole tree,
+  reverts any change (a difference from that dispatch record) other than the
   assigned report paths, counts that run as failed, lists the reverted paths
   in its hand-back, removes that run's report and reruns it once at a
   later-minute path, following step 3 of the
