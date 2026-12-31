@@ -5,6 +5,18 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.84 (2026-12-31, M2f16-004-474-macos-vm-runners-design and
+M2f16-014-finish-474-design) records `D2f16-005` to `D2f16-009`,
+`D2f16-015`, `D2f16-016`, `D2f16-018` to `D2f16-020`, `D2f16-024` and
+`D2f16-025` (`#474`: Tart as the macOS runner VM hypervisor, its licence
+and limits, the dedicated runner account, fork-approval and routing rules,
+the maintainer's Mac as the VM host, a second GitHub App for runner
+registration, a dedicated RFC for the runner infrastructure that keeps its
+security requirements before and after acceptance, which credentials never
+enter a runner VM, Softnet's root-owned install with automated setup, and
+one bounded last review round) and moves v1.81 to
+[history](decisions-history.md).
+
 v1.83 (2026-12-30, M2f16-003) records `D1062-009` (GitHub-hosted macOS
 runners optional and best effort, with a pull-based local Mac check,
 superseding `D7141-095`), `D1062-010` (throwaway macOS runner

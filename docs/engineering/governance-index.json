@@ -1292,6 +1292,34 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-031": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-031",
+      "linked_issues": [
+        "#426",
+        "#525"
+      ],
+      "linked_requirements": [],
+      "rationale": "Review rounds end with accepted recommendations, risks and observations that the reviewed pull request does not apply; today they stay as prose in immutable reports or become one issue per wording fix, so the next author of the RFC never sees them. A per-RFC queue that points at the permanent record and empties as fixes land follows IETF's \"Held for Document Update\" errata state, while the text-only scope, the cap and the blocking rule for objections and corrections keep it from replacing issues or excusing a failed review.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-032": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-032",
+      "linked_issues": [
+        "#525",
+        "#526"
+      ],
+      "linked_requirements": [],
+      "rationale": "The commander chose removal over keeping the file as a dated snapshot and asked that the RFC citations wait in the same queue as other accepted findings. A link to a deleted file fails the reference check in every file, archives included, so the deletion waits for the pull request that fixes or exempts its last tracked links.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
