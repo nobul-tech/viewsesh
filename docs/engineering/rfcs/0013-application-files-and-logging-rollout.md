@@ -72,10 +72,10 @@ process (D7141-056). The v1.6 changes follow the list.
   036); the `SearchIndex` module writes `index/CACHEDIR.TAG`; the search and
   index processes relay their log records (REQ-LOG-011), which answers its
   Unresolved question 9 and the marker part of 8.
-- **[RFC-0010](../../../rfcs/0010-updates.md)** (Accepted): REQ-SEC-307's
-  `updates` directory moves to the cache role under the new REQ-SEC-316, 307
-  superseded, with the permissions of RFC-0002 REQ-SEC-061 and 094; "Process"
-  names `update-state.json` in the config role.
+- **[RFC-0010](../../../rfcs/0010-updates.md)** (Accepted): the `updates`
+  directory of since-superseded REQ-SEC-307 moves to the cache role under the
+  new REQ-SEC-316, with the permissions of RFC-0002 REQ-SEC-061 and 094;
+  "Process" names `update-state.json` in the config role.
 - **[RFC-0011](../../../rfcs/0011-user-interface.md)** (Proposed): the Help menu
   gains Show Logs Folder, Copy Diagnostics and Verbose Logging; new REQ-SEC-353
   allows Show Logs Folder's `shell.showItemInFolder` call beside an unchanged
@@ -123,7 +123,7 @@ cover REQ-SEC-515 and 537. Its
 `confirmedLocations` for REQ-SEC-534 and 352 (S18).
 
 The [feature list](../../features.json) tracks RFC-0013's requirements.
-F-SEC-304 cites RFC-0010's REQ-SEC-316 in place of REQ-SEC-307 (S19). The
+F-SEC-304 cites RFC-0010's REQ-SEC-316, replacing REQ-SEC-307 (S19). The
 [progress log](../../progress.md) records acceptance (S20).
 [Research 7141-69, section 9](../../research/7141-69-paths-logging.md#9-order-against-the-running-missions)
 gives the implementation order for the paths module, logger and lint rules (S9).

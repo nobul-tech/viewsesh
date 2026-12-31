@@ -6,8 +6,8 @@
 
 ## TC-0009-01
 
-Verification matrix for `RFC-0009` (`REQ-EXP-200` to `226` and `REQ-SEC-250`
-to `265`).
+Verification matrix for `RFC-0009` (`REQ-EXP-200` to `226`, `REQ-SEC-250` to
+`256` and `REQ-SEC-258` to `265`).
 
 | Layer | Proves |
 | ------- | -------- |
@@ -43,9 +43,9 @@ Implementation and evidence status.
 Evidence separated per D2882-019 at revision `3a14a95d`:
 
 - **Specification and acceptance:** Accepted at v1.5 (D7141-099) and
-  consolidated at v1.11 with all active `REQ-EXP-200` to `226` and
-  `REQ-SEC-250` to `265` IDs intact (`REQ-SEC-257` superseded by
-  `REQ-SEC-265`).
+  consolidated at v1.11 with all active `REQ-EXP-200` to `226`,
+  `REQ-SEC-250` to `256` and `REQ-SEC-258` to `265` IDs intact
+  (`REQ-SEC-265` superseding `REQ-SEC-257`).
 - **Implementation and named tests:** PRs `#113` and `#120` added initial core
   and CLI export code and examples exercised by
   `packages/core/test/export.test.ts`,

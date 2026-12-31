@@ -10,7 +10,7 @@ Verification catalog for `RFC-0033` (`REQ-HOK-450` to `459`, `D8326-010`).
 
 Tests live in `tools/agent-hooks/test/session-attestation.test.ts` and
 conformance suites under `tools/agent-hooks/test/conformance/`, tracking
-`#177` (`v0.0`) and feature `F-HOK-010` (planned on acceptance).
+`#177` (`v0.0`) and a `docs/features.json` entry (planned on acceptance).
 
 | Case | Requirement | Tier, proof and distinguishing cases |
 | --- | --- | --- |

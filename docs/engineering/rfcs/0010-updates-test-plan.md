@@ -6,8 +6,8 @@
 
 ## TC-0010-01
 
-CI cadence and verification matrix for `RFC-0010` (`REQ-UPD-001` to `020` and
-`REQ-SEC-300` to `316`).
+CI cadence and verification matrix for `RFC-0010` (`REQ-UPD-001` to `020`,
+`REQ-SEC-300` to `306` and `REQ-SEC-308` to `316`).
 
 Pull requests wait only on the fast Linux checks; the macOS and Windows
 rows run after a merge or nightly (D7141-095), and the release smoke and
@@ -82,9 +82,9 @@ Implementation and evidence status.
 Evidence separated per D2882-019 at revision `3a14a95d`:
 
 - **Specification and acceptance:** Accepted at v1.0/v1.3 (D7141-097) and
-  consolidated at v1.11 with all active `REQ-UPD-001` to `020` and
-  `REQ-SEC-300` to `316` IDs intact (`REQ-SEC-307` superseded by
-  `REQ-SEC-316`).
+  consolidated at v1.11 with all active `REQ-UPD-001` to `020`,
+  `REQ-SEC-300` to `306` and `REQ-SEC-308` to `316` IDs intact
+  (`REQ-SEC-316` superseding `REQ-SEC-307`).
 - **Implementation and named tests:** PR `#131` added initial scheduler,
   transport, verification, key-record and import-rule examples; PR `#138`
   replaced fixed `REQ-UPD-009` `setTimeout` waits with deterministic waits

@@ -26,10 +26,11 @@ Completed companion document changes through 2026-12-21, each at its source:
   file, REQ-UPD-017) and the release smoke's network run (REQ-BLD-062). Its v1.4
   (mission 7141-51), after D7141-085 and D7141-090: "Supported platforms", CI
   runners and "Release artifacts" (Ubuntu 26.04 and 24.04, no 22.04); macOS
-  signing under REQ-BLD-065 with the commander's credentials, with notarization
-  and stapling; and REQ-BLD-096, the build-time constant of "Install routes".
-  Its v1.21 (mission 717a-8-macos-signing, with v1.9): REQ-BLD-117 keeps Windows
-  signing and REQ-BLD-118 to 127 replace REQ-BLD-065 and 096 for local macOS
+  signing under since-superseded REQ-BLD-065 with the commander's credentials,
+  with notarization and stapling; and since-superseded REQ-BLD-096, the
+  build-time constant of "Install routes". Its v1.21 (mission
+  717a-8-macos-signing, with v1.9): REQ-BLD-117 keeps Windows signing and
+  REQ-BLD-118 to 127 supersede REQ-BLD-065 and 096 for local macOS
   signing, notarization, stapling and manifest signing with
   `npm run release:sign -- <tag>` and Stage 2 CI verification (D7141-153,
   D7141-156). Its v1.35 (`#386`): REQ-BLD-230 aligns `tools/ci/src/release.ts`

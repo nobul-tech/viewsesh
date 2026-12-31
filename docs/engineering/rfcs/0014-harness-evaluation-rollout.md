@@ -15,20 +15,20 @@ Completed companion document changes shipped on `main` (`v1.2` through
 - Made alongside v1.10 (Phase 7 shared-harness consolidation,
   `M8326-004-shared-harness`): [RFC-0005](../../../rfcs/0005-agent-harness.md)
   and [RFC-0017](../../../rfcs/0017-harness-engineering.md) align on
-  `REQ-HRN-153`, `156` to `165`, `REQ-HRN-171`/`172` (folding `REQ-HRN-170`
-  into `172`) and coverage obligations, while `rfcs/README.md`,
+  `REQ-HRN-153`, `156` to `165`, `REQ-HRN-171`/`172` (folding the unallocated
+  slot `170` into `172`) and coverage obligations, while `rfcs/README.md`,
   `docs/features.json` and `docs/progress.md` record the updated ranges and
   status. Follow-up implementation and Phase 9 harness RFCs (`RFC-0018`,
   `RFC-0019`, `RFC-0020`, [RFC-0023](../../../rfcs/0023-harness-codex.md))
   cover `#201`, `#267` to `#271`, `#274`, `#275`, `#334`, `#344`, `#354` and
-  `#176` (`REQ-HRN-166` to `169`).
+  `#176` (the open reserved slots `166` to `169`).
 - Made with v1.8 (pull request #152, `8a736cd`, mission
   65ce-10-5-rfc14-v1-8): the generated `docs/engineering/rfc-summary.md`
   and `docs/engineering/context-profiles.md` (RFC-0014's version and
   sizes). v1.8 changes no requirement; its design text follows the code
   of pull requests #146 (`df1eb39`) and #149 (`ae12809`), and the ruling
-  it applies is the session commander's on RFI 65ce-10-A, so no other
-  document needs a change.
+  it applies is the session commander's Df9cf-018, so no other document
+  needs a change.
 - Made with v1.7 (pull request #140, `525377b`, mission
   65ce-4-budgets-and-decisions): `docs/decisions.md` (D65ce-011),
   `docs/design-principles.md` (v1.42),
@@ -52,8 +52,9 @@ Completed companion document changes shipped on `main` (`v1.2` through
   `docs/engineering/rfc-summary.md`.
 - Made with v1.4 (pull request #71, `3f1e784`, mission
   717a-2-decisions-allow-rules):
-  [RFC-0005](../../../rfcs/0005-agent-harness.md) v1.10 (REQ-HRN-282 to
-  284 and "Harness permissions and allow rules"),
+  [RFC-0005](../../../rfcs/0005-agent-harness.md) v1.10 (since-superseded
+  REQ-HRN-282, REQ-HRN-283 and 284, and "Harness permissions and allow
+  rules"),
   [RFC-0004](../../../rfcs/0004-threat-model.md) v1.22 (cross-harness
   parity note and T13, T14, T16, T24, T26 updates),
   [RFC-0008](../../../rfcs/0008-repository-build-release.md) v1.20
@@ -72,7 +73,7 @@ Completed companion document changes shipped on `main` (`v1.2` through
   [credential deny rules](../credential-deny-rules.md) v1.5.
 - [rfcs/README.md](../../../rfcs/README.md#requirement-id-ranges): pull
   request #65 (`96d35d3`, mission 40ff-18) carved `REQ-HRN-150` to `169`
-  beside RFC-0014's full `REQ-HRN-200` to `249` range, giving headroom
+  beside RFC-0014's full `200` to `249` range, giving headroom
   to split Cursor and Antigravity profile probes in REQ-HRN-246 and for
   future post-acceptance amendments.
 - [agentic development](../agentic-development.md) v1.17, made with v1.2
@@ -94,9 +95,10 @@ Still to make, each by its own pull request:
 
 - [RFC-0005](../../../rfcs/0005-agent-harness.md) (Accepted): v1.7, on `main`
   since 2026-12-10 (pull request #44, `a71d4b8`), specifies the context
-  profiles REQ-HRN-245 and 246 probe (REQ-HRN-250 to 257), supersedes
-  REQ-HRN-055 by REQ-HRN-255, which REQ-HRN-214 cites, and REQ-HRN-054
-  by REQ-HRN-266, and adds `gates:review` (REQ-HRN-263, 264). Still to
+  profiles REQ-HRN-245 and 246 probe (REQ-HRN-250 to 255 and
+  since-superseded REQ-HRN-256 and 257), supersedes REQ-HRN-055 by
+  REQ-HRN-255, which REQ-HRN-214 cites, supersedes REQ-HRN-054 by
+  REQ-HRN-266, and adds `gates:review` (REQ-HRN-263, 264). Still to
   make, by a later RFC-0005 pull request or mission 7141-70, which own
   those files:
   - `session-context` prints REQ-HRN-244's report beside REQ-HRN-217's
