@@ -4,14 +4,11 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Archived `Versions:` entries (`v1.0` to `v1.39`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.38`, newest first) moved verbatim
 from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
-- v1.39 (2026-12-28, M1062-010) adds `REQ-BLD-236` (`F-BLD-043`, `TC-0008-100`,
-  `D1062-006`) requiring deterministic seeded `[property]` tests (`>= 100`
-  inputs or exhaustive finite-domain proofs) and archives `v1.36`.
 - v1.38 (2026-12-28, M1062-005) updates `RFC-0040` refs to `Accepted`
   (`D1062-002`; zero normative changes) and archives `v1.35`.
 - v1.37 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
