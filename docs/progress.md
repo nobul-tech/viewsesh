@@ -12,8 +12,8 @@ reference-check archives, a repo-wide citation sweep clears every blocking
 `audit:refs` finding, and `npm run audit:refs` joins `npm run check` and the
 CI `guard` job. Made GitHub-hosted macOS runners best effort and added a
 pull-based local macOS check for
-[#473](https://github.com/nobul-tech/viewsesh/issues/473) under `D1062-009`,
-`D1062-010` and `D2f16-013`.
+[#473](https://github.com/nobul-tech/viewsesh/issues/473) in open PR `#507`
+under `D1062-009`, `D1062-010` and `D2f16-013`.
 
 - **Done:**
   - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash
@@ -23,40 +23,43 @@ pull-based local macOS check for
     moves `F-GOV-003` to `passing`.
   - [#473](https://github.com/nobul-tech/viewsesh/issues/473) in
     [#507](https://github.com/nobul-tech/viewsesh/pull/507) (open, held for
-    review before merge): recorded `D1062-009` (superseding
-    `D7141-095`), `D1062-010` and `D2f16-013`, amended RFC-0008 to v1.42
-    with `REQ-BLD-237` to `244`, split the `xcode-27` work into best-effort
-    `test-macos` and `bootstrap-macos` jobs so a job that never gets a runner
-    (`abandoned`) can no longer hide a Windows failure from `report-failure`,
-    and added `npm run ci:local-mac-check` with its printed LaunchDaemon for
-    a dedicated standard account.
+    review before merge): recorded `D1062-009` (superseding `D7141-095`),
+    `D1062-010` and `D2f16-013`, amended RFC-0008 to v1.42 with `REQ-BLD-237`
+    to `244`, split the `xcode-27` work into best-effort `test-macos` and
+    `bootstrap-macos` jobs so a job that never gets a runner (`abandoned`) can
+    no longer hide a Windows failure from `report-failure`, and added
+    `npm run ci:local-mac-check` with its printed LaunchDaemon for a dedicated
+    standard account.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
     continuations such as `REQ-BLD-043, 044`, which currently hide
     superseded IDs from the checker.
-  - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
-    by `#473`): report a failed or stale local macOS check run through
-    `harness:status` or `session-context`.
-  - [#484](https://github.com/nobul-tech/viewsesh/issues/484) (v0.0; blocked
-    by `#473`): map the local macOS check and its account into the
-    `RFC-0004` threat table and record the residual risk of sharing the
-    maintainer's Mac.
   - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
-    automate throwaway macOS virtual-machine runners under `D1062-010`.
-  - [#488](https://github.com/nobul-tech/viewsesh/issues/488) (v0.0; blocked
-    by `#473`): settle the RFC-0008 local macOS check notes the `#473`
-    review left below finding level, each by a reviewed amendment or a
-    recorded reason.
+    automate throwaway macOS virtual-machine runners under `D1062-010`; its
+    first runner job waits on
+    [#486](https://github.com/nobul-tech/viewsesh/issues/486), which raises
+    fork pull-request workflow approval to all outside contributors.
 - **Blocked:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
     governance lifecycle) closes after
     [#454](https://github.com/nobul-tech/viewsesh/issues/454) merges.
+  - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
+    by `#473`): report a failed or stale local macOS check run through
+    `harness:status` or `session-context`.
   - [#483](https://github.com/nobul-tech/viewsesh/issues/483) (v0.0; blocked
     by `#473`): one setup command the maintainer authenticates once, with an
     HTML guide for any step it cannot run, creates the check's account and
     loads its LaunchDaemon by the `REF-0008-06` runbook (`D2f16-013`); one
     run is then recorded as `REQ-BLD-240` environment evidence.
+  - [#484](https://github.com/nobul-tech/viewsesh/issues/484) (v0.0; blocked
+    by `#473`): map the local macOS check and its account into the
+    `RFC-0004` threat table and record the residual risks of sharing the
+    maintainer's Mac.
+  - [#488](https://github.com/nobul-tech/viewsesh/issues/488) (v0.0; blocked
+    by `#473`): settle the RFC-0008 local macOS check notes the `#473`
+    review left below finding level, each by a reviewed amendment or a
+    recorded reason.
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
