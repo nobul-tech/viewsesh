@@ -1052,7 +1052,7 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 268779,
+      "chars": 254022,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
@@ -1266,7 +1266,14 @@
             "REF-0008-18",
             "REF-0008-19",
             "REF-0008-20",
-            "REF-0008-21"
+            "REF-0008-21",
+            "REF-0008-22",
+            "REF-0008-23",
+            "REF-0008-24",
+            "REF-0008-25",
+            "REF-0008-26",
+            "REF-0008-27",
+            "REF-0008-28"
           ]
         },
         {
