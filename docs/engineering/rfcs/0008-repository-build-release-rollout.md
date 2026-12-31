@@ -62,12 +62,11 @@ names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
 REQ-BLD-010, the since-superseded REQ-BLD-094, now REQ-BLD-133, and the
 since-superseded REQ-BLD-096, now REQ-BLD-120, 121 and 127).
 
-Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13
-maps the since-superseded REQ-BLD-068, then superseded REQ-BLD-129 and
-now REQ-BLD-272, T14 maps 095);
-AGENTS.md (agents configure the GitHub MCP server as `github`); README.md
-(Windows 11 25H2 on x64 stays untested); the header comment of `ci.yml`
-(which jobs belong to `platforms.yml`); the zizmor record's "Platforms"
+Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13 maps the
+since-superseded REQ-BLD-068, then superseded REQ-BLD-129 and now REQ-BLD-272,
+T14 maps 095); AGENTS.md (agents configure the GitHub MCP server as `github`);
+README.md (Windows 11 25H2 on x64 stays untested); the header comment of
+`ci.yml` (which jobs belong to `platforms.yml`); the zizmor record's "Platforms"
 rows (Ubuntu 26.04 and 24.04, D7141-085).
 
 Made by mission 7141-60-squash-merge with v1.8 (D7141-103, D7141-104):
@@ -272,21 +271,21 @@ a recorded limit with its owner:
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
-- CodeQL Action ownership (v0.0, RFC-0008 v1.43, owner: the maintainer).
-  The Dependabot exclusion of REQ-BLD-272 merges only with or after the
-  lookup fix of REQ-BLD-270, 271 and 273, in the pull request that closes
-  #482, so the Action always has an automated owner. That pull request
-  also makes the header comment of `.github/workflows/codeql.yml`
-  version-neutral and brings the header of `.github/dependabot.yml` and the
-  remediation snippet of `tools/repo-check/src/workflows.ts` to both
-  exclusions. Fallback while `pins.yml` fails or the App's secrets are
-  unset: a person or agent moves the Action by hand under REQ-BLD-131 and
-  132; restoring the Dependabot entry is no fallback, since its pull
-  requests fail REQ-BLD-132. Closing condition for pull request #394 (owner: the
-  maintainer), the real-environment observation of REQ-BLD-270, 272 and 273
-  (REQ-BLD-271's failure reporting shows only when a run fails)
-  ([REF-0008-10](0008-repository-build-release-reference.md#ref-0008-10)):
-  three observations are recorded on #394 as comments, each with its run URL or
+- CodeQL Action ownership (v0.0, RFC-0008 v1.43, owner: the maintainer). The
+  Dependabot exclusion of REQ-BLD-272 merges only with or after the lookup fix
+  of REQ-BLD-270, 271 and 273, in the pull request that closes #482, so the
+  Action always has an automated owner. That pull request also makes the header
+  comment of `.github/workflows/codeql.yml` version-neutral and brings the
+  header of `.github/dependabot.yml` and the remediation snippet of
+  `tools/repo-check/src/workflows.ts` to both exclusions. Fallback while
+  `pins.yml` fails or the App's secrets are unset: a person or agent moves the
+  Action by hand under REQ-BLD-131 and 132; restoring the Dependabot entry is no
+  fallback, since its pull requests fail REQ-BLD-132. Closing condition for pull
+  request #394 (owner: the maintainer), the real-environment observation of
+  REQ-BLD-270, 272 and 273 (REQ-BLD-271's failure reporting shows only when a
+  run fails)
+  ([REF-0008-10](0008-repository-build-release-reference.md#ref-0008-10)): three
+  observations are recorded on #394 as comments, each with its run URL or
   commit. (1) The URL of the first `pins.yml` run after the merge whose job
   summary shows the CodeQL evaluation: a move, a pending move while the App's
   secrets are unset, or its candidates `waiting`; a red run counts when its
@@ -298,21 +297,19 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   itself counts as passing. Observation (3) is a regression check: no release
   above #394's proposal leaves Dependabot's 30-day cooldown before 2027-01-08,
   so until that date it gives the same result whether or not the wildcard
-  matches. The
-  maintainer closes #394, or leaves it closed, once all three are recorded. The
-  wildcard of REQ-BLD-272 stays unproved (owner: the maintainer) until the first
-  Dependabot `github-actions` run after a CodeQL release above the pin has
-  passed that cooldown opens no CodeQL pull request; the maintainer records that
-  run on #394 as a fourth comment. Failure actions: a run in (1) whose summary
-  lacks the CodeQL evaluation follows the remedy of the row that failed and is
-  rerun; a candidate still `waiting` delays (2) until it is 30 days old; if
-  Dependabot opens a CodeQL pull request or updates #394, in (3) or in that
-  later run, the wildcard misses the sub-path names, so the maintainer closes
-  that pull request, files an issue for a successor of REQ-BLD-272 that lists
-  each sub-path name and repeats the fourth comment's observation once the
-  successor merges.
-  The re-pin rule, the advisory block and the high-severity fast track are
-  #502.
+  matches. The maintainer closes #394, or leaves it closed, once all three are
+  recorded. The wildcard of REQ-BLD-272 stays unproved (owner: the maintainer)
+  until the first Dependabot `github-actions` run after a CodeQL release above
+  the pin has passed that cooldown opens no CodeQL pull request; the maintainer
+  records that run on #394 as a fourth comment. Failure actions: a run in (1)
+  whose summary lacks the CodeQL evaluation follows the remedy of the row that
+  failed and is rerun; a candidate still `waiting` delays (2) until it is 30
+  days old; if Dependabot opens a CodeQL pull request or updates #394, in (3) or
+  in that later run, the wildcard misses the sub-path names, so the maintainer
+  closes that pull request, files an issue for a successor of REQ-BLD-272 that
+  lists each sub-path name and repeats the fourth comment's observation once the
+  successor merges. The re-pin rule, the advisory block and the high-severity
+  fast track are #502.
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
   the ID, D65ce-064) and `dependsOn` (issue #179), each proved by its
   "Test plan" row.

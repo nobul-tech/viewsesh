@@ -714,8 +714,7 @@ request moves every `uses:` reference to the Action, in workflows and
 composite actions alike, together with `actions.codeql` in
 `tool-pins.json`. The rewrite touches a reference's SHA and its trailing
 `# v<X.Y.Z>` comment only, so prose comments that name the Action carry
-no version
-([rollout](0008-repository-build-release-rollout.md#ref-0008-01)
+no version ([rollout](0008-repository-build-release-rollout.md#ref-0008-01)
 lists the `codeql.yml` header edit and the delivery order). Upstream
 writes `bundleVersion` in `src/defaults.json` with its tag prefix, as
 `codeql-bundle-v<X.Y.Z>`, and names the bundle's release tag the same way
@@ -741,9 +740,8 @@ up to four times. A CodeQL release that stays unresolvable, a Releases
 page that cannot be read, a failed advisories read, an advisory that
 would admit a candidate but whose identifier fails the pattern, a
 current pin whose tag, version and SHA disagree or whose tag cannot be
-looked up and
-a reference the rewrite cannot move each get a job-summary line and a
-failing run, also while the App's secrets are unset; the other pins still
+looked up and a reference the rewrite cannot move each get a job-summary line
+and a failing run, also while the App's secrets are unset; the other pins still
 get their pull requests, or their pending entries while the secrets are
 unset. The maintainer corrects the cause or waits for the upstream release
 and reruns `pins.yml` (REQ-BLD-271, 273).
@@ -752,8 +750,8 @@ The search model's manifest is not a pin the `pin-bump` job moves; a
 model change is a release decision made by pull request, with
 [RFC-0012](../../../rfcs/0012-search.md)'s transition (D7141-117, #379).
 Delivered pin updates verified at `29400c66` include Vite `8.3.8` (#320),
-Biome `2.6.8` (#351), Playwright `1.65.1` and axe-core `4.14.1` (#352), GitHub CLI
-`2.108.0` (#353) and npm `12.2.3` (#359) (S19). Hardening of version-scoped
+Biome `2.6.8` (#351), Playwright `1.65.1` and axe-core `4.14.1` (#352), GitHub
+CLI `2.108.0` (#353) and npm `12.2.3` (#359) (S19). Hardening of version-scoped
 approvals against merge-base commander decisions, malformed `versions`
 arrays and same-major downgrade diagnostics is specified in REQ-BLD-231 to
 233 (#186, #291, #292), while #376 tracks default-client and
@@ -775,8 +773,8 @@ their records too.
 
 ## REF-0008-10
 
-Residual risks of the v1.43 CodeQL rules, moved from the RFC for length
-(referenced from
+Residual risks of the v1.43 CodeQL rules, moved from the RFC for length in
+v1.43 (referenced from
 [RFC-0008, "Security and privacy"](../../../rfcs/0008-repository-build-release.md#security-and-privacy)).
 Quoted section names are RFC-0008's, and S-numbers cite its `## Sources`.
 
@@ -816,17 +814,15 @@ ends after one ref read and five peels (24 requests with retries) and
 every `Link` is checked for the `https://api.github.com/` prefix only,
 so one into another repository's list passes (REQ-BLD-271, 273).
 Revisit when a `pins.yml` run is cancelled at its timeout or either
-list passes ten pages (Releases: six on 2026-12-31). (5) While
-`pins.yml` fails,
+list passes ten pages (Releases: six on 2026-12-31). (5) While `pins.yml` fails,
 the red run shows only in the Actions tab and its job summary; the one
 automated observer is RFC-0014 REQ-HRN-151's overdue flag, whose remedy
 text is for a disabled schedule (REQ-BLD-271); #508 tracks a status line
 that tells the two apart. Revisit when `pins.yml` is red on two
-consecutive scheduled runs ("Unresolved questions").
-(6) REQ-BLD-270 to 273 are tagged `[example]` and proved on recorded
-responses. The observation of REQ-BLD-270, 272 and 273 in the real
-environment is recorded on #394
-under the closing condition and failure actions of
+consecutive scheduled runs ("Unresolved questions"). (6) REQ-BLD-270 to 273 are
+tagged `[example]` and proved on recorded responses. The observation of
+REQ-BLD-270, 272 and 273 in the real environment is recorded on #394 under the
+closing condition and failure actions of
 [REF-0008-01](0008-repository-build-release-rollout.md#ref-0008-01).
 That `github/codeql-action*` matches the sub-path names stays unproved
 until a Dependabot `github-actions` run after a CodeQL release above
@@ -836,15 +832,13 @@ at that run and when REQ-BLD-202's v0.1 retagging of external rows
 runs. (7) An advisory that would admit a candidate but carries an
 absent or malformed `ghsa_id` keeps `pins.yml` red until upstream
 corrects it or the pin reaches the fixed release, by age or by hand,
-after which the advisory names no version above the pin
-(REQ-BLD-273). Issue #511 owns the hardening this revision leaves out:
-lookalike-host and
-`/repositories/<id>/` `Link` controls, a missing or unparsable `Link`
-header (a response without `rel="next"` ends its list), response
-size, a `Link` into another repository's list, parse-error text, a
-JSON `null` in the rejected-value form and summary values outside a code
-span. Revisit when that red run holds on two consecutive scheduled
-runs.
+after which the advisory names no version above the pin (REQ-BLD-273). #511 owns
+the hardening this revision leaves out: lookalike-host and `/repositories/<id>/`
+`Link` controls, a missing or unparsable `Link` header (a response without
+`rel="next"` ends its list), response size, a `Link` into another repository's
+list, parse-error text, a JSON `null` in the rejected-value form and summary
+values outside a code span. Revisit when that red run holds on two consecutive
+scheduled runs.
 
 ## REF-0008-11
 
@@ -865,8 +859,8 @@ jobs present GitHub's immutable subject,
 `repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`,
 saved by the commander on 2026-12-10 and untested on `main` until the first
 `harness-eval.yml` or `pr-api-review.yml` run
-([RFC-0014](../../../rfcs/0014-harness-evaluation.md), "Where the tiers run"); setting
-repository variable `HARNESS_EVAL_CI_ENABLED=false` skips the OIDC
+([RFC-0014](../../../rfcs/0014-harness-evaluation.md), "Where the tiers run");
+setting repository variable `HARNESS_EVAL_CI_ENABLED=false` skips the OIDC
 `harness-eval` job while keeping `harness-status` and local
 `harness:scheduled` active (Plan B contingency, D717a-017, REQ-HRN-150).
 Pull request reviews run in sessions (D717a-001, superseding D7141-017
@@ -902,8 +896,8 @@ date (D7141-152):
   jobs API (`started_at`, `completed_at`); and `issues: write`, to open or
   comment on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-263, 081). The
   issue's action, owner and due date are RFC-0005's
-  ([Gate decisions](../../../rfcs/0005-agent-harness.md#gate-decisions)): one pull
-  request records the decision and sets the gate, the session commander
+  ([Gate decisions](../../../rfcs/0005-agent-harness.md#gate-decisions)): one
+  pull request records the decision and sets the gate, the session commander
   owns it, and it is due seven days after the issue opened. "Mutation
   gate decision" gives the mutation gate's evidence and default.
 - **`harness-eval.yml`** runs RFC-0014's Claude Code tiers in two jobs, so

@@ -9,12 +9,11 @@ from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
-- v1.32 (2026-12-30, `#425`; no requirement changed, `D7141-041`): maps
-  Accepted [RFC-0041](../../../rfcs/0041-github-issue-governance.md)
-  (`D1062-003`) and [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md)
-  (`D1062-004`) across `## Summary`,
-  `T14` (six live `issues: write` jobs across six workflows in `allowIssues`
-  — four pre-`#425` live jobs plus `issues.yml:issue-comment` and
+- v1.32 (2026-12-30, `#425`; no requirement changed, `D7141-041`): maps Accepted
+  [RFC-0041](../../../rfcs/0041-github-issue-governance.md) (`D1062-003`) and
+  [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md) (`D1062-004`) across
+  `## Summary`, `T14` (six live `issues: write` jobs across six workflows in
+  `allowIssues` — four pre-`#425` live jobs plus `issues.yml:issue-comment` and
   `issue-maintenance.yml:issue-maintenance`, separating one planned
   unimplemented `#202` maintenance job that stays outside `allowIssues` and
   requires amending `checkGatesJob` or hosting outside `gates.yml` — plus

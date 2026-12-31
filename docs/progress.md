@@ -59,11 +59,12 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     the control, short of the 50 percent bar; the commander chose to ship
     them with `#475`.
   - [#482](https://github.com/nobul-tech/viewsesh/issues/482) (PR pending):
-    `ci:dependency-gate` and `ci:pin-bump` now request only
-    `releases/tags/codeql-bundle-v<X.Y.Z>` (`REQ-BLD-270`), `ci:pin-bump`
-    reports every unresolvable CodeQL candidate and moves the Action with
-    `.github/tool-pins.json` in one pull request (`REQ-BLD-271`, `REQ-BLD-273`),
-    and Dependabot leaves `github/codeql-action*` alone (`REQ-BLD-272`).
+    `ci:dependency-gate` and `ci:pin-bump` look up the CodeQL bundle Release
+    only at `releases/tags/codeql-bundle-v<X.Y.Z>` (`REQ-BLD-270`),
+    `ci:pin-bump` reports every unresolvable CodeQL candidate and moves the
+    Action with `.github/tool-pins.json` in one pull request (`REQ-BLD-271`,
+    `REQ-BLD-273`), and Dependabot leaves `github/codeql-action*` alone
+    (`REQ-BLD-272`).
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number

@@ -974,38 +974,34 @@ runs from the later of the two
 ([Node record](../docs/engineering/tool-evaluations/node.md),
 [Python record](../docs/engineering/tool-evaluations/python.md)).
 
-Pins stay exact, and each moves by an automated pull request (D7141-094):
-on the day a newer release of the pin's approved line meets REQ-SEC-199's
-age, or at once for a security release under D7141-070. Dependabot opens
-them for npm and Actions (REQ-BLD-272, excluding `zizmor-action` and
-`github/codeql-action*`), and its security updates
-(`.github/settings.json`, "Rulesets") open one at once for a dependency an
-advisory names, since the cooldown applies only to version updates
-(S28, "cooldown"); Dependabot injects global `--min-release-age=0`, and
-`ci:dependency-gate` (REQ-BLD-233) enforces the 30-day rule on
-it. The same reference marks `ignore` as an option that applies to
-security updates as well as version updates (S28), so the two excluded
-Actions get no Dependabot security update either; their security releases
-arrive through `pin-bump`'s fast track (REQ-BLD-133, 273). A security
-release whose fix only its release notes name gets no Dependabot security
-update; an agent opens its pull request under
-D7141-070 ("Toolchain", "The security-fix exception"). The daily
-`pin-bump` job of `pins.yml` opens them for the other pins:
-`.node-version`, the floor Node, `.python-version`, `packageManager` and
-`tool-pins.json` plus atomic `zizmor-action` and the CodeQL Action (zero
-`.md` edits, REQ-BLD-132, 133, 273; `workflows: write`, D717a-015). It
-uses `viewsesh-bot`, since a pull request opened with the workflow's own
-token starts no workflow runs ("Bot pull requests"). `pins.yml` runs each
-day; while the App's secrets are unset it lists the pending moves in its
-job summary and exits 0 (REQ-BLD-133), or 1 after a CodeQL failure of
-REQ-BLD-271 or 273, and agents move those pins by hand under the same
-rules. Each such pull request passes the dependency gate like
-any other (REQ-BLD-131, 233, 270); with zero `.md` edits, agents merge it
-(D7141-087). A new major line needs its own evaluation and approval first.
+Pins stay exact, and each moves by an automated pull request (D7141-094): on the
+day a newer release of the pin's approved line meets REQ-SEC-199's age, or at
+once for a security release under D7141-070. Dependabot opens them for npm and
+Actions (REQ-BLD-272, excluding `zizmor-action` and `github/codeql-action*`),
+and its security updates (`.github/settings.json`, "Rulesets") open one at once
+for a dependency an advisory names, since the cooldown applies only to version
+updates (S28, "cooldown"); Dependabot injects global `--min-release-age=0`, and
+`ci:dependency-gate` (REQ-BLD-233) enforces the 30-day rule on it. The same
+reference marks `ignore` as an option that applies to security updates as well
+as version updates (S28), so the two excluded Actions get no Dependabot security
+update either; their security releases arrive through `pin-bump`'s fast track
+(REQ-BLD-133, 273). A security release whose fix only its release notes name
+gets no Dependabot security update; an agent opens its pull request under
+D7141-070 ("Toolchain", "The security-fix exception"). The daily `pin-bump` job
+of `pins.yml` opens them for the other pins: `.node-version`, the floor Node,
+`.python-version`, `packageManager` and `tool-pins.json` plus atomic
+`zizmor-action` and the CodeQL Action (zero `.md` edits, REQ-BLD-132, 133, 273;
+`workflows: write`, D717a-015). It uses `viewsesh-bot`, since a pull request
+opened with the workflow's own token starts no workflow runs ("Bot pull
+requests"). `pins.yml` runs each day; while the App's secrets are unset it lists
+the pending moves in its job summary and exits 0 (REQ-BLD-133), or 1 after a
+CodeQL failure of REQ-BLD-271 or 273, and agents move those pins by hand under
+the same rules. Each such pull request passes the dependency gate like any other
+(REQ-BLD-131, 233, 270); with zero `.md` edits, agents merge it (D7141-087). A
+new major line needs its own evaluation and approval first.
 
 `pin-bump` alone moves the CodeQL Action, and Dependabot excludes
-`github/codeql-action*` (REQ-BLD-270 to 273, D2f16-010, D2f16-011; S27,
-S28).
+`github/codeql-action*` (REQ-BLD-270 to 273, D2f16-010, D2f16-011; S27, S28).
 [REF-0008-09](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-09)
 holds that design narrative, the delivered pin updates and the approval
 records, and
@@ -1476,14 +1472,13 @@ The workflow check resolves each job's `runs-on` through its matrix keys,
 one requirement, with its repair. The defect table that REQ-BLD-237, 238,
 239 and 244 cite as this section's is
 [REF-0008-07](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-07),
-kept there for length and part of this design. Rows that cite
-REF-0008-07 or REF-0008-08, and REQ-BLD-126 through the keychain probes
-that REF-0008-12 lists, rely on text outside
-`COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so those three sections change
-only by an amendment of this RFC that `rfc-reviewer` reviews, with a new
-ID when a cited obligation changes (REQ-GOV-026); owner: the session
-commander; revisit trigger: an unreviewed edit that changes a row's
-meaning adds the file to that list.
+kept there for length and part of this design. Rows that cite REF-0008-07 or
+REF-0008-08, and REQ-BLD-126 through the keychain probes that REF-0008-12 lists,
+rely on text outside `COMPLIANCE_TRIGGER_PREFIXES` (D8326-014), so those three
+sections change only by an amendment of this RFC that `rfc-reviewer` reviews,
+with a new ID when a cited obligation changes (REQ-GOV-026); owner: the session
+commander; revisit trigger: an unreviewed edit that changes a row's meaning adds
+the file to that list.
 
 `bootstrap` and every best-effort job set `timeout-minutes: 20`
 (REQ-BLD-237, 238). `report-failure` alone in `platforms.yml` holds
@@ -1541,9 +1536,9 @@ of the runs read (S23, S24, S26).
 | | `harness-status`, which lands with `harness:scheduled`, before `harness-eval` (`npm run harness:status -- --issues`, after `harness-eval` under `!cancelled()`; runs no harness; `contents: read` and `issues: write` only; RFC-0014 REQ-HRN-238, 241, 242, 249) | Linux |
 | `release.yml`: push to `main` (Stage 1) and `workflow_dispatch` on `--ref <tag>` with `<tag>` (Stage 2) | **Stage 1** (`push` to `main`): release pull request; on its merge, tag and draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only, needed by no release job), beside `package` per OS and architecture (Windows signed if Windows signing secrets are configured, REQ-BLD-117; macOS arm64 packaged unsigned as `.zip` with `signedBuild` read from `.github/release-config.json` at `<tag>`, REQ-BLD-120, and no Apple signing secrets or steps, REQ-BLD-119); smoke suites and RFC-0010 network runs for Windows and Linux (plus macOS when `macosSigned: false`, REQ-BLD-062); **only after** those smoke jobs pass, Stage 1 emits `actions/attest` SLSA build-provenance attestations (REQ-SEC-153) for all Stage 1 artifacts and Stage 1's macOS `Resources/app.asar` SHA-256 and build-identity record, uploads the release artifacts, SBOMs, initial `SHA256SUMS` and initial `viewsesh-update.json` (with `key`, RFC-0010 "Feed") to the draft release (strictly within REQ-BLD-084), and uploads the attested macOS build record as a Stage 1 GitHub Actions workflow artifact (off the draft release). **Local step** (maintainer on Mac): when `macosSigned: true`, `npm run release:sign -- <tag>` runs preflight (including Ed25519 key checks), signs, notarizes, staples, verifies, updates `SHA256SUMS` and `viewsesh-update.json`, signs and verifies `viewsesh-update.json.sig` locally before uploading, uploads to the draft release, and dispatches Stage 2 with `--ref <tag>` ("macOS signing", REQ-BLD-118, 122 to 126; D7141-153, D7141-156); when `macosSigned: false`, the maintainer signs and uploads `viewsesh-update.json.sig` locally (RFC-0010 REQ-SEC-311) and dispatches Stage 2 with `--ref <tag>`. **Stage 2** (`workflow_dispatch` pinned to `--ref <tag>`, `persist-credentials: false`, `inputs.tag` validated via `env:` per REQ-BLD-053; draft-reading jobs hold `contents: write` or the scoped release App token because GitHub hides drafts from `contents: read`, plus `actions: read` to fetch Stage 1's build-record workflow artifact): fails closed if `github.ref !== refs/tags/<tag>` or `<tag>` is not an unpublished draft; verifies every non-macOS draft asset (plus the unsigned macOS draft asset when `macosSigned: false`, and Stage 1's macOS build-record workflow artifact when `macosSigned: true`) with `gh attestation verify` against Stage 1's attestation at `refs/tags/<tag>` (never re-attesting Stage 1 assets); on `xcode-27`, when `.github/release-config.json` at `<tag>` sets `macosSigned: true`, verifies Developer ID signature, pinned `macosTeamId`, bundle ID, hardened runtime, `Timestamp`, `xcrun stapler validate`, `spctl --assess` and Stage 1 attested `Resources/app.asar` SHA-256 and build-identity match (REQ-BLD-121), then runs the macOS packaging test (`signedBuild` match), smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on the verified macOS artifact (REQ-BLD-127); updates and verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), verifies RFC-0010 REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084, attaches GitHub artifact attestations for the verified signed macOS asset(s) only (`id-token: write`, `attestations: write`, REQ-SEC-153), then `publish` in the `release` environment (`contents: write`, `id-token: write`, REQ-BLD-064) publishes the release with explicit `make_latest` and publishes `viewsesh` to npm with provenance (REQ-BLD-083) | per artifact |
 
-The jobs planned by target version, the single `main`-scoped Anthropic
-OIDC federation rule and the planned advisory API review
-(`pr-api-review.yml`) are described in
+The jobs planned by target version, the single `main`-scoped Anthropic OIDC
+federation rule and the planned advisory API review (`pr-api-review.yml`) are
+described in
 [REF-0008-11](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-11).
 
 RFC-0001's performance run (REQ-UI-009, 032, 105, 114) uses the reference
@@ -2429,15 +2424,15 @@ issue's title and #474.
 - Residual risks of the v1.43 CodeQL rules (RFC-0004 T13), each owned by
   the maintainer and each with its revisit trigger, are recorded in
   [REF-0008-10](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-10):
-  (1) the Action's security releases reach a pull request inside 30 days
-  only through `pin-bump`'s fast track; (2) a fast-tracked pull request can
-  run and merge with no person in the loop; (3) a moved candidate tag goes
-  unnoticed; (4) the lists, responses and requests are unbounded and a
-  `Link` is checked by prefix alone; (5) a red `pins.yml` has one
-  automated observer (#508); (6) REQ-BLD-270 to 273 are proved on
-  recorded responses and the `github/codeql-action*` wildcard stays
-  unproved (#394); (7) a rejected advisory identifier keeps `pins.yml`
-  red, and #511 owns the hardening this revision leaves out.
+  (1) the Action's security releases reach a pull request inside 30 days only
+  through `pin-bump`'s fast track; (2) a fast-tracked pull request can run and
+  merge with no person in the loop; (3) a moved candidate tag goes unnoticed;
+  (4) the lists and responses are unbounded and a request has no time bound, and
+  a `Link` is checked by prefix alone; (5) a red `pins.yml` has one automated
+  observer (#508); (6) REQ-BLD-270 to 273 are proved on recorded responses and
+  the `github/codeql-action*` wildcard stays unproved (#394); (7) a rejected
+  advisory identifier keeps `pins.yml` red, and #511 owns the hardening this
+  revision leaves out.
 - Every fuse of a release build is named in its configuration, and a fuse
   a new Electron adds fails packaging until it is (REQ-BLD-089).
 - The secret scan reads each merge commit's changes against its first
@@ -2518,7 +2513,7 @@ issue's title and #474.
   116 in T13, T14, T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136
   in T13 and T14 since v1.24, 140 and 141 in T13 since v1.27, 230 to 233 in
   T13 (230 also in T21) since v1.28, 239 in T14 since v1.33, and 270 to 273
-  in T13 since v1.34), except 240, 241 and 244: the local check's two rows
+  in T13 since v1.35), except 240, 241 and 244: the local check's two rows
   join the threat table in a follow-up amendment of RFC-0004 now that
   D2f16-013 settles the account, and 244 is the repository-wide form of the
   one-job limit T14 already describes under 239.
@@ -2653,10 +2648,9 @@ Resolved questions from v1.1 through v1.22 live in
   `pins.yml` run from a disabled schedule, as a new RFC-0014 row beside
   REQ-HRN-151 (#508, v0.1). A failure-report job like `platforms.yml`'s
   would need a new `REQ-BLD` row as well, since REQ-BLD-239 covers
-  `platforms.yml` and
-  the workflow check allows `pins.yml` one job. Until then the maintainer
-  reads the run; revisit when `pins.yml` is red on two consecutive
-  scheduled runs.
+  `platforms.yml` and the workflow check allows `pins.yml` one job. Until then
+  the maintainer reads the run; revisit when `pins.yml` is red on two
+  consecutive scheduled runs.
 
 ## Supplements
 

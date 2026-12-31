@@ -1120,7 +1120,8 @@
       "date": "2026-12-30",
       "id": "D2f16-010",
       "linked_issues": [
-        "#394"
+        "#394",
+        "#482"
       ],
       "linked_requirements": [
         "REQ-BLD-270",
@@ -1136,7 +1137,9 @@
       "by": "commander",
       "date": "2026-12-30",
       "id": "D2f16-011",
-      "linked_issues": [],
+      "linked_issues": [
+        "#482"
+      ],
       "linked_requirements": [
         "REQ-BLD-272",
         "REQ-BLD-273"
