@@ -6,14 +6,14 @@ order and timing.
 
 ## 2026-12-30: session 04abba90 (Claude Code, 2f16)
 
-Delivered [#454](https://github.com/nobul-tech/viewsesh/issues/454) in open
-PR `#485`: dated tool-evaluation snapshots become reference-check archives, a
+Delivered [#454](https://github.com/nobul-tech/viewsesh/issues/454) in PR
+`#485`: dated tool-evaluation snapshots become reference-check archives, a
 repo-wide citation sweep clears every blocking `audit:refs` finding, and
 `npm run audit:refs` joins `npm run check` and the CI `guard` job.
 
 - **Done:**
-  - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash SHA once
-    merged): implements `D1062-008` in `doc-refs.ts` under `RFC-0040`
+  - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (`be0779c`):
+    implements `D1062-008` in `doc-refs.ts` under `RFC-0040`
     `REQ-GOV-087` to `089` and `094`, sweeps stale citations in 57 files with
     no behavior change, wires `audit:refs` into `check` and `guard`, and
     moves `F-GOV-003` to `passing`.
