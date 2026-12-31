@@ -256,32 +256,44 @@ function spawnChild(ctx: RunContext, command: string, args: string[], options: S
   return ctx.spawn(command, args, { windowsHide: true, ...options }) as ChildResult;
 }
 
-/** Runs git with the child environment and returns its trimmed standard output, or a description of the failure. */
-function gitOutput(ctx: RunContext, cwd: string, args: string[], env: Env): { ok: true; out: string } | { ok: false; detail: string; status: number | null } {
-  const r = spawnChild(ctx, 'git', args, { cwd, env: { ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+type Captured = { ok: true; out: string } | { ok: false; why: string; status: number | null };
+
+/**
+ * Runs a short command through the spawner with the child environment and captures its trimmed standard output.
+ * Success needs exit status 0 and non-empty output; otherwise `why` describes the failure (the start error, or
+ * the exit status, signal and standard error), and `status` is the exit status, or null when there was none or
+ * the command printed nothing.
+ */
+function capture(ctx: RunContext, command: string, args: string[], env: Env, cwd?: string): Captured {
+  const r = spawnChild(ctx, command, args, { cwd, env: { ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const out = String(r.stdout ?? '').trim();
   if (r.error === undefined && r.status === 0 && out !== '') return { ok: true, out };
-  const why =
-    r.error !== undefined ? r.error.message : `exit status ${r.status ?? 'none'}${r.signal ? `, signal ${r.signal}` : ''}: ${String(r.stderr ?? '').trim()}`;
-  return { ok: false, detail: `git ${args.join(' ')} failed (${why})`, status: r.status ?? null };
+  if (r.error !== undefined) return { ok: false, why: r.error.message, status: null };
+  if (r.status === 0) return { ok: false, why: 'exit status 0 with empty output', status: null };
+  const signal = r.signal ? `, signal ${r.signal}` : '';
+  return { ok: false, why: `exit status ${r.status ?? 'none'}${signal}: ${String(r.stderr ?? '').trim()}`, status: r.status ?? null };
+}
+
+/** Runs git in `cwd`; on failure `detail` names the git command and the cause. */
+function gitOutput(ctx: RunContext, cwd: string, args: string[], env: Env): { ok: true; out: string } | { ok: false; detail: string; status: number | null } {
+  const r = capture(ctx, 'git', args, env, cwd);
+  return r.ok ? r : { ok: false, detail: `git ${args.join(' ')} failed (${r.why})`, status: r.status };
 }
 
 /**
- * The process's primary group name, as `id -gn` prints it, started through the spawner with the child
- * environment; `none` on Windows, which has no POSIX primary group. A failed lookup is recorded as
+ * The process's primary group name, as `id -gn` prints it, started by its absolute path `/usr/bin/id` on macOS
+ * and Linux (the account's own `~/.local/bin` comes earlier on the job's PATH) through the spawner with the
+ * child environment; `none` on Windows, which has no POSIX primary group. A failed lookup is recorded as
  * `unknown (<cause>)` on the first line of check.log.
  */
 function primaryGroupName(ctx: RunContext, env: Env): string {
   if (ctx.platform === 'win32') return 'none';
-  const r = spawnChild(ctx, 'id', ['-gn'], { env: { ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  const out = String(r.stdout ?? '').trim();
-  if (r.error === undefined && r.status === 0 && out !== '') return out;
-  const why =
-    r.error !== undefined ? r.error.message : `exit status ${r.status ?? 'none'}${r.signal ? `, signal ${r.signal}` : ''}: ${String(r.stderr ?? '').trim()}`;
-  return `unknown (id -gn failed: ${why})`;
+  const id = ctx.platform === 'darwin' || ctx.platform === 'linux' ? '/usr/bin/id' : 'id';
+  const r = capture(ctx, id, ['-gn'], env);
+  return r.ok ? r.out : `unknown (${id} -gn failed: ${r.why})`;
 }
 
-/** The default state directory:viewsesh/local-mac-check in the common git directory of the checkout. */
+/** The default state directory: viewsesh/local-mac-check in the common git directory of the checkout. */
 function defaultStateDir(ctx: RunContext, env: Env): string {
   const r = gitOutput(ctx, ctx.checkoutRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir'], env);
   if (!r.ok) throw new LocalMacCheckError(`cannot find the state directory: ${ctx.checkoutRoot} is no git checkout: ${r.detail}`);
@@ -359,13 +371,24 @@ function runCheck(repo: string, ref: string, stateDirOption: string | undefined,
     state = { logPath: path.join(stateDir, 'check.log'), statusPath: path.join(stateDir, 'status.json') };
     try {
       fs.mkdirSync(stateDir, { recursive: true });
+    } catch (e) {
+      throw new LocalMacCheckError(`cannot create the state directory ${stateDir}: ${errorText(e)}`);
+    }
+    try {
+      // Opened for append and closed, so an unwritable status.json (or a directory in its place) stops the run
+      // before any stage while the previous run's status stays as it was until this run writes its own.
+      fs.closeSync(fs.openSync(state.statusPath, 'a'));
+    } catch (e) {
+      throw new LocalMacCheckError(`cannot write ${state.statusPath} in the state directory: ${errorText(e)}`);
+    }
+    try {
       fs.writeFileSync(
         state.logPath,
         `${startedAt.toISOString()} local-mac-check: checker revision ${checker}, running as user ${ctx.userName}, group ${group}\n`,
       );
       fd = fs.openSync(state.logPath, 'a');
     } catch (e) {
-      throw new LocalMacCheckError(`cannot create or write the state directory ${stateDir}: ${errorText(e)}`);
+      throw new LocalMacCheckError(`cannot write ${state.logPath} in the state directory: ${errorText(e)}`);
     }
   } catch (e) {
     const cleanup = removeTemp(temp.root);
@@ -452,26 +475,29 @@ function runCheck(repo: string, ref: string, stateDirOption: string | undefined,
     failedStep: failed?.name ?? null,
     rerun: RERUN_COMMAND,
   };
-  let writeError: string | undefined;
+  // status.json first, then any error lines, then the result line last in check.log.
+  let statusError: string | undefined;
   try {
-    for (const problem of [cleanup, internal]) if (problem !== undefined) log(`error: ${problem}`);
+    fs.writeFileSync(state.statusPath, `${JSON.stringify(status, null, 2)}\n`);
+  } catch (e) {
+    statusError = `cannot write ${state.statusPath}: ${errorText(e)}`;
+  }
+  let logError: string | undefined;
+  try {
+    for (const problem of [internal, cleanup, statusError]) if (problem !== undefined) log(`error: ${problem}`);
     fs.writeSync(fd, `${summary}\n`);
   } catch (e) {
-    writeError = `cannot write ${state.logPath}: ${errorText(e)}`;
+    logError = `cannot write ${state.logPath}: ${errorText(e)}`;
   } finally {
     try {
       fs.closeSync(fd);
     } catch (e) {
-      writeError ??= `cannot close ${state.logPath}: ${errorText(e)}`;
+      logError ??= `cannot close ${state.logPath}: ${errorText(e)}`;
     }
   }
-  try {
-    fs.writeFileSync(state.statusPath, `${JSON.stringify(status, null, 2)}\n`);
-  } catch (e) {
-    writeError ??= `cannot write ${state.statusPath}: ${errorText(e)}`;
-  }
-  const problems = [internal, cleanup, writeError].filter((p): p is string => p !== undefined);
-  if (problems.length > 0) throw new LocalMacCheckError(problems.join('; '));
+  const problems = [internal, cleanup, statusError, logError].filter((p): p is string => p !== undefined);
+  // Under launchd standard error goes nowhere, so the same problems are in check.log too when it can be written.
+  if (problems.length > 0) throw new LocalMacCheckError(`${problems.join('; ')}; the stages' result: ${summary}`);
   return { ok, revision, steps, failedStep: status.failedStep, logPath: state.logPath, statusPath: state.statusPath, summary };
 }
 
@@ -626,17 +652,21 @@ const POSIX_DIR = /^\/[A-Za-z0-9._/-]*$/;
 /** Groups other accounts belong to; the job's account needs a primary group of its own (D2f16-013). */
 const SHARED_GROUPS = ['staff', 'admin', 'wheel', 'everyone'];
 
-const refused = (option: string, value: string): UsageError => new UsageError(`${option} ${JSON.stringify(value)} is refused: expected ${FORMS[option]}`);
+const refused = (option: string, value: string, form: string | undefined = FORMS[option]): UsageError =>
+  new UsageError(`${option} ${JSON.stringify(value)} is refused: expected ${form}`);
+
+/** The value given for a value option, or undefined when the option is absent. */
+function optionValue(options: Map<string, string | true>, option: string): string | undefined {
+  const value = options.get(option);
+  return typeof value === 'string' ? value : undefined;
+}
 
 /** The run options, checked against the forms of Design, "Local macOS check". */
 function runOptions(options: Map<string, string | true>): { repo: string; ref: string; stateDir: string | undefined } {
   for (const option of PRINT_ONLY) {
     if (options.has(option)) throw new UsageError(`${option} applies only with --print-launchd`);
   }
-  const get = (option: string): string | undefined => {
-    const value = options.get(option);
-    return typeof value === 'string' ? value : undefined;
-  };
+  const get = (option: string): string | undefined => optionValue(options, option);
   const repo = get('--repo') ?? DEFAULT_REPO;
   if (!(repo.startsWith('https://') || (path.isAbsolute(repo) && !repo.startsWith('-')))) throw refused('--repo', repo);
   const ref = get('--ref') ?? DEFAULT_REF;
@@ -663,10 +693,7 @@ function printOptions(options: Map<string, string | true>): PrintOptions {
       throw new UsageError(`${option} cannot be combined with --print-launchd: the scheduled job always tests ${DEFAULT_REF} of ${DEFAULT_REPO}`);
     }
   }
-  const get = (option: string): string | undefined => {
-    const value = options.get(option);
-    return typeof value === 'string' ? value : undefined;
-  };
+  const get = (option: string): string | undefined => optionValue(options, option);
   const at = get('--at') ?? DEFAULT_AT;
   const time = AT_FORM.exec(at);
   if (time === null) throw refused('--at', at);
@@ -677,7 +704,7 @@ function printOptions(options: Map<string, string | true>): PrintOptions {
   };
   const dir = (option: string, fallback: string): string => {
     const value = get(option) ?? fallback;
-    if (!POSIX_DIR.test(value)) throw new UsageError(`${option} ${JSON.stringify(value)} is refused: expected ${POSIX_DIR_FORM}`);
+    if (!POSIX_DIR.test(value)) throw refused(option, value, POSIX_DIR_FORM);
     return value;
   };
   const user = name('--user', DEFAULT_USER);
