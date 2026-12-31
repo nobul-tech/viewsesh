@@ -7,7 +7,7 @@
 Verification catalog for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
 `026`–`029`) and `F-GOV-002` (`REQ-GOV-021`–`025`); superseded
 `REQ-GOV-006`–`015` are replaced by Accepted `RFC-0040` (`REQ-GOV-051`–`080`,
-`085`–`094`, `F-GOV-003`, `#424`, `D1062-002`) and Accepted `RFC-0016`
+`085`–`090`, `094`, `F-GOV-003`, `#424`, `D1062-002`) and Accepted `RFC-0016`
 `REQ-DLV-065` (`F-DLV-060`, `#316`/`#424`).
 
 ## TC-0000-01
