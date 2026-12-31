@@ -12,7 +12,14 @@
 // they see, so no test reaches the network or runs the real npm scripts. One
 // test starts the real entrypoint through npm with `--print-launchd`, which
 // only prints.
+//
+// The first import loads the test-isolation module (REQ-BLD-210), which the npm
+// test scripts also preload with --import, so the file gets its temporary HOME
+// and loses every GIT_* variable even when started as a bare
+// `node --test <file>`, as the red-first check does. Under the npm scripts both
+// name the same module URL, which Node evaluates once.
 
+import '../../repo-check/src/test-isolation.ts';
 import assert from 'node:assert/strict';
 import { type SpawnSyncOptions, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
