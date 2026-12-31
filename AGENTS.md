@@ -10,13 +10,11 @@ Read the design principles in full at session start (D7141-048).
 
 ## Read before working
 
-- Check whether any requested guide, rule or reference is already loaded in
-  context before reading it from disk; re-read from disk only when the target
-  diff or worktree modifies that file or a base-commit review rule requires
-  the base revision (D1062-007).
+- Before reading a guide, rule or reference from disk, check whether it is
+  already loaded in context; re-read it only when the target diff or worktree
+  modifies it or a base-commit review rule needs the base revision (D1062-007).
 - Inspect RFCs with `npm run --silent rfc` (`--toc`, `--section`, `--req`,
-  `--reqs --active`) instead of reading whole `rfcs/*.md` files (D8326-005,
-  D1062-007).
+  `--reqs --active`) instead of whole `rfcs/*.md` files (D8326-005, D1062-007).
 - [active-decisions.md](docs/engineering/active-decisions.md) (active view) and
   [docs/decisions.md](docs/decisions.md) (full log).
 - [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md) (RFC process);
@@ -131,6 +129,8 @@ See [feature status](docs/features.json) for implemented commands and paths.
 ## Commits and pull requests
 
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- Prefer Markdown, HTML or JSON for committed text and data; use plain `.txt`
+  only where none fits, such as logs and other raw output (D2f16-038).
 - Agents commit as `info@nobul.tech` with
   [RFC-0007](rfcs/0007-agent-attestation.md) trailers instead of
   `Signed-off-by`, which people use (D7141-065). The `commit-msg` hook fills

@@ -1437,6 +1437,17 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-038": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-038",
+      "linked_issues": [],
+      "linked_requirements": [],
+      "rationale": "Markdown, HTML and JSON can be linted, parsed and checked by tools, while plain text hides its structure from them, so plain `.txt` stays for output such as logs that fits no structured format. Accepting the existing research data copies for now keeps that record intact without a conversion in this change.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
