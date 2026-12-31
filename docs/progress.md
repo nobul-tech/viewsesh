@@ -12,8 +12,8 @@ reference-check archives, a repo-wide citation sweep clears every blocking
 `audit:refs` finding, and `npm run audit:refs` joins `npm run check` and the
 CI `guard` job. Made GitHub-hosted macOS runners best effort and added a
 pull-based local macOS check for
-[#473](https://github.com/nobul-tech/viewsesh/issues/473) in open PR `#507`
-under `D1062-009`, `D1062-010` and `D2f16-013`.
+[#473](https://github.com/nobul-tech/viewsesh/issues/473) in PR `#507` (squash
+`9458d6f9`) under `D1062-009`, `D1062-010` and `D2f16-013`.
 
 - **Done:**
   - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash
@@ -31,12 +31,12 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     `npm run ci:local-mac-check` with its printed LaunchDaemon for a dedicated
     standard account.
   - [#474](https://github.com/nobul-tech/viewsesh/issues/474) design in
-    [#514](https://github.com/nobul-tech/viewsesh/pull/514) (open, held for
-    review before merge): Proposed RFC-0043 (24
-    `REQ-VMR` rows: Tart-based throwaway VM runners with an automated setup
-    command and HTML guide) and RFC-0004 threat `T28` reached `rfc-reviewer`
-    `VERDICT: pass` under `D2f16-025`. It adds five tool records, twelve
-    decisions in [decisions.md](decisions.md) v1.84 and the plan
+    [#514](https://github.com/nobul-tech/viewsesh/pull/514) (squash
+    `8d750e93`): Proposed RFC-0043 (24 `REQ-VMR` rows: Tart-based throwaway
+    VM runners with an automated setup command and HTML guide) and RFC-0004
+    threat `T28` reached `rfc-reviewer` `VERDICT: pass` under `D2f16-025`. It
+    adds five tool records, twelve decisions in [decisions.md](decisions.md)
+    v1.84 and the plan
     [474-ephemeral-macos-vm-runners.md](plans/474-ephemeral-macos-vm-runners.md),
     which lists what awaits the commander and sub-issues `#504` to `#506`.
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) follow-ups in
@@ -47,10 +47,10 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     to `#420`, and moves the `F-GOV-001` and `F-GOV-004` trackers to `#518`.
     Follow-up issues `#517` to `#519` hold the RFC-0000 wording, the feature
     lifecycle rule and the legacy shorthand sweep.
-    [#521](https://github.com/nobul-tech/viewsesh/pull/521) (open, held for
-    review before merge) records `D2f16-029`, which disposes of the rest of
-    the retired `#357` ledger data.
-  - [#529](https://github.com/nobul-tech/viewsesh/pull/529) (`526ec0d`):
+    [#521](https://github.com/nobul-tech/viewsesh/pull/521) (squash
+    `ad0f0126`) records `D2f16-029`, which disposes of the rest of the retired
+    `#357` ledger data.
+  - [#529](https://github.com/nobul-tech/viewsesh/pull/529) (squash `526ec0d7`):
     records `D2f16-033` to `D2f16-037` in
     [decisions.md](decisions.md) v1.88: any agent may delete a local branch
     once its pull request is merged and the attestation check passes on its
@@ -67,8 +67,8 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     of failing, and [#531](https://github.com/nobul-tech/viewsesh/issues/531)
     (v0.0; blocked by `#426`) writes the loop rules into the RFC process.
   - [#475](https://github.com/nobul-tech/viewsesh/issues/475) input in
-    [#532](https://github.com/nobul-tech/viewsesh/pull/532) (open, held for
-    review before merge): research note
+    [#532](https://github.com/nobul-tech/viewsesh/pull/532) (squash
+    `cdb2e438`): research note
     [2f16-23](research/2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md)
     keeps the RFC writer instruction replays and their test data. The refined
     instructions cut blocking review findings by 22 percent in total against
@@ -76,21 +76,19 @@ under `D1062-009`, `D1062-010` and `D2f16-013`.
     them with `#475`.
   - [#482](https://github.com/nobul-tech/viewsesh/issues/482) in
     [#534](https://github.com/nobul-tech/viewsesh/pull/534) (open, held for
-    review before merge):
-    `ci:dependency-gate` and `ci:pin-bump` look up the CodeQL bundle Release
-    only at `releases/tags/codeql-bundle-v<X.Y.Z>` (`REQ-BLD-270`),
-    `ci:pin-bump` reports every unresolvable CodeQL candidate and moves the
-    Action with `.github/tool-pins.json` in one pull request (`REQ-BLD-271`,
-    `REQ-BLD-273`), and Dependabot leaves `github/codeql-action*` alone
-    (`REQ-BLD-272`).
+    review before merge): `ci:dependency-gate` and `ci:pin-bump` look up the
+    CodeQL bundle Release only at `releases/tags/codeql-bundle-v<X.Y.Z>`
+    (`REQ-BLD-270`), `ci:pin-bump` reports every unresolvable CodeQL candidate
+    and moves the Action with `.github/tool-pins.json` in one pull request
+    (`REQ-BLD-271`, `REQ-BLD-273`), and Dependabot leaves `github/codeql-action*`
+    alone (`REQ-BLD-272`).
   - [#499](https://github.com/nobul-tech/viewsesh/issues/499) in
     [#534](https://github.com/nobul-tech/viewsesh/pull/534) with `#482`
-    (open, held for review before merge):
-    RFC-0008 v1.44 moves its non-normative text and, under `D2f16-030`,
-    seven named design blocks into its reference supplement as `REF-0008-13`
-    to `28` with no requirement row changed, leaving about 44,000 characters
-    of `rfc-reviewer` room for `#426`; `rfc-reviewer` returned
-    `VERDICT: pass` in Round 4.
+    (open, held for review before merge): RFC-0008 v1.44 moves its non-normative
+    text and, under `D2f16-030`, seven named design blocks into its reference
+    supplement as `REF-0008-13` to `28` with no requirement row changed,
+    leaving about 44,000 characters of `rfc-reviewer` room for `#426`;
+    `rfc-reviewer` returned `VERDICT: pass` in Round 4.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
