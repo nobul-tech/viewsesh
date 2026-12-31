@@ -1666,11 +1666,6 @@ Resolved historical questions live in
 - Is 4,000 characters the right area-rule budget? Suggested answer: keep
   it until RFC-0014's behavioural tier compares one area rule at two
   sizes.
-- Which issue owns live `REQ-HRN-183` write qualification on Claude Code,
-  Cursor and Antigravity (`TC-0005-55`)? Owner: session commander.
-  Suggested answer: one Task issue for those RFC-0014 trials, named in
-  `TC-0005-55` and the `F-HRN-179` note; Codex and OpenCode stay with `#216`
-  and `#431`.
 - When does `hook-writer` (`REQ-HRN-174`) activate on each supported
   harness? Suggested answer: activate `hook-writer` per surface only after
   `npm run agents:sync` generates its native definition and an independent

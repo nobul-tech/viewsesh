@@ -626,7 +626,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 170191,
+      "chars": 169888,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -702,7 +702,7 @@
         "0023",
         "0040"
       ],
-      "open_questions": 5,
+      "open_questions": 4,
       "out_links": [
         "0000",
         "0001",
