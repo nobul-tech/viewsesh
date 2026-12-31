@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 108 | 85 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 161 | 105 | 56 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 161 | 107 | 54 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -161,6 +161,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-233 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-235 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-236 | 0008 | `tools/governance/test/prop-seed.test.ts` |
+| REQ-BLD-240 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
+| REQ-BLD-241 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -1128,8 +1130,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-237 | 0008 |
 | REQ-BLD-238 | 0008 |
 | REQ-BLD-239 | 0008 |
-| REQ-BLD-240 | 0008 |
-| REQ-BLD-241 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |

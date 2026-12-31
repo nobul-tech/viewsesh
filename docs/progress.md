@@ -45,10 +45,10 @@ guidance (`#460`, `25bf8672`, `#424`; follow-up `#454`), closed
 `issue-preflight` (`#457`, `5fcdd272`), implemented `#452` context
 deduplication and the synced `compliance-verifier` profile (`#466`,
 `3daf5793`, `D1062-007`), fixed `#464` Windows `REQ-GOV-063` test parity
-(`#468`, `9c6af64f`, `D7141-095`), fixed `#463` `validateCases` array-index
+(`#468`, `9c6af64f`, `D1062-009`), fixed `#463` `validateCases` array-index
 shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
 `9155c1cc`), and fixed `#470` Windows `REQ-HOK-609` native-realpath and
-`REQ-ISS-007` CPU-timer quantization failures (`D7141-095`).
+`REQ-ISS-007` CPU-timer quantization failures (`D1062-009`).
 
 - **Done:**
   - [#437](https://github.com/nobul-tech/viewsesh/pull/437) (`c6f9fd55`):
@@ -210,7 +210,7 @@ shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
     indexes under passing `npm run check` and `npm test`.
   - [#468](https://github.com/nobul-tech/viewsesh/pull/468) (`9c6af64f`,
     closing [#464](https://github.com/nobul-tech/viewsesh/issues/464),
-    `D7141-095`): fixed CRLF-fragile `\n`-only fixture replacements in
+    `D1062-009`): fixed CRLF-fragile `\n`-only fixture replacements in
     `tools/md-lint/test/pr-review-check.test.ts` (`delete-design-heading`,
     `delete-fence-in-motivation`, and `modify-fence-in-motivation`) that caused
     empty-commit failures under Git for Windows `core.autocrlf=true`, and added
@@ -229,7 +229,7 @@ shadowing and diagnostics in `tools/harness-eval/src/eval.ts` (`#469`,
     [traceability.md](traceability.md), keeping `F-HRN-220` `failing` per `P8`.
   - Fixed two `windows-2025` `platforms` failures
     ([#470](https://github.com/nobul-tech/viewsesh/issues/470), `RFC-0042`
-    `REQ-HOK-609`, `RFC-0041` `REQ-ISS-007`, `D7141-095`): switched
+    `REQ-HOK-609`, `RFC-0041` `REQ-ISS-007`, `D1062-009`): switched
     `resolveLogDir` in `tools/agent-hooks/src/issue-preflight/log.ts` and
     fixture path canonicalization in
     `tools/agent-hooks/test/issue-preflight-logging.test.ts` from

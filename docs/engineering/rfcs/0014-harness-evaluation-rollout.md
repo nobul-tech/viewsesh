@@ -88,7 +88,7 @@ Completed companion document changes shipped on `main` (`v1.2` through
   (`contents: read`, `id-token: write`, `persist-credentials: false`,
   results as an artifact), which keeps the row's conditions; adds
   `release.yml`'s `harness-review` job; records the session commander and
-  7-day deadline for REQ-BLD-095's issue; and adds the `harness-eval`
+  7-day deadline for REQ-BLD-239's issue; and adds the `harness-eval`
   label to `.github/settings.json`'s specification.
 
 Still to make, each by its own pull request:
