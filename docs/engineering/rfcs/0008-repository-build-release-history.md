@@ -4,11 +4,27 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0008)
 
-Archived `Versions:` entries (`v1.0` to `v1.40`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.41`, newest first) moved verbatim
 from `RFC-0008` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.41 (2026-12-30, `#425`; no requirement changed, `D7141-041`): aligns
+  `### Naming conventions` (six managed labels omitting retired `rfi` and live
+  `REQ-ISS-014` maintenance title), `### Script contract` (`issues:sync`,
+  `check:issue`, `audit:issues`, `issue:view`, `ci:issue-lint`,
+  `ci:issue-comment` and `check`), `### Test isolation and the leak check`
+  (`VIEWSESH_HOOK_LOG_DIR`), `### CI workflows` (`issues.yml`,
+  `issue-maintenance.yml`, six live `issues: write` jobs across six workflows,
+  one per workflow, under `allowIssues` and planned `#202` maintenance scope),
+  `### Rulesets` (six `.github/settings.json` labels omitting retired `rfi`
+  and live `P19` four-tool GitHub MCP overlap on `REQ-BLD-116`) and
+  `## Security and privacy` with Accepted
+  [RFC-0041](../../../rfcs/0041-github-issue-governance.md) (`D1062-003`) and
+  [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md)
+  (`D1062-004`), preserving every
+  frozen `REQ-BLD-*` row intact and archiving `v1.38` in
+  `0008-repository-build-release-history.md`.
 - v1.40 (2026-12-29, mission M914e-003-rfcs-0007-and-0008) migrates stale
   cross-references (`REQ-SEC-166` to `REQ-SEC-199`, `REQ-BLD-073` to
   `REQ-BLD-116`, split ranges excluding `REQ-BLD-044` and `REQ-BLD-226`,

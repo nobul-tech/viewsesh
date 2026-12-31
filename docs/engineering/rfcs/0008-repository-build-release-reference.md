@@ -1057,3 +1057,430 @@ Quoted section names are RFC-0008's, and S-numbers cite its `## Sources`.
   signed macOS asset(s) only (documenting the local signing boundary),
   and enters `publish` in the `release` environment (`contents: write`,
   `id-token: write`, REQ-BLD-064, 083).
+
+## REF-0008-13
+
+Moved from RFC-0008 `## Motivation` in v1.44.
+The commander's answers of 2026-12-09 to 2026-12-30, the list of
+decisions the RFC builds on and its evidence list.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+He answered v1.0's open questions on 2026-12-09: "i defer to you on repo
+management.  define the naming conventions in the RFCs" and "idk if i want
+to be locked into npm.  what about bazel? ... all code should be
+cross-platform ready for windows mac linux" (D7141-057). The
+[decision log](../../decisions.md) records his cross-platform script and
+test requirements (D7141-058) and supported OS list (D7141-085, superseding
+D7141-059). He also specified zero required approvals (D7141-062) and asked
+to commit under his own address "without issues" (D7141-065, D7141-077). He
+then approved the app stack ("59) all ten approved", D7141-069) and an
+exception to the dependency age rule for security fixes ("60) approved",
+D7141-070) and delegated RFC acceptance under D7141-071. Next he approved
+Node 26 and Python 3.15 ("49-1) approved.", D7141-082) and D7141-058's
+exceptions ("73) approved", D7141-083), kept agents on his own GitHub access
+for now ("75) for now just use the authenticated gh cli or github
+connector/mcp.  make it easy to move to an agent token later.", D7141-084),
+narrowed the platforms ("76) 26 and 24 only, forget 22 77) yes", D7141-085)
+and allowed merges whenever they make sense ("71) merges always allowed when
+they make sense, yes now and yes later", D7141-087). He also approved the
+Actions by exception ("79) approved as suggested", D7141-093), pins moved by
+automated pull requests ("80) approved.", D7141-094) and pull requests gated
+only by fast Linux checks ("81) ok lets go with all your suggestions here",
+superseded D7141-095, now D1062-009). Under D7141-103, he settled the
+merge method: "lets use squash, thats decided." Under D7141-104, he chose
+the account that merges to author each squash commit of an agent pull
+request and, after GitHub refused that account's noreply address, chose the
+address it authors under "for now", designated as `jose@nobul.tech` in
+D40ff-004. In session 40ff, he decided that GitHub web and app merges pass
+post-merge attestation without requiring CLI `attest squash-body`, adopting
+multi-paragraph trailer checking on `COMMIT_MESSAGES` plus a curated
+`.github/workflows/merge.yml` workflow (`ready-to-merge` label or `/merge`
+comment, using the GitHub App token of D7141-122) while continuing to fail
+loudly on blank or title-only squash bodies such as PR #52 `7a412a4` (D40ff-009,
+superseding D40ff-002), and requiring every failure condition to specify the
+action to take when triggered (D40ff-008). In session 717a, he kept CI on the
+single `main`-scoped Anthropic OIDC federation rule with pull request reviews
+staying session-driven (D717a-001), replaced checked-in release-action deny
+rules with server-side enforcement, least-privilege identity/token RBAC and
+explicit per-harness allow rules where needed (D717a-002, superseding
+D7141-102), required first-class Antigravity parity with generic harness
+naming across RFCs (D717a-003), authorized agents to run
+`npm run repo:settings` (D717a-004), and required an explicit target version
+on every planned item (D717a-005). On 2026-12-10, he stored an App Store
+Connect team API key in his login keychain as `viewsesh-notary` (D7141-153)
+and directed "133) sign and notorize wherever it is easiest.  i like
+automating it as much as possible" (read as D7141-156, review after: local
+macOS signing, notarization, stapling and manifest signing in one command on
+his Mac, keeping Apple credentials out of GitHub secrets). On 2026-12-30,
+after GitHub's hosted macOS runners repeatedly failed to start on `main`
+and a macOS job without a runner kept three Windows failures out of the
+failure issue (#473, #374; S23), he ruled that those runners block
+nothing and are optional and best effort, and approved a pull-based local
+check on his Mac with no self-hosted runner (D1062-009, which supersedes
+D7141-095 and carries its other clauses forward). Throwaway macOS runners
+follow under D1062-010 (#474). Asked whether that check should run as his
+own user, he chose best practice and offered to authenticate where root
+is needed, read as a dedicated standard account whose creation and job
+installation stay his own gated steps (D2f16-013, review after).
+
+Decisions this builds on ([decision log](../../decisions.md)): D7141-001
+(the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
+and open-source tools), D7141-010 (public, guarded before the first push),
+D7141-012 (unsigned builds, CI ready for signing), D7141-016 (agents merge
+after CI and a review), D7141-020 and D7141-035 (tooling is product-grade
+TypeScript run by Node), D7141-022 and D7141-031 (the project identity and
+attested agent commits), D7141-040 (the CLI ships inside the app), D7141-041
+(IDs frozen at acceptance), D7141-045 (organized as a top-tier open-source
+project), D7141-046 (Electron), D7141-056 (the commander accepts an RFC by
+his word), D7141-057 to D7141-066 (monorepo, tooling and identity
+decisions), D7141-069 to D7141-071 (approved app stack, security-fix age
+exception and delegated RFC acceptance), D7141-075 to D7141-077 (the
+decision audit), D7141-080 (the age rule covers runtimes and Actions),
+D7141-082 to D7141-087 and D7141-090 (Node 26, Python 3.15, platform list
+and merge policy; D7141-090: macOS builds can be Developer ID signed and
+notarized), D7141-093 and D7141-094 (Actions and automated pin bumps),
+D7141-101 ("Windows 11" means its two newest feature updates), D7141-103 (pull
+requests merge by squash only), D7141-104 (squash commits are authored by the
+merging account), D7141-153 (notarization team API key in login keychain profile
+`viewsesh-notary`), D7141-156 (local macOS signing, notarization, stapling and
+manifest signing on the commander's Mac with no Apple secrets in GitHub),
+D40ff-004 (`jose@nobul.tech` is the merging and commander email and may be
+logged), D40ff-008 (every failure condition specifies the action to take when
+triggered), D40ff-009 (multi-paragraph trailer checking plus curated `merge.yml`
+workflow so GitHub web and app merges pass post-merge attestation, superseding
+D40ff-002), D717a-001 (single `main`-scoped OIDC rule and session-driven
+reviews, superseding D7141-017; partly reversed by D65ce-024 with one
+advisory API review), D717a-002 (server-side enforcement, least-privilege
+RBAC and explicit harness allow rules, superseding D7141-102), D717a-003
+(first-class Antigravity parity and generic harness naming), D717a-004
+(agents may run `npm run repo:settings`), D717a-005 (explicit target version
+on every planned item), D717a-012 (`/merge`-only `merge.yml`), D717a-013
+(30-day age-gated Dependabot, `ci:pin-bump`, fail-closed
+`ci:dependency-gate` and single-source `.github/tool-pins.json`), D717a-014
+(strict v0.0 approval for `<30d` unapproved transitive security updates),
+D717a-015 (`viewsesh-bot` per-workflow token down-scoping for `pins.yml`),
+D717a-016 (`red-first` conditional PR comment), D717a-017 (trial CI
+Anthropic OIDC with `HARNESS_EVAL_CI_ENABLED=false` Plan B contingency),
+D1062-009 (fast Linux PR checks, required Windows and Ubuntu jobs after a
+merge, best-effort GitHub-hosted macOS jobs and the local macOS check,
+superseding D7141-095), D1062-010 (throwaway macOS runners, #474; the
+local check tests `main` on macOS until they ship) and D2f16-013 (the
+scheduled local check runs under a dedicated standard account, set up by
+the commander).
+
+Evidence: research [7141-5](../../research/7141-5-oss-devops-plan.md)
+sections 3, 5, 9 and 10;
+[7141-4](../../research/7141-4-stack-app-stack.md) sections 6 and 7;
+[7141-32](../../research/7141-32-node-perm-spike.md) section 5;
+[717a-5](../../research/717a-5-age-gated-dep-updates.md); the
+[tool evaluations](../tool-evaluations/README.md) of
+missions 7141-29 and 7141-31; the platform facts that mission be58-1 read
+on 2026-12-09 (Design, "Supported platforms"); Apple's "Customizing the
+notarization workflow" documentation (read 2026-12-10) and macOS 27.0
+`codesign(1)`, `notarytool(1)`, `stapler(1)`, `spctl(8)`, `ditto(1)` and
+`hdiutil(1)` manual pages (Design, "macOS signing").
+
+## REF-0008-14
+
+Moved from RFC-0008 `### Test-first gates` in v1.44.
+The overview of test-first layers that preceded the requirement table.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+From section D, "Test strategy", of
+[agentic development](../agentic-development.md). The
+pull request gates below are the guarantee; RFC-0005's hook and skills,
+which run earlier, make test-first work the easy path for an agent
+(research [7141-71](../../research/7141-71-agent-harness.md), section
+2.5):
+
+| Layer | Runs | Catches | Requirements |
+| --- | --- | --- | --- |
+| `test-first` hook | at an agent's write | source written before any requirement test on the branch (observe mode first) | RFC-0005 REQ-HRN-061 to 065 |
+| `verify` skill and script | before a commit or push | failing checks and requirement tests | RFC-0005 REQ-HRN-058 to 060 |
+| `tdd` skill | when an agent chooses it | tests shaped by the code the agent plans | RFC-0005 REQ-HRN-059 |
+| `red-first` | each pull request | a requirement test that never failed by an assertion | REQ-BLD-043, 128 |
+| `test-integrity`, `features-diff`, `features:check` | each pull request | an undeclared change to a passing test, fewer assertions, added skips; feature edits; a `passing` feature whose requirement has no test of the kind its tag names, an environment test for `[environment]` included | REQ-BLD-045 to 049, 137 to 139, 200, 201 |
+| Code reviewer | each pull request | a declared change that weakens a failing test; a test that checks the code against itself; non-compliant `[property]` tests | REQ-BLD-097, 098, 236 |
+| `mutation` | each pull request, once its tool is approved | tests that pass whatever the changed code does | REQ-BLD-099 to 102 |
+| Behavioural evals | on a rule, model or harness change | how often agents actually work test-first | [RFC-0014](../../../rfcs/0014-harness-evaluation.md) |
+
+## REF-0008-15
+
+Moved from RFC-0008 `### Repository inventory and audit records` in v1.44.
+The table of files, kinds and responsibilities.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+| File | Kind | Responsibility |
+| --- | --- | --- |
+| `tools/repo-check/naming.json` | Authored | Path patterns and exact exceptions with `overrides`, `placement`, `migrationStatus`, `owner`, `consumers`, `authority`, `requirements`, `historyRefs` and optional `generated` metadata |
+| `tools/repo-check/naming.schema.json` | Authored | JSON Schema (Draft 2020-12) validating `naming.json` structure |
+| `tools/repo-check/src/inventory.ts` | Implementation | Generator, `--check` verifier and `--audit` envelope emitter |
+| `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` | Authored (D8326-004, D8326-010) | Supplemental non-normative RFC material (`<kind>` in `diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), cited by permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`) and registered as a naming family in `tools/repo-check/naming.json` |
+| `docs/engineering/repo-inventory.json` | Generated | Deterministic bytewise-ordered inventory of every tracked file and derived non-root directory; sole owner of path-level facts |
+| Audit envelope (`--audit [--out <path>]`) | Ephemeral | Separate tree-comparison record holding Git `revision`, per-entry `objectId`, `lastEdit`, `codeownersLine`, `rawMatches` and diagnostics; kept outside tracked `docs/engineering/repo-inventory.json` |
+| `agents/harness-artifacts.json` | Authored (RFC-0017) | Maps stable `art:<category>:<slug>` IDs, ten artifact categories, `data` and `tools` subtypes and `inventoryRefs[]` to `repo-inventory.json` paths and structured member selectors |
+| `agents/harnesses/<harness>.json` | Authored (RFC-0017 / native RFCs) | Records per-harness, surface, build, OS and architecture qualification evidence keyed by `artifactId` |
+
+## REF-0008-16
+
+Moved from RFC-0008 `### Toolchain` in v1.44.
+Its "Floor job" and "The packager pull request" bullets.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+- **Floor job.** `npm ci` runs under the `.node-version` Node, because
+  `engine-strict` makes npm refuse the root and `tools/` workspaces under
+  the floor release (design review 7b46-1 read this in npm 11.16's
+  source; npm 12 is unverified, and this order works either way); the job
+  then switches to the floor release for the core and CLI tests only.
+
+- **The packager pull request** landed under D65ce-018 instead of waiting
+  for 2027-01-07, the day the first advisory-free `glob` and `minimatch`
+  of 2026-12-09's resolution would have turned 30 days old. The commander
+  approved every package of the tree that Electron Forge 8.0.1 resolves
+  at install, at the exact versions the lockfile pins (D65ce-018, amending
+  D717a-014 for this tree only). The install keeps `min-release-age=30`
+  and lifts it, through `--min-release-age-exclude`, only for `tar`, whose
+  override (Forge's, 8.0.2) it could not otherwise resolve, and for
+  `cross-spawn` and `minimatch`, whose versions 30 days old or older carry
+  advisories. Each package the install added that was not already approved
+  by name (97 of 103) has a version-scoped `approvedPackages` entry naming
+  its record and D65ce-018 (REQ-BLD-232), and `ci:dependency-gate` accepts
+  those versions and no other version of those packages younger than 30
+  days (REQ-BLD-231, 233). A later version of one of them passes once it is 30
+  days old, as an unapproved transitive does (D717a-014), or sooner when a
+  commander decision adds it to the entry's `versions`; known-advisory hard
+  blocks still apply (D65ce-018;
+  [Forge record](../tool-evaluations/electron-forge.md),
+  "D65ce-018 install").
+
+## REF-0008-17
+
+Moved from RFC-0008 `### Toolchain pins` in v1.44.
+The paragraph on why two pins take the later of two dates.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+Each age runs from publication (REQ-BLD-131). Because Node's `index.json`
+date and GitHub release `published_at` can skew by up to two days
+([717a-5](../../research/717a-5-age-gated-dep-updates.md)), Node's age
+runs from `max(index.json date 23:59:59Z, published_at)`; python.org's
+`release_date` falls before or after the tag's tagger date, so Python's
+runs from the later of the two
+([Node record](../tool-evaluations/node.md),
+[Python record](../tool-evaluations/python.md)).
+
+## REF-0008-18
+
+Moved from RFC-0008 `### Test isolation and the leak check` in v1.44.
+Its opening paragraph on the two leaks the module answers.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+Git sets `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and other `GIT_*`
+variables for the hooks it runs, and lefthook's `pre-push` runs
+`npm run check` under them. A test that inherits them and runs git in its
+own temporary repository reads and writes the hook's repository instead
+(defect 2 of note
+[65ce-16](../../research/65ce-16-shipped-broken-harness.md)). A test that
+derives a path from `HOME` writes into the developer's home. Linked
+worktrees share the main checkout's common git directory, so a worktree
+isolates neither (note
+[65ce-22](../../research/65ce-22-attestation-leaks.md), section 4.1).
+
+## REF-0008-19
+
+Moved from RFC-0008 `### Supported platforms` in v1.44.
+The facts read on 2026-12-09 and the paragraph on how the readings
+were settled.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+Facts behind the table, read on 2026-12-09 by mission be58-1:
+
+- Apple calls macOS 27 Golden Gate "the latest major version of the Mac
+  operating system" and says: "If you have a Mac with Apple silicon, you
+  can upgrade to macOS 27" (support.apple.com, article 127255). macOS 26
+  was the last release for Intel Macs, so macOS is arm64 only.
+- Microsoft lists Windows 11 26H2 (2026-09-29) as the current feature
+  update, serviced to 2028-10-10 for Home and Pro, and 25H2 as serviced to
+  2027-10-12 (Windows 11 release information). Windows 11 runs on x64 and
+  Arm.
+- Canonical's release-cycle page (ubuntu.com/about/release-cycle) ends
+  standard support for 24.04 LTS in May 2029; the Ubuntu wiki's Releases
+  page says June 2029. 26.04 LTS (April 2026) is the newest LTS. 22.04
+  LTS, whose standard support ends in May 2027 (June 2027 on the wiki),
+  left the platforms with D7141-085.
+- Electron 45 supports macOS 13 and later and Windows 10 and later, x64
+  and arm64, and Linux distributions "in versions that are still supported
+  by both Chromium and the distro maker" (its README at v45.6.2), so every
+  row is within Electron's support.
+- GitHub's standard runners, free on public repositories, include
+  `xcode-27`, `windows-11-arm` and `ubuntu-24.04-arm`; none runs Windows
+  11 on x64 (GitHub-hosted runners reference). The runner images' own
+  readmes give `xcode-27` as "macOS 27.0.1" and `windows-11-arm` as build
+  26200, which is 25H2 (design review be58-5, re-read 2026-12-09).
+- The runner-images README's "Available Images" table lists Ubuntu 26.04
+  as `ubuntu-latest` or `ubuntu-26.04` (x64) and `ubuntu-26.04-arm`
+  (arm64), and the `-latest` label marks a GA image (read by mission
+  7141-51 on 2026-12-09, github.com/actions/runner-images).
+
+D7141-085 settles two of the readings v1.1 flagged: the latest macOS is
+macOS 27, on Apple silicon only, so macOS 26 and Intel Macs are
+unsupported; and Ubuntu is 26.04 and 24.04, with 22.04 dropped. D7141-101
+settles the third: "Windows 11" means the two newest Windows 11 feature
+updates, x64 and arm64, so when Microsoft ships a new feature update, the
+older of the two leaves the platforms. It replaces v1.4's reading, every
+feature update Microsoft services.
+
+## REF-0008-20
+
+Moved from RFC-0008 `## Alternatives` in v1.44.
+The whole list.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+- A repository per component or per OS (`viewsesh-core`, `viewsesh-cli`,
+  `viewsesh-osxapp`, `viewsesh-winapp`): rejected (D7141-057); one change
+  often spans core and app, RFC-0005's tooling is tested with the product,
+  versions would need cross-repository pins, and Electron builds every OS
+  from one codebase, so per-OS repositories would hold copies of one app.
+- Bazel: rejected (D7141-057). It adds a second build language (Starlark)
+  and a toolchain of its own on three OSes, while npm comes with Node, Node
+  runs the TypeScript tools directly (D7141-035), and three product
+  workspaces need no build graph or remote cache. The npm lock-in is
+  small: workspaces and the lockfile are standard, and each contract
+  script names a behaviour, not a tool, so another package manager or
+  build tool replaces the runner, not the contract.
+- Turborepo or Nx: rejected for now, like Bazel; a build tool beyond npm
+  is adopted only when build times show the need (D7141-057). Revisit if
+  CI takes more than 10 minutes.
+- pnpm workspaces: rejected; GitHub's dependency graph does not read the
+  default pnpm 12 lockfile of projects that pin a pnpm version, so
+  Dependabot alerts stop (7141-5 C7).
+- Go, Rust or Python for the CLI or the tools: rejected (D7141-058); a
+  second language for the same code, while Node runs TypeScript on all
+  three OSes.
+- Python packages for the test oracles: rejected (D7141-058); the standard
+  library runs on every OS with nothing to install or evaluate.
+- macOS x64 artifacts: dropped under D7141-085's platform list; macOS 27
+  runs only on Apple silicon.
+- A version per workspace (Changesets): rejected; one product, one version
+  on the band and in the custody log.
+- `.node-version` naming only a major: rejected; two runs of one commit
+  could use different bundled SQLite releases.
+- Build date from the wall clock: rejected; two builds of one commit would
+  differ.
+- Committed must-fail fixtures: rejected; they would fail the checks they
+  exist to test.
+- Check logic written into workflows: rejected; local runs, agent hooks
+  and CI must run the same checks (section E of
+  [agentic development](../agentic-development.md)).
+- Repository settings changed by hand in the web UI: rejected after
+  bring-up; they could not be reviewed or reproduced.
+- macOS Developer ID signing and notarization in GitHub Actions with
+  exported certificates and API keys as `release` secrets: rejected
+  (D7141-153, D7141-156); both credentials already live in the commander's
+  login keychain and every release already runs a local step to sign the
+  update manifest (RFC-0010 REQ-SEC-311), so combining both in one local
+  command (`npm run release:sign`) keeps Apple credentials off GitHub
+  without adding a manual step.
+- A recorded evidence file as proof of an `[environment]` requirement
+  ([note 65ce-16](../../research/65ce-16-shipped-broken-harness.md),
+  E2): rejected for `features:check`; a file shows one run, while a test
+  runs again after each change. A pull request records its run in the
+  code's real environment in its body instead (D65ce-038).
+- A new `test/environment/` tier (note 65ce-16, E2): rejected for now; the
+  `e2e/` tier and the platform-skip helper already place each environment
+  test where its environment is (REQ-BLD-031, 080), and the name marks its
+  kind.
+- `REQ-BLD-236` seeded/exhaustive `[property]` floor (`D1062-006`) vs. Do
+  Nothing (`REQ-BLD-138` prefix-only), strict seeded-only (breaks finite
+  proofs) or unevaluated library: drawback: review/seed plumbing; revisit if
+  runs breach `REQ-BLD-110` 60 s or a library passes Phase 2 evaluation.
+- v1.42, macOS in `platforms.yml` (#473, D1062-009). Chosen: separate
+  best-effort macOS jobs, a `report-failure` condition that reads each
+  required job's result as other than `success`, and a pull-based check
+  run by its own scheduled job under a dedicated standard account
+  (D2f16-013). Rejected:
+  - Do Nothing: macOS legs without a runner kept failing runs on `main`
+    and hid three Windows failures from the report (S23).
+  - Keep the matrices and add `== 'abandoned'`: also reports every macOS
+    runner outage, against D1062-009.
+  - `continue-on-error` on the macOS leg of a shared matrix: its effect
+    on a job no runner acquires is undocumented, and the leg's result
+    would still become the matrix job's (S23).
+  - Keep the matrices and decide in a step from the jobs API: runs a job
+    on every push, adds `actions: read` and puts parsing logic in the
+    workflow, against REQ-BLD-030.
+  - A persistent self-hosted macOS runner: lets a public repository's
+    workflows start work on the Mac (RFC-0004 T26, D717a-017).
+  - RFC-0014's `harness:scheduled` LaunchAgent for the stages too: one
+    schedule, lock and status file for two kinds of failure.
+  - A LaunchAgent under the maintainer's own user: code from `main`
+    could reach his keychain, SSH keys and files (D2f16-013).
+  - One account for the check and the #474 runner host: that host
+    account will hold runner registration credentials.
+
+  Drawbacks of the choice: macOS failures open no issue and wait for a
+  reader (#478); the check needs an account, a second checkout and a
+  system job only the commander can set up; the split renames the macOS
+  checks; each new platform job needs a macOS twin; and the limits of
+  REF-0008-08 remain. Reversal: the session commander proposes returning
+  macOS to the required jobs, or retiring the local check, when the
+  throwaway runners of #474 ship and pass review (D1062-010).
+- CodeQL Action ownership and bundle lookup (v1.43, `D2f16-010`,
+  `D2f16-011`). Doing nothing, with hand moves while the lookup stays
+  broken: rejected; every CodeQL move fails the gate. Keeping Dependabot
+  for `github/codeql-action` with a follow-up commit that fixes
+  `tool-pins.json`: rejected; every such pull request starts red and needs
+  a second writer. Keeping a `v<value>` fallback request beside the bundle
+  tag: rejected; a second request hid the doubled prefix behind its own
+  HTTP 404. Skipping an unresolvable release without a word, or reporting
+  it as a warning with exit 0: rejected; a green run left the 4.39.7
+  security release unproposed, and `D2f16-010` asks for a loud failure.
+  Drawback of sole `pin-bump` ownership: while `pins.yml` fails or the
+  App's secrets are unset, a person or agent moves the Action by hand; the
+  maintainer revisits it when a failure of REQ-BLD-271 or 273 turns
+  `pins.yml` red on two consecutive scheduled runs.
+
+## REF-0008-21
+
+Moved from RFC-0008 `## Security and privacy` in v1.44.
+The restatement of the issue-writing jobs (the opening of one bullet)
+and the bullet that maps the security requirements to RFC-0004's
+threat table.
+Quoted section names are RFC-0008's, and S-numbers cite its
+`## Sources`.
+
+- Six live jobs across six workflows (one per workflow) write issues under
+  `tools/repo-check/src/workflows.ts` `allowIssues`: `report-failure`
+  (`platforms.yml`), `gate-review` (`gates.yml`, single-job `checkGatesJob`
+  contract, `RFC-0005` `REQ-HRN-081`), `harness-status` (`harness-eval.yml`),
+  `harness-review` (`release.yml`), `issue-comment` (`issues.yml`,
+  `RFC-0041` `REQ-ISS-012`) and `issue-maintenance` (`issue-maintenance.yml`,
+  `RFC-0041` `REQ-ISS-014`). Each runs without an AI harness; planned `#202`
+  branch, PR and schedule maintenance (`RFC-0016` `REQ-DLV-050`) stays outside
+  `allowIssues` today, and the
+  [CI workflow rules](../../../rfcs/0008-repository-build-release.md#ci-workflows)
+  restrict
+  evidence in each body with actions, owners and applicable deadlines
+  (D7141-029, D65ce-048, D65ce-055).
+
+- The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
+  055, 056, 062, 064, 066, 077, 083, 089 to 092, 103, 111, 112, 116 to
+  127, 131 to 136, 140, 141, 230 to 233, 239 to 241, 244 and 270 to 273;
+  superseded IDs replaced) are outside RFC-0004 REQ-SEC-150's cross-check,
+  which covers `REQ-SEC` IDs; RFC-0004's threat table maps them across T2,
+  T3, T12 to T16, T21, T24 and T27 (087 to 093 since v1.8, 010 and 094
+  since v1.11, 068 since v1.12, 025 and 062 since v1.14, 103 in T13, 111 to
+  116 in T13, T14, T16 and T24 since v1.22, 117 to 127 in v1.23, 129 to 136
+  in T13 and T14 since v1.24, 140 and 141 in T13 since v1.27, 230 to 233 in
+  T13 (230 also in T21) since v1.28, 239 in T14 since v1.33, and 270 to 273
+  in T13 since v1.35), except 240, 241 and 244: the local check's two rows
+  join the threat table in a follow-up amendment of RFC-0004 now that
+  D2f16-013 settles the account, and 244 is the repository-wide form of the
+  one-job limit T14 already describes under 239.
