@@ -984,8 +984,8 @@
       "id": "F-BLD-068",
       "title": "Maintenance: daily grouped Dependabot updates with the age cooldown, an owner for every path, tier-3 lines in CODEOWNERS (RFC-0008)",
       "requirements": ["REQ-BLD-272", "REQ-BLD-069", "REQ-BLD-070"],
-      "status": "failing",
-      "note": "Checks cover the committed Dependabot schedule, cooldown and groups, tracked path ownership and explicit owners for tier-3 paths, including Codex policy and reading files. REQ-BLD-272 (superseding REQ-BLD-129, D2f16-011) adds the github/codeql-action exclusion; its named tests land under #482.",
+      "status": "passing",
+      "note": "Checks cover the committed Dependabot schedule, cooldown and groups, tracked path ownership and explicit owners for tier-3 paths, including Codex policy and reading files. REQ-BLD-272 (superseding REQ-BLD-129, D2f16-011) excludes zizmorcore/zizmor-action and github/codeql-action* through dependency-name-only ignore entries and exclude-patterns; checkDependabot enforces it and its REQ-BLD-272 tests in workflows.test.ts pass (#482).",
       "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/codeowners.test.ts", "tools/md-lint/test/codex-review.test.ts"]
     },
     {
@@ -1056,7 +1056,7 @@
       "title": "CodeQL Action pins: prefixed bundle lookup, loud pin-bump failures for unresolvable releases, pin-bump ownership of the Action (RFC-0008)",
       "requirements": ["REQ-BLD-270", "REQ-BLD-271", "REQ-BLD-273"],
       "status": "failing",
-      "note": "Specified under D2f16-010 and D2f16-011. Requirement-named tests and the fix land under #482.",
+      "note": "Specified under D2f16-010 and D2f16-011 and implemented under #482: dependency-gate and pin-bump request only releases/tags/codeql-bundle-v<X.Y.Z>, pin-bump reports each unresolvable candidate and moves the Action atomically. Stays failing while one REQ-BLD-273 test in pin-bump.test.ts (advisories read failure) fails on an off-host request filter that also matches the gh checksums fixture URL; the test correction is open under #482.",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/ci/test/pin-bump.test.ts"]
     },
     {

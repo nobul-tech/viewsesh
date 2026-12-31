@@ -7481,7 +7481,7 @@
         "REQ-BLD-272"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
       "tests": [
         "tools/md-lint/test/codex-review.test.ts",
@@ -16916,13 +16916,13 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-068"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -16934,7 +16934,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 542,
@@ -16970,13 +16970,13 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-068"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -16988,7 +16988,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 543,
@@ -23593,13 +23593,13 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-068"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -23611,7 +23611,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 541,
