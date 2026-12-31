@@ -154,7 +154,7 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File scripts/bootstrap.ps1
 
-  # Best effort (D1062-009, REQ-BLD-237, 238): the steps of `bootstrap` that
+  # Best effort (D1062-009, REQ-BLD-237): the steps of `bootstrap` that
   # are not gated to Windows, on macOS 27. Like test-macos, it fails no
   # required job and opens no issue.
   bootstrap-macos:

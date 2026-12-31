@@ -1,5 +1,5 @@
 // Workflow checks: REQ-BLD-009, 010, 030, 053, 237 to 239 and 244 (RFC-0008,
-// "CI workflows"; contract 305f-15-ci 3.2).
+// "CI workflows").
 //
 // - REQ-BLD-010: Node comes only from ./.github/actions/setup-node, the
 //   composite action that downloads the official archive of the
@@ -14,17 +14,19 @@
 //   downloads a file (the setup action alone downloads Node).
 // - REQ-BLD-053: no `run`, in a workflow or a composite action, holds a
 //   `${{` expression; values reach scripts through `env:`.
-// - REQ-BLD-237 to 239 for platforms.yml (D1062-009): a best-effort job
-//   (`continue-on-error: true`) runs on macOS runners alone with
-//   `timeout-minutes: 20`, `contents: read` only and the steps of its
-//   required twin; every other job but report-failure is required, runs on
-//   no macOS runner and sets no `continue-on-error` or `if:`; report-failure
-//   needs exactly the required jobs, reads each one's result as
-//   `!= 'success'` under `!cancelled()` with the branch and repository
-//   guards, and alone in the workflow holds `issues: write`; `bootstrap` and
-//   `bootstrap-macos` set `timeout-minutes: 20`. A `runs-on` the check
-//   cannot resolve through the job's matrix keys, `matrix.include` entries
-//   included, fails closed under REQ-BLD-239.
+// - REQ-BLD-237 to 239 for platforms.yml (D1062-009), each defect under the
+//   one ID and with the repair the defect table of Design "CI workflows"
+//   gives: a best-effort job, one on macOS runners (labels starting `xcode-`
+//   or `macos-`), sets `continue-on-error: true` and `timeout-minutes: 20`,
+//   holds `contents: read` only and runs the steps of its required twin; a
+//   required job, every other job but report-failure, sets no
+//   `continue-on-error` or `if:`, and no matrix mixes macOS with another OS;
+//   report-failure needs exactly the required jobs, reads each one's result
+//   as `!= 'success'` under `!cancelled()` with the branch and repository
+//   guards, and alone in the workflow holds `issues: write`; `bootstrap`
+//   sets `timeout-minutes: 20` (REQ-BLD-238). A `runs-on` the check cannot
+//   resolve through the job's matrix keys, `matrix.include` entries
+//   included, or a label of no known OS fails closed under REQ-BLD-239.
 // - REQ-BLD-244: across the workflows, `issues: write` only on the jobs
 //   RFC-0008 lists (`allowIssues` below), never at workflow level, and no
 //   `permissions: write-all` anywhere; a platforms.yml job's `issues: write`
@@ -127,11 +129,17 @@ const BOOTSTRAP_JOBS: ReadonlySet<string> = new Set(['bootstrap', 'bootstrap-mac
 /** The suffix of a best-effort macOS twin's job id: `<twin>-macos` runs the steps of `<twin>` (REQ-BLD-237). */
 const MACOS_TWIN_SUFFIX = '-macos';
 
-/** The `timeout-minutes` of every best-effort job (REQ-BLD-237) and of both bootstrap jobs (REQ-BLD-238). */
+/** The `timeout-minutes` of every best-effort job (REQ-BLD-237) and of `bootstrap` (REQ-BLD-238). */
 const PLATFORM_TIMEOUT = 20;
 
-/** A macOS runner label: `xcode-<n>` (GitHub names the macOS 27 image after its Xcode) or `macos-<n>`. */
+/** A macOS runner label: `xcode-<n>` (GitHub names the macOS 27 image after its Xcode) or `macos-<n>` (RFC-0008 Design, "CI workflows"). */
 const MAC_RUNNER = /^(?:xcode|macos)-/;
+
+/** A runner label of a known OS: macOS (`xcode-`, `macos-`), Windows (`windows-`) or Linux (`ubuntu-`). */
+const KNOWN_OS_RUNNER = /^(?:xcode|macos|windows|ubuntu)-/;
+
+/** The required bootstrap job, whose `timeout-minutes` REQ-BLD-238 fixes. */
+const BOOTSTRAP = 'bootstrap';
 
 /** A step's `if:` that gates it to Windows; a macOS twin leaves such steps out. */
 const WINDOWS_ONLY_IF = "runner.os == 'Windows'";
@@ -497,10 +505,17 @@ function resolveRunners(job: Job): string[] | undefined {
   return labels.length === 0 ? undefined : labels.map((l) => l.trim());
 }
 
+/** How a message names a job's `runs-on`: as written, JSON-quoted, so an unresolvable value stays visible (REQ-HRN-071). */
+function runsOnText(job: Job): string {
+  return JSON.stringify(job.value['runs-on'] ?? null);
+}
+
 /**
- * The runner labels of a job for the per-runner rules (REQ-BLD-010, 050):
- * the resolved labels, else a non-matrix `runs-on` string as written, so it
- * is named as a label with no platform, else the string labels of a list.
+ * The runner labels of a job for the per-runner rules (REQ-BLD-010, 050,
+ * REQ-ISS-012, 014): the resolved labels, else a non-matrix `runs-on` string
+ * as written, so it is named as a label with no platform, else the string
+ * labels of a list. An unresolvable `${{ matrix.<key> }}` gives none, and
+ * every caller reports an empty list naming the job's `runs-on`.
  */
 function runnersOf(job: Job): string[] {
   const resolved = resolveRunners(job);
@@ -526,7 +541,14 @@ function checkNodeJob(run: Run, rel: string, job: Job): void {
     report(run, REQ_010, rel, `${where(rel, job)}: no step using ${SETUP_USES} comes before the first Node step (${stepLabel(step, firstNode)})`);
   }
   const runners = runnersOf(job);
-  if (runners.length === 0) report(run, REQ_010, rel, `${where(rel, job)}: runs-on names no runner label to map to a Node archive`);
+  if (runners.length === 0) {
+    report(
+      run,
+      REQ_010,
+      rel,
+      `${where(rel, job)}: runs-on ${runsOnText(job)} names no runner label to map to a Node archive; name the runner by a literal label or a matrix key of the job`,
+    );
+  }
   for (const label of runners) {
     const platform = platformOf(label);
     if (platform === undefined) {
@@ -612,12 +634,12 @@ function checkExpression(run: Run, rel: string, at: string, step: Json): void {
  */
 function checkPermissions(run: Run, rel: string, at: string, permissions: unknown, allowIssues: boolean, platformsJob = false): void {
   if (permissions === 'write-all') {
-    report(run, REQ_244, rel, `${at}: permissions write-all; name each scope the job needs, as RFC-0008 "CI workflows" asks`);
+    report(run, REQ_244, rel, `${at}: permissions write-all; name the permissions the job needs`);
   } else if (isObject(permissions) && permissions.issues === 'write' && !allowIssues) {
     if (platformsJob) {
-      report(run, REQ_239, rel, `${at}: permissions hold issues: write; in ${PLATFORMS} only the ${REPORT_JOB} job may; remove it`);
+      report(run, REQ_239, rel, `${at}: permissions hold issues: write; in ${PLATFORMS} only the ${REPORT_JOB} job may; remove the permission`);
     } else {
-      report(run, REQ_244, rel, `${at}: permissions hold issues: write; only the jobs RFC-0008 "CI workflows" lists may; remove it or amend that list`);
+      report(run, REQ_244, rel, `${at}: permissions hold issues: write; only the issue writers RFC-0008 "CI workflows" lists may; remove the permission`);
     }
   }
   if (isObject(permissions) && permissions.workflows === 'write' && rel !== PINS_WF) {
@@ -625,12 +647,9 @@ function checkPermissions(run: Run, rel: string, at: string, permissions: unknow
   }
 }
 
-// REQ-BLD-237 to 239 for platforms.yml (D1062-009).
-
-/** A best-effort job sets `continue-on-error: true` (REQ-BLD-237). */
-function isBestEffort(job: Job): boolean {
-  return job.value['continue-on-error'] === true;
-}
+// REQ-BLD-237 to 239 for platforms.yml (D1062-009). Each finding carries the
+// ID and the repair of its row in the defect table of RFC-0008 Design, "CI
+// workflows".
 
 /** A step's identity for comparing twin jobs: its `uses`, else its trimmed `run`, whatever its `if:`. */
 function stepKey(step: Json): string {
@@ -643,23 +662,25 @@ function timeoutText(value: unknown): string {
   return value === undefined ? '(none)' : JSON.stringify(value);
 }
 
-/** A required job: on no macOS runner, with no `continue-on-error`, no `if:` and no best-effort job under `needs`. */
-function checkRequiredJob(run: Run, rel: string, job: Job, runners: string[] | undefined, bestEffort: ReadonlySet<string>): void {
+/**
+ * A required job, one on no macOS runner (a job whose matrix mixes macOS with
+ * another OS counts here too, after its REQ-BLD-237 finding, since moving the
+ * macOS runner out leaves it required): no `continue-on-error`, no `if:` and
+ * no best-effort job under `needs`.
+ */
+function checkRequiredJob(run: Run, rel: string, job: Job, bestEffort: ReadonlySet<string>): void {
   const at = where(rel, job);
-  for (const label of (runners ?? []).filter((l) => MAC_RUNNER.test(l))) {
-    report(
-      run,
-      REQ_237,
-      rel,
-      `${at}: required job runs on the macOS runner ${label}; move the macOS work to a best-effort twin ${job.id}${MACOS_TWIN_SUFFIX} (continue-on-error: true, macOS runners only)`,
-    );
-  }
   if (Object.hasOwn(job.value, 'continue-on-error')) {
     const value = JSON.stringify(job.value['continue-on-error']);
-    report(run, REQ_237, rel, `${at}: required job sets continue-on-error: ${value}; a required job sets no continue-on-error`);
+    report(run, REQ_237, rel, `${at}: sets continue-on-error: ${value} on a Windows or Linux runner; remove the key`);
   }
   if (Object.hasOwn(job.value, 'if')) {
-    report(run, REQ_239, rel, `${at}: required job sets if: ${String(job.value.if)}; remove it, so ${REPORT_JOB} reads a result of this job in every run`);
+    report(
+      run,
+      REQ_239,
+      rel,
+      `${at}: required job sets if: ${String(job.value.if)}, which would let it end as skipped; remove the if:, or split the work into another job`,
+    );
   }
   for (const id of needsList(job.value.needs).filter((n) => bestEffort.has(n))) {
     report(run, REQ_237, rel, `${at}: needs the best-effort job ${id}, which may fail, time out or get no runner; remove it from needs`);
@@ -667,45 +688,40 @@ function checkRequiredJob(run: Run, rel: string, job: Job, runners: string[] | u
 }
 
 /**
- * A best-effort job: macOS runners alone, `timeout-minutes: 20` (the
- * bootstrap jobs answer to REQ-BLD-238 instead), `contents: read` only, and
- * every step of its required twin (`<twin>-macos` runs `<twin>`'s steps that
- * are not gated to Windows).
+ * A best-effort job, one that runs on macOS runners alone:
+ * `continue-on-error: true`, `timeout-minutes: 20`, `contents: read` only,
+ * and every step of its required twin (`<twin>-macos` runs `<twin>`'s steps
+ * that are not gated to Windows). A macOS job with no required twin of that
+ * name has no twin steps to run: RFC-0008 gives a twin only to a job that
+ * also runs on another OS.
  */
-function checkBestEffortJob(
-  run: Run,
-  rel: string,
-  job: Job,
-  runners: string[] | undefined,
-  jobs: ReadonlyMap<string, Job>,
-  bestEffort: ReadonlySet<string>,
-): void {
+function checkBestEffortJob(run: Run, rel: string, job: Job, jobs: ReadonlyMap<string, Job>, bestEffort: ReadonlySet<string>): void {
   const at = where(rel, job);
-  for (const label of (runners ?? []).filter((l) => !MAC_RUNNER.test(l))) {
-    report(
-      run,
-      REQ_237,
-      rel,
-      `${at}: sets continue-on-error: true but runs on ${label}; a best-effort job runs on macOS runners alone, so move ${label} to a required job without continue-on-error`,
-    );
+  if (job.value['continue-on-error'] !== true) {
+    report(run, REQ_237, rel, `${at}: runs on a macOS runner without continue-on-error: true; set continue-on-error: true`);
   }
   const timeout = job.value['timeout-minutes'];
-  if (!BOOTSTRAP_JOBS.has(job.id) && timeout !== PLATFORM_TIMEOUT) {
+  if (timeout !== PLATFORM_TIMEOUT) {
     report(run, REQ_237, rel, `${at}: best-effort job sets timeout-minutes ${timeoutText(timeout)}; set timeout-minutes: ${PLATFORM_TIMEOUT}`);
   }
   const permissions = job.value.permissions;
   if (isObject(permissions)) {
     if (permissions.contents !== 'read') {
-      report(run, REQ_237, rel, `${at}: best-effort job holds contents: ${String(permissions.contents ?? '(none)')}; give it contents: read only`);
+      report(
+        run,
+        REQ_237,
+        rel,
+        `${at}: best-effort job holds contents: ${String(permissions.contents ?? '(none)')}; set its permissions to contents: read only`,
+      );
     }
     for (const [scope, level] of Object.entries(permissions)) {
       // issues: write on a platforms.yml job reports under REQ-BLD-239 alone.
       if (scope === 'contents' || (scope === 'issues' && level === 'write')) continue;
-      report(run, REQ_237, rel, `${at}: best-effort job holds ${scope}: ${String(level)}; give it contents: read only`);
+      report(run, REQ_237, rel, `${at}: best-effort job holds ${scope}: ${String(level)}; set its permissions to contents: read only`);
     }
   } else if (permissions !== 'write-all') {
     // write-all reports under REQ-BLD-244 alone.
-    report(run, REQ_237, rel, `${at}: best-effort job holds permissions ${JSON.stringify(permissions ?? null)}; give it contents: read only`);
+    report(run, REQ_237, rel, `${at}: best-effort job holds permissions ${JSON.stringify(permissions ?? null)}; set its permissions to contents: read only`);
   }
   if (!job.id.endsWith(MACOS_TWIN_SUFFIX)) return;
   const twinId = job.id.slice(0, -MACOS_TWIN_SUFFIX.length);
@@ -716,99 +732,113 @@ function checkBestEffortJob(
     if (normalizeExpr(str(step.if)) === WINDOWS_ONLY_IF) return;
     const key = stepKey(step);
     if (!own.has(key)) {
-      report(
-        run,
-        REQ_237,
-        rel,
-        `${at}: lacks ${stepLabel(step, index)} (${key}) of its required twin ${twinId}; run every step of ${twinId} not gated to Windows`,
-      );
+      report(run, REQ_237, rel, `${at}: lacks ${stepLabel(step, index)} (${key}) of its required twin ${twinId}; add the step`);
     }
   });
 }
 
-/** REQ-BLD-238: `bootstrap` and `bootstrap-macos` set `timeout-minutes: 20`. */
-function checkBootstrapTimeouts(run: Run, rel: string, jobs: ReadonlyMap<string, Job>): void {
-  for (const id of BOOTSTRAP_JOBS) {
-    const job = jobs.get(id);
-    if (job === undefined) continue;
-    const timeout = job.value['timeout-minutes'];
-    if (timeout !== PLATFORM_TIMEOUT) {
-      report(run, REQ_238, rel, `${where(rel, job)}: sets timeout-minutes ${timeoutText(timeout)}; set timeout-minutes: ${PLATFORM_TIMEOUT}`);
-    }
+/** REQ-BLD-238: `bootstrap` sets `timeout-minutes: 20`; REQ-BLD-237 sets the limit of `bootstrap-macos`. */
+function checkBootstrapTimeout(run: Run, rel: string, jobs: ReadonlyMap<string, Job>): void {
+  const job = jobs.get(BOOTSTRAP);
+  if (job === undefined) return;
+  const timeout = job.value['timeout-minutes'];
+  if (timeout !== PLATFORM_TIMEOUT) {
+    report(run, REQ_238, rel, `${where(rel, job)}: sets timeout-minutes ${timeoutText(timeout)}; set it to ${PLATFORM_TIMEOUT}`);
   }
 }
 
 /**
- * REQ-BLD-239 (and 237 for best-effort jobs): report-failure holds
- * `issues: write`, needs exactly the required jobs, and its `if:` keeps the
- * guards and reads each required job's result, and no other, as
- * `!= 'success'`.
+ * REQ-BLD-239: report-failure holds `issues: write`, needs exactly the
+ * required jobs, and its `if:` keeps the guards and reads each required job's
+ * result, and no other, as `!= 'success'`. The condition is read as text.
  */
-function checkReportFailure(run: Run, rel: string, job: Job | undefined, required: readonly Job[], bestEffort: ReadonlySet<string>): void {
+function checkReportFailure(run: Run, rel: string, job: Job | undefined, requiredIds: ReadonlySet<string>, bestEffort: ReadonlySet<string>): void {
   if (job === undefined) {
-    report(run, REQ_239, rel, `${rel}: no ${REPORT_JOB} job, which opens the failure issue`);
+    report(run, REQ_239, rel, `${rel}: no ${REPORT_JOB} job, which opens the failure issue; restore the job as RFC-0008 Design, "CI workflows" describes it`);
     return;
   }
   const at = where(rel, job);
   const permissions = job.value.permissions;
   // write-all grants issues: write and reports under REQ-BLD-244 alone.
   if (permissions !== 'write-all' && (!isObject(permissions) || permissions.issues !== 'write')) {
-    report(run, REQ_239, rel, `${at}: permissions lack issues: write, which opening the failure issue needs`);
+    report(run, REQ_239, rel, `${at}: permissions lack issues: write, which opening the failure issue needs; add the permission to that job`);
   }
   const condition = str(job.value.if) ?? '';
+  const restore = 'restore the condition of RFC-0008 Design, "CI workflows"';
   for (const part of REPORT_IF) {
-    if (!condition.includes(part)) report(run, REQ_239, rel, `${at}: if lacks ${part}`);
+    if (!condition.includes(part)) report(run, REQ_239, rel, `${at}: if lacks ${part}; ${restore}`);
   }
-  const requiredIds = new Set(required.map((j) => j.id));
   const needs = needsList(job.value.needs);
   for (const id of needs) {
-    if (bestEffort.has(id)) {
-      report(run, REQ_237, rel, `${at}: needs the best-effort job ${id}; ${REPORT_JOB} needs the required jobs only, so a best-effort job reports nothing`);
-    } else if (!requiredIds.has(id)) {
-      report(run, REQ_239, rel, `${at}: needs ${id}, which is no required job of the workflow; remove it from needs`);
-    }
-  }
-  for (const id of requiredIds) {
-    if (!needs.includes(id)) {
-      report(run, REQ_239, rel, `${at}: needs lacks the required job ${id}; add it to needs and to the if, or move its macOS work to a best-effort twin`);
-    }
-    const clause = `needs.${id}.result != 'success'`;
-    if (!condition.includes(clause)) {
-      report(run, REQ_239, rel, `${at}: if lacks ${clause}; every result of a required job but success reports, abandoned (no runner) included`);
-    }
+    if (requiredIds.has(id)) continue;
+    const what = bestEffort.has(id) ? 'the best-effort job' : 'the job';
+    report(run, REQ_239, rel, `${at}: needs ${what} ${id}, which is no required job; remove it from needs`);
   }
   const read = new Set(Array.from(condition.matchAll(NEEDS_RESULT), (m) => m[1]));
+  for (const id of requiredIds) {
+    if (!needs.includes(id)) {
+      report(run, REQ_239, rel, `${at}: needs lacks the required job ${id}; add the job to both needs and the condition`);
+    }
+    const clause = `needs.${id}.result != 'success'`;
+    if (condition.includes(clause)) continue;
+    if (read.has(id)) {
+      report(run, REQ_239, rel, `${at}: if reads needs.${id}.result other than as ${clause}, so some results go unreported; ${restore}`);
+    } else {
+      report(run, REQ_239, rel, `${at}: if lacks ${clause}; add the job to both needs and the condition`);
+    }
+  }
   for (const id of read) {
     if (requiredIds.has(id)) continue;
-    const what = bestEffort.has(id) ? `the best-effort job ${id}` : `${id}, which is no required job`;
-    report(run, REQ_239, rel, `${at}: if reads needs.${id}.result of ${what}; read the required jobs' results only`);
+    const what = bestEffort.has(id) ? 'the best-effort job' : 'the job';
+    report(run, REQ_239, rel, `${at}: if reads needs.${id}.result of ${what} ${id}, which is no required job; remove it from the condition`);
   }
 }
 
-/** platforms.yml: required and best-effort jobs, runner resolution, timeouts and report-failure (REQ-BLD-237 to 239). */
+/**
+ * platforms.yml (REQ-BLD-237 to 239): resolves each job's runners, then sorts
+ * the jobs by runner (RFC-0008 Design, "CI workflows"): a job on macOS
+ * runners alone is best effort; every other job but report-failure is
+ * required, a job whose runners cannot be resolved included, so it fails
+ * closed into report-failure's needs.
+ */
 function checkPlatforms(run: Run, workflow: Parsed): void {
   const rel = workflow.rel;
   const jobs = jobsOf(workflow.value);
   const byId = new Map(jobs.map((j) => [j.id, j] as const));
   const others = jobs.filter((j) => j.id !== REPORT_JOB);
-  const bestEffort = new Set(others.filter(isBestEffort).map((j) => j.id));
-  const required = others.filter((j) => !bestEffort.has(j.id));
+  const literal = 'name the runner by a literal label or a matrix key of the job';
+  const bestEffort = new Set<string>();
   for (const job of others) {
+    const at = where(rel, job);
     const runners = resolveRunners(job);
     if (runners === undefined) {
-      const runsOn = JSON.stringify(job.value['runs-on'] ?? null);
+      report(run, REQ_239, rel, `${at}: cannot resolve runs-on ${runsOnText(job)} to runner labels; ${literal}`);
+      continue;
+    }
+    for (const label of runners.filter((l) => !KNOWN_OS_RUNNER.test(l))) {
+      report(run, REQ_239, rel, `${at}: runner ${label} is a label of no known OS (xcode-, macos-, windows- or ubuntu-); ${literal}`);
+    }
+    const mac = runners.filter((l) => MAC_RUNNER.test(l));
+    if (mac.length === runners.length) {
+      bestEffort.add(job.id);
+      continue;
+    }
+    for (const label of mac) {
       report(
         run,
-        REQ_239,
+        REQ_237,
         rel,
-        `${where(rel, job)}: cannot resolve runs-on ${runsOn} to runner labels; write the labels out or read them from a matrix key the job defines (matrix.include counts)`,
+        `${at}: matrix mixes the macOS runner ${label} with another OS; move the macOS runner into a best-effort twin ${job.id}${MACOS_TWIN_SUFFIX}`,
       );
     }
-    if (bestEffort.has(job.id)) checkBestEffortJob(run, rel, job, runners, byId, bestEffort);
-    else checkRequiredJob(run, rel, job, runners, bestEffort);
   }
-  checkBootstrapTimeouts(run, rel, byId);
-  checkReportFailure(run, rel, byId.get(REPORT_JOB), required, bestEffort);
+  const required = others.filter((j) => !bestEffort.has(j.id));
+  for (const job of others) {
+    if (bestEffort.has(job.id)) checkBestEffortJob(run, rel, job, byId, bestEffort);
+    else checkRequiredJob(run, rel, job, bestEffort);
+  }
+  checkBootstrapTimeout(run, rel, byId);
+  checkReportFailure(run, rel, byId.get(REPORT_JOB), new Set(required.map((j) => j.id)), bestEffort);
 }
 
 function exactPerms(permissions: unknown, expected: Record<string, string>): boolean {
@@ -1126,7 +1156,12 @@ function checkWorkflowEventsAndRunners(run: Run, workflow: Parsed): void {
     for (const job of jobsOf(workflow.value)) {
       const runners = runnersOf(job);
       if (runners.length === 0) {
-        report(run, REQ_050, rel, `${where(rel, job)}: pr.yml job must declare a versioned Linux runner (e.g. ubuntu-26.04)`);
+        report(
+          run,
+          REQ_050,
+          rel,
+          `${where(rel, job)}: runs-on ${runsOnText(job)} names no runner; pr.yml job must declare a versioned Linux runner (e.g. ubuntu-26.04)`,
+        );
       }
       for (const label of runners) {
         if (!LINUX_RUNNER.test(label)) {
@@ -1305,7 +1340,7 @@ function checkGatesEvents(run: Run, workflow: Parsed): void {
       condition.includes("github.ref == 'refs/heads/main'") && condition.includes("github.repository == 'nobul-tech/viewsesh'") && !condition.includes('||');
     if (!mainOnly) report(run, REQ_050, rel, `${at}: if must run the job only for main of nobul-tech/viewsesh; set if: ${GATES_IF}`);
     const runners = runnersOf(job);
-    if (runners.length === 0) report(run, REQ_050, rel, `${at}: runs-on names no runner; use ubuntu-24.04 or ubuntu-26.04`);
+    if (runners.length === 0) report(run, REQ_050, rel, `${at}: runs-on ${runsOnText(job)} names no runner; use ubuntu-24.04 or ubuntu-26.04`);
     for (const label of runners) {
       if (!LINUX_RUNNER.test(label)) report(run, REQ_050, rel, `${at}: runner ${label} is not a versioned Linux runner; use ubuntu-24.04 or ubuntu-26.04`);
     }
@@ -1448,6 +1483,9 @@ function checkIssuesWorkflow(run: Run, workflow: Parsed): void {
       report(run, REQ_SEC_160, rel, `${at}: untrusted-trigger issues job must run with no secrets`);
     }
     const runners = runnersOf(job);
+    if (runners.length === 0) {
+      report(run, REQ_ISS_012, rel, `${at}: runs-on ${runsOnText(job)} names no runner label; use ubuntu-24.04 or ubuntu-26.04`);
+    }
     for (const label of runners) {
       if (!LINUX_RUNNER.test(label)) {
         report(run, REQ_ISS_012, rel, `${at}: runner ${label} is not a versioned Linux runner; use ubuntu-24.04 or ubuntu-26.04`);
@@ -1634,7 +1672,7 @@ function checkIssueMaintenanceWorkflow(run: Run, workflow: Parsed): void {
     report(run, REQ_ISS_014, rel, `${at}: if must gate strictly to main of nobul-tech/viewsesh; set if: ${ISSUE_MAINT_IF}`);
   }
   const runners = runnersOf(maintJob);
-  if (runners.length === 0) report(run, REQ_ISS_014, rel, `${at}: runs-on names no runner; use ubuntu-24.04 or ubuntu-26.04`);
+  if (runners.length === 0) report(run, REQ_ISS_014, rel, `${at}: runs-on ${runsOnText(maintJob)} names no runner; use ubuntu-24.04 or ubuntu-26.04`);
   for (const label of runners) {
     if (!LINUX_RUNNER.test(label)) {
       report(run, REQ_ISS_014, rel, `${at}: runner ${label} is not a versioned Linux runner; use ubuntu-24.04 or ubuntu-26.04`);
@@ -1776,7 +1814,13 @@ export function checkWorkflows(root: string): CheckResult {
     if (rel === ISSUES_WF) checkIssuesWorkflow(run, workflow);
     if (rel === ISSUE_MAINT_WF) checkIssueMaintenanceWorkflow(run, workflow);
   }
-  if (!workflowRels.includes(PLATFORMS)) report(run, REQ_239, PLATFORMS, `${PLATFORMS} is missing; its ${REPORT_JOB} job opens the failure issue`);
+  if (!workflowRels.includes(PLATFORMS))
+    report(
+      run,
+      REQ_239,
+      PLATFORMS,
+      `${PLATFORMS} is missing; its ${REPORT_JOB} job opens the failure issue; restore the workflow as RFC-0008 Design, "CI workflows" describes it`,
+    );
   if (hasNodeJob) checkSetupAction(run, actions, actionRels);
   return { findings: run.findings, checked: run.checked };
 }
