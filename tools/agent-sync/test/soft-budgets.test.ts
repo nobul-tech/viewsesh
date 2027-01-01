@@ -742,6 +742,94 @@ test('REQ-HRN-295 REQ-HRN-071 a write run that replaces a missing, emptied or ma
   );
 });
 
+/** Rewrites the header row of the `## Overflows` table of context-profiles.md. */
+function editOverflowHeader(dir: string, edit: (line: string) => string): void {
+  const abs = path.join(dir, ...CP.split('/'));
+  const text = fs.readFileSync(abs, 'utf8');
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(eol);
+  const found = overflowTableLines(lines);
+  assert.ok(found !== undefined && found.table.length >= 3, 'REQ-HRN-295: ## Overflows with a header and a row present before editing the header');
+  const before = lines[found.table[0]];
+  lines[found.table[0]] = edit(before);
+  assert.notEqual(lines[found.table[0]], before, 'fixture precondition: the header edit changes the header row');
+  fs.writeFileSync(abs, lines.join(eol), 'utf8');
+}
+
+test('REQ-HRN-071 REQ-HRN-295 a write run that skips an ## Overflows table with a changed header, a row with an empty Subject or a row with a repeated Subject reports one warning per skip naming the subject or row, the reason and, where Since is rewritten from HEAD, the commit of context-profiles.md, without raw cell text, and --check names a changed header', async (t) => {
+  const dec = FIXTURE_DECISIONS.length;
+  const subject = 'session-commander';
+  const dir = createFixtureRepo(t, fullProfilesTree(scProfile(dec - 5)));
+  gitInit(dir);
+  commitAll(dir, 'fixture');
+  const first = runSync(dir, { check: false });
+  assert.equal(first.ok, true, `REQ-HRN-295 setup: an over-budget profile syncs; ${okOrErrors(first)}`);
+  assert.equal(readOverflows(dir)?.length, 1, 'REQ-HRN-295 setup: the ## Overflows table holds one row');
+
+  /**
+   * Commits, applies `edit`, runs a write run and a control write run over the regenerated table,
+   * and returns the one warning the skip adds. `rewritten` asks that Since now names the new HEAD.
+   */
+  const skipWarning = (label: string, edit: () => void, rewritten: boolean): string => {
+    const head = commitAll(dir, `before ${label}`);
+    edit();
+    const anew = runSync(dir, { check: false });
+    assert.equal(anew.ok, true, `REQ-HRN-295 ${label}: the write run succeeds; ${okOrErrors(anew)}`);
+    if (rewritten) assert.equal(readOverflows(dir)?.[0]?.since, head12(head), `REQ-HRN-295 ${label}: the skipped row's Since is written anew from HEAD`);
+    const next = runSync(dir, { check: false });
+    assert.equal(next.ok, true, `REQ-HRN-295 ${label}: the next write run succeeds; ${okOrErrors(next)}`);
+    const nextWarnings = warningsOf(next, 'REQ-HRN-071');
+    assert.equal(
+      nextWarnings.filter((w) => w.includes(subject)).length,
+      1,
+      `REQ-HRN-071 ${label} control: the next run, over the regenerated table, reports only the overflow line; got ${JSON.stringify(nextWarnings)}`,
+    );
+    const anewWarnings = warningsOf(anew, 'REQ-HRN-071');
+    const added = warningsAdded(anewWarnings, nextWarnings);
+    assert.equal(added.length, 1, `REQ-HRN-071 ${label}: the skip adds exactly one warning; got ${JSON.stringify(anewWarnings)}`);
+    assert.equal(added[0].includes('\n'), false, `REQ-HRN-071 ${label}: the warning is one line`);
+    return added[0];
+  };
+  const namesSubjectOrRow = (label: string, w: string): void => {
+    assert.ok(w.includes(subject) || /\brow\s*#?\s*\d+/i.test(w), `REQ-HRN-071 ${label}: the warning names the subject or the row number; got ${w}`);
+  };
+
+  // Each case is a subtest, so each reports its own result; every write run regenerates the table,
+  // so a failing case leaves the next one a clean start.
+
+  // (1) A changed header: the whole table is skipped and the row's Since is rewritten from HEAD.
+  await t.test('changed header', () => {
+    const header = skipWarning('changed header', () => editOverflowHeader(dir, (line) => line.replace('Since', 'Started at')), true);
+    namesSubjectOrRow('changed header', header);
+    assertFacts('REQ-HRN-071', 'changed header', header, [], [/header/i, /since/i, /HEAD/, /commit/i, CP]);
+    assert.equal(header.includes('Started at'), false, 'REQ-HRN-071 changed header: the warning leaves out the raw header text');
+  });
+
+  // (2) An empty Subject: the row is skipped and the subject's Since is rewritten from HEAD.
+  await t.test('empty Subject', () => {
+    const empty = skipWarning('empty Subject', () => editOverflowRow(dir, subject, (parts) => setPart(parts, 1, '')), true);
+    namesSubjectOrRow('empty Subject', empty);
+    assertFacts('REQ-HRN-071', 'empty Subject', empty, [], [/empty|missing/i, /since/i, /HEAD/, /commit/i, CP]);
+  });
+
+  // (3) A repeated Subject: the second row is skipped.
+  await t.test('repeated Subject', () => {
+    const repeated = skipWarning('repeated Subject', () => plantOverflowRow(dir, subject, subject), false);
+    assertFacts('REQ-HRN-071', 'repeated Subject', repeated, [], [subject, /duplicate|repeat/i]);
+  });
+
+  // (4) --check names a changed header instead of reporting only a missing row.
+  await t.test('--check changed header', () => {
+    editOverflowHeader(dir, (line) => line.replace('Since', 'Started at'));
+    const cpPath = path.join(dir, ...CP.split('/'));
+    const onDisk = fs.readFileSync(cpPath, 'utf8');
+    const check = runSync(dir, { check: true });
+    assert.equal(check.ok, false, 'REQ-HRN-295 --check with a changed header exits 1');
+    assert.equal(fs.readFileSync(cpPath, 'utf8'), onDisk, 'REQ-HRN-295 --check with a changed header writes nothing');
+    assertFacts('REQ-HRN-071', '--check changed header', check.errors.join('\n'), [], [/header/i, CP]);
+  });
+});
+
 test('REQ-HRN-295 --check accepts none or any 12 lowercase hex Since, also inside a checkout whose history lacks that commit and on a detached HEAD, and fails a missing row, a stale row and a missing, empty or malformed Since, naming the subject and directing a rerun and a commit', (t) => {
   const dec = FIXTURE_DECISIONS.length;
   const dir = createFixtureRepo(t, fullProfilesTree(scProfile(dec - 5)));

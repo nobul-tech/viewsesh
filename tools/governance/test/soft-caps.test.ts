@@ -586,6 +586,117 @@ test('REQ-GOV-078 REQ-HRN-071 a write run that replaces a missing, empty or malf
   assert.equal(capWarnings(keep, SINCE_REWRITTEN).length, 0, `REQ-HRN-071 control: carrying a valid none forward reports no ${SINCE_REWRITTEN}`);
 });
 
+test('REQ-HRN-071 REQ-GOV-078 a write run that skips an unparsable governance-index.json, a non-array overflows or an overflows entry that is not an object, has no string subject or repeats a subject reports one warning per skip naming the reason and, where since is rewritten from HEAD, the commit of governance-index.json, without raw entry text', async (t) => {
+  const subject = rowSubject('0001');
+  const root = seedRepo(t, 'viewsesh-soft-caps-skips-', [rfcWithRow('0001', 1037, areaFor(0))]);
+  gitInit(root);
+  commitAll(root, 'fixture');
+  const first = runGovernanceSync({ root, check: false });
+  assert.equal(first.exitCode, 0, `REQ-GOV-078 setup: a row over its cap compiles; stderr=${first.stderr}`);
+  assert.equal((overflowsOnDisk(root) as Overflow[]).length, 1, 'REQ-GOV-078 setup: overflows holds one entry');
+
+  type Warn = { code: string; file: string; message: string };
+  const key = (w: Warn): string => `${w.code} ${w.file} ${w.message}`;
+  /** The entries of `run` left after removing one equal entry of `control` for each (multiset difference). */
+  const warningsAdded = (run: readonly string[], control: readonly string[]): string[] => {
+    const left = [...control];
+    return run.filter((w) => {
+      const i = left.indexOf(w);
+      if (i === -1) return true;
+      left.splice(i, 1);
+      return false;
+    });
+  };
+  /**
+   * Commits, applies `edit`, runs a write run and a control write run over the regenerated index,
+   * and returns the one warning the skip adds. `rewritten` asks that since now names the new HEAD.
+   */
+  const skipWarning = (label: string, edit: () => void, rewritten: boolean): string => {
+    const head = commitAll(root, `before ${label}`);
+    edit();
+    const res = runGovernanceSync({ root, check: false });
+    assert.equal(res.exitCode, 0, `REQ-GOV-078 ${label}: the write run succeeds; stderr=${res.stderr}`);
+    const after = overflowsOnDisk(root) as Overflow[];
+    assert.equal(after.length, 1, `REQ-GOV-078 ${label}: the write run leaves one overflows entry`);
+    if (rewritten) assert.equal(after[0]?.since, head12(head), `REQ-GOV-078 ${label}: the lost since is written anew from HEAD`);
+    const next = runGovernanceSync({ root, check: false });
+    assert.equal(next.exitCode, 0, `REQ-GOV-078 ${label}: the next write run succeeds; stderr=${next.stderr}`);
+    assert.equal(
+      capWarnings(next, SINCE_REWRITTEN).length,
+      0,
+      `REQ-HRN-071 ${label} control: the next run, over the regenerated index, reports no ${SINCE_REWRITTEN}`,
+    );
+    const added = warningsAdded(res.envelope.warnings.map(key), next.envelope.warnings.map(key));
+    assert.equal(added.length, 1, `REQ-HRN-071 ${label}: the skip adds exactly one warning; got ${JSON.stringify(res.envelope.warnings)}`);
+    assert.equal(added[0].includes('\n'), false, `REQ-HRN-071 ${label}: the warning is one line`);
+    return added[0];
+  };
+
+  // Each case is a subtest, so each reports its own result; every write run regenerates the index,
+  // so a failing case leaves the next one a clean start.
+
+  // (1) An unparsable index: every entry is lost and its since is rewritten from HEAD.
+  await t.test('unparsable index', () => {
+    const w = skipWarning('unparsable index', () => writeRel(root, INDEX, '{ "overflows": [ RAWTEXT-unparsable\n'), true);
+    assertFacts('REQ-HRN-071', 'unparsable index', w, [], [INDEX, /pars|JSON|read/i, /since/i, /HEAD/, /commit/i]);
+    assert.equal(w.includes('RAWTEXT-unparsable'), false, 'REQ-HRN-071 unparsable index: the warning leaves out the raw file text');
+  });
+
+  // (2) overflows is not an array: every entry is lost and its since is rewritten from HEAD.
+  await t.test('non-array overflows', () => {
+    const w = skipWarning(
+      'non-array overflows',
+      () =>
+        editIndex(root, (index) => {
+          (index as Record<string, unknown>).overflows = { 'RAWKEY-nonarray': true };
+        }),
+      true,
+    );
+    assertFacts('REQ-HRN-071', 'non-array overflows', w, [], [INDEX, /array/i, /since/i, /HEAD/, /commit/i]);
+    assert.equal(w.includes('RAWKEY-nonarray'), false, 'REQ-HRN-071 non-array overflows: the warning leaves out the raw value');
+  });
+
+  // (3) An entry that is not an object.
+  await t.test('entry not an object', () => {
+    const w = skipWarning(
+      'entry not an object',
+      () =>
+        editIndex(root, (index) => {
+          index.overflows.push('RAWTEXT-entry' as unknown as Record<string, unknown>);
+        }),
+      false,
+    );
+    assertFacts('REQ-HRN-071', 'entry not an object', w, [], [INDEX, /entry/i, /object/i]);
+    assert.equal(w.includes('RAWTEXT-entry'), false, 'REQ-HRN-071 entry not an object: the warning leaves out the raw entry');
+  });
+
+  // (4) An entry without a string subject.
+  await t.test('entry without a string subject', () => {
+    const w = skipWarning(
+      'entry without a string subject',
+      () =>
+        editIndex(root, (index) => {
+          index.overflows.push({ since: 'none', subject: 7 });
+        }),
+      false,
+    );
+    assertFacts('REQ-HRN-071', 'entry without a string subject', w, [], [INDEX, /entry/i, /subject/i]);
+  });
+
+  // (5) An entry that repeats a subject.
+  await t.test('repeated subject', () => {
+    const w = skipWarning(
+      'repeated subject',
+      () =>
+        editIndex(root, (index) => {
+          index.overflows.push({ ...(index.overflows[0] as Record<string, unknown>) });
+        }),
+      false,
+    );
+    assertFacts('REQ-HRN-071', 'repeated subject', w, [], [INDEX, subject, /duplicate|repeat/i]);
+  });
+});
+
 test('REQ-GOV-078 the since lookup ignores an inherited GIT_DIR and reads only the root own checkout', (t) => {
   const other = tempDir(t, 'viewsesh-soft-caps-other-');
   writeRel(other, 'README.md', '# other repository\n');
