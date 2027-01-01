@@ -145,8 +145,8 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     3.14.31, `playwright` to 1.65.2 and `codeql-action` to v4.39.7 with
     CodeQL bundle 2.27.7.
   - [#502](https://github.com/nobul-tech/viewsesh/issues/502) in
-    [#551](https://github.com/nobul-tech/viewsesh/pull/551) (open, held for
-    the commander's merge; squash SHA once merged): `ci:dependency-gate` fails
+    [#551](https://github.com/nobul-tech/viewsesh/pull/551) (squash
+    `755cc07b`): `ci:dependency-gate` fails
     a toolchain pin change whose new version a published advisory covers
     (`REQ-BLD-277`), asks no new decision for a re-pin under an approval by
     exception (`REQ-BLD-274`) and fast-tracks a fix for a high or critical
@@ -156,6 +156,13 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `F-BLD-274` moves to `passing` and `F-BLD-190` stays `failing`; `#292`,
     `#503` and `#541` hold the merge-base decision check, the Node and Python
     advisory databases and the cover check for record-path packages.
+  - [#528](https://github.com/nobul-tech/viewsesh/issues/528) in a pull
+    request held for the commander's merge (number and squash SHA once
+    open and merged): `D2f16-048` makes profile budgets and summary caps
+    soft limits; `npm run agents:sync` and `npm run governance:sync` record
+    each overflow, and only a profile over the 1,750,000-character
+    context-window bound fails (RFC-0005 `REQ-HRN-294` to `296`, RFC-0040
+    `REQ-GOV-077` to `079`). `F-HRN-294` and `F-GOV-005` move to `passing`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that

@@ -10,6 +10,8 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
+v1.5 (2027-01-01): records the citation sweep and the `P17` and `P22`
+update as done, `F-GOV-005` as `passing` and `npm run check` at exit 0.
 v1.4 (2027-01-01): marks the closing-round text items done and defers the
 row order of `REQ-HRN-295` to its next amendment. v1.3 (2027-01-01):
 records the tests, the code and the research index trim,
@@ -24,14 +26,12 @@ the second review round's deferred findings.
 
 - Done on the branch: the decision row, the six requirement rows with their
   test-plan cases, the failing tests and their pre-implementation review,
-  the code, the adjusted existing tests, the research index trim, and the
-  feature map. `F-HRN-294` is `passing` (`npm run features:check` runs its
-  suites green); `F-GOV-005` stays `failing` until the citation sweep below
-  proves the guidance clause of `REQ-GOV-079`.
-- No test fails: `npm run check` runs 2,995 tests green. It still exits 1,
-  at its `audit:refs` step, on the 51 stale citations listed under
-  [Stale citations](#stale-citations); every step after it exits 0 when run
-  on its own.
+  the code, the adjusted existing tests, the research index trim, the
+  feature map, the closing-round text, the citation sweep and the `P17` and
+  `P22` wording. `F-HRN-294` and `F-GOV-005` are `passing`
+  (`npm run features:check` runs their suites green).
+- `npm run check` exits 0 with 2,995 tests green, and `npm run audit:refs`
+  reports no blocking finding. What remains is step 7.
 - Today no profile is over its budget and no summary is over its cap, so
   `docs/engineering/context-profiles.md` has no `## Overflows` table and the
   `overflows` array of `docs/engineering/governance-index.json` is empty.
@@ -62,7 +62,7 @@ carries steps 5 to 7 and reports to the session commander.
    [Test changes](#test-changes-for-the-pull-request).
 4. **Research index (done).** The rows for notes `7141-1` to `7141-12`
    moved to `docs/research/README-history.md`.
-5. **Citation sweep.** Replace the citations listed under
+5. **Citation sweep (done).** Replace the citations listed under
    [Stale citations](#stale-citations) and run `npm run audit:refs` until
    it reports no blocking finding, then `npm run check` until it exits 0.
    Each `rfcs/*.md` file the sweep edits needs a verification-only
@@ -79,7 +79,7 @@ carries steps 5 to 7 and reports to the session commander.
    `since` lookup in the RFC-0040 "Security and privacy" hardening list, and
    who reads the overflow record (`R1-REC-05`). `R1-RISK-10` and
    `R2-REC-02` wait for the next edit of the rows they name, after #528.
-6. **Principles.** Update the `P17` and `P22` wording of
+6. **Principles (done).** Update the `P17` and `P22` wording of
    `docs/design-principles.md` to the soft limits of `D2f16-048` (`P22`
    still names superseded `REQ-GOV-071`), move the previous version entry
    to `docs/design-principles-history.md`, run `npm run agents:sync` and
@@ -171,7 +171,9 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
 
 ## Stale citations
 
-The 51 blocking findings of `npm run audit:refs` left on the branch cite
+All cleared by the sweep of step 5: the four `agents/` files changed only
+their citation tokens, so #475 meets no wording change there. The 51
+blocking findings of `npm run audit:refs` left on the branch before it cited
 superseded `D65ce-011`, superseded `D65ce-013`, superseded `D8326-007`,
 superseded `D8326-013`, superseded `REQ-HRN-254`, superseded
 `REQ-GOV-071`, superseded `REQ-GOV-073` or superseded `REQ-GOV-093`. Rows
