@@ -165,17 +165,17 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `REQ-HRN-294` to `296`, RFC-0040 `REQ-GOV-077` to `079`). `F-HRN-294` and
     `F-GOV-005` move to `passing`.
   - [#518](https://github.com/nobul-tech/viewsesh/issues/518) (PR open, held
-    for the commander's merge): `agents/rules/rfcs.md` points agents to
-    `REQ-GOV-028` and `REQ-GOV-053` for the feature lifecycle, and the
-    failing features `F-GOV-001`, `F-GOV-004`, `F-PRC-095`, `F-DLV-060` and
-    `F-BLD-220` now name open Tasks (`#556`, `#557`, `#241`, `#316`, `#354`)
-    in place of `#424` and `#518`.
+    for the commander's merge; squash SHA once merged): `agents/rules/rfcs.md`
+    points agents to `REQ-GOV-028` and `REQ-GOV-053` for the feature
+    lifecycle, and the failing features `F-GOV-001`, `F-GOV-004`,
+    `F-PRC-095`, `F-DLV-060` and `F-BLD-220` now name open Tasks (`#556`,
+    `#557`, `#241`, `#316`, `#354`) in place of `#424` and `#518`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that
     `#485` closed [#454](https://github.com/nobul-tech/viewsesh/issues/454).
     Sub-issue `#477` below is one of them; the `F-GOV-001` and `F-GOV-004`
-    trackers moved to `#518`.
+    trackers moved to `#556` and `#557` through `#518`.
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
     continuations such as `REQ-BLD-043, 044`, which currently hide
