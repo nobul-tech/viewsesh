@@ -165,7 +165,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-240 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
 | REQ-BLD-241 | 0008 | `tools/ci/test/local-mac-check.test.ts` |
 | REQ-BLD-244 | 0008 | `tools/repo-check/test/workflows.test.ts` |
-| REQ-BLD-270 | 0008 | `tools/ci/test/dependency-gate.test.ts`, `tools/ci/test/pin-bump.test.ts` |
+| REQ-BLD-270 | 0008 | `tools/ci/test/dependency-gate-advisories.test.ts`, `tools/ci/test/dependency-gate.test.ts`, `tools/ci/test/pin-bump.test.ts` |
 | REQ-BLD-271 | 0008 | `tools/ci/test/pin-bump.test.ts` |
 | REQ-BLD-272 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-273 | 0008 | `tools/ci/test/pin-bump.test.ts` |
@@ -390,7 +390,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts` |
-| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/issue-preflight-logging.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/agent-sync/test/soft-budgets.test.ts`, `tools/ci/test/pr-preflight.test.ts`, `tools/governance/test/soft-caps.test.ts`, `tools/harness-eval/test/validate-cases.test.ts`, `tools/repo-check/test/harness-hooks.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
+| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/issue-preflight-logging.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/agent-sync/test/soft-budgets.test.ts`, `tools/ci/test/pin-bump.test.ts`, `tools/ci/test/pr-preflight.test.ts`, `tools/governance/test/soft-caps.test.ts`, `tools/harness-eval/test/validate-cases.test.ts`, `tools/repo-check/test/harness-hooks.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
 | REQ-HRN-073 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-081 | 0005 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-082 | 0005 | `tools/agent-sync/test/sync.test.ts` |
