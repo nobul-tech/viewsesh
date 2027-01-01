@@ -4093,7 +4093,7 @@
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
         "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr and v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
       ],
-      "chars": 118900,
+      "chars": 119039,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
@@ -4530,7 +4530,7 @@
       "authors": [
         "session 2f16 (Claude Code) for the maintainer"
       ],
-      "chars": 25099,
+      "chars": 25287,
       "created": "2026-12-31",
       "decisions": [
         "D2f16-001",

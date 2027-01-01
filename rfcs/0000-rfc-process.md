@@ -371,11 +371,11 @@ around it, and [TC-0000-02][tc2] pairs each failure with its negative control.
   verdicts and findings go until then. Issue `#476` owns the change, and its
   templates landing is the trigger that amends this rule.
 - **Direct writes and commit ownership (`D8efc-002`, `RFC-0005`
-  `REQ-HRN-183`):** Generated review agents hold file-write permission on
-  the harnesses `REQ-HRN-183` names so `rfc-reviewer` persists its report
+  `REQ-HRN-187`):** Generated review agents hold file-write permission on
+  the harnesses `REQ-HRN-187` names so `rfc-reviewer` persists its report
   directly to disk, while authors own target RFC and code edits and the
   calling session or mission owns verification, `git add`, `git commit` and
-  `git push`. Under `P19`, `REQ-HRN-183` narrows the read-only property of
+  `git push`. Under `P19`, `REQ-HRN-187` narrows the read-only property of
   the `REQ-GOV-021` orchestrator to this: it writes its assigned report path
   and no other file. Where a reviewer has no working file-write tool (OpenCode
   until `#431`, Codex until `#216` qualifies it live), the fallback of

@@ -243,7 +243,7 @@ Delegates and reviewers start through `invoke_subagent` (flat `TypeName`,
   `conversationId !== rootConversationId` (`REQ-HRN-279`, `RFC-0024`).
 - **Tool restrictions and nesting**: Generated read-only reviewers
   (`code-reviewer`, `compliance-verifier`) omit write/edit tools via explicit
-  `tools` lists (`REQ-HRN-271`, `283`); `hook-writer` (`REQ-HRN-174`) carries
+  `tools` lists (`REQ-HRN-188`, `283`); `hook-writer` (`REQ-HRN-174`) carries
   its scoped tool set as the sole non-reviewer exception. `self` nesting is
   verified through depth 10 on App 2.0 macOS (`f026-1`; depths above 10
   untested).
@@ -334,7 +334,7 @@ comparisons live in `docs/engineering/harness-matrix.md` (`D65ce-008`).
 #### `subagents`
 
 - **Delivery**: `.agents/agents/doc-reviewer.md`, `code-reviewer.md`,
-  `compliance-verifier.md` (`REQ-HRN-271`, `281`, `283`) and the narrow
+  `compliance-verifier.md` (`REQ-HRN-188`, `189`, `283`) and the narrow
   non-reviewer exception `hook-writer.md` (`REQ-HRN-174`, `Df9cf-038`), each
   carrying YAML frontmatter (`name`, `description`, `model: inherit`, explicit
   `tools` allowlist), saved prompt and profile body, launched via

@@ -354,7 +354,7 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
   `disallowedTools: [Edit, Write, NotebookEdit]`) and, as the narrow
   non-reviewer exception of `REQ-HRN-174` (`Df9cf-038`),
   `.claude/agents/hook-writer.md`. Each reviewer carries its saved prompt
-  followed by its profile body (`REQ-HRN-281`, `283`).
+  followed by its profile body (`REQ-HRN-189`, `283`).
 - **Enforcement**: `advises` (read-only reviewers retain `Bash` for git diff
   inspection, governed by prompt instructions and `REQ-HRN-045` tests).
 - **Verified**: `2.1.339` for reviewer subagents (S1 probes B and C via

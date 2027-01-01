@@ -55,8 +55,8 @@ v1.0 (2026-12-31): initial plan from the read-only audit of
 
 - [#426][426] (closed; merged on 2026-12-31): persisted review records under
   `docs/engineering/reviews/` and granted write permission to every
-  generated agent type (`REQ-HRN-183`). This work builds on `main` and
-  leaves those rows unchanged.
+  generated agent type (now-superseded `REQ-HRN-183`). This work builds on
+  `main` and leaves those rows unchanged.
 - [#475][475] (this plan; v0.0): the master agent RFC, the new agent RFCs and
   the generator, checks and fixes below.
 - [#354][354] (v0.0): migrates the repository hooks to one responsibility
@@ -139,7 +139,7 @@ Live probes on the maintainer's Mac (2026-12-31):
 ## Changes on main since the audit
 
 - [#426][426] merged: every generated definition already has file-write
-  permission (`REQ-HRN-183`: no `disallowedTools`, `readonly: false`,
+  permission (`REQ-HRN-187`: no `disallowedTools`, `readonly: false`,
   `write_file` and `edit_file` in each Antigravity list), so the tool work
   left is the full Antigravity list and the check for any restricting
   field. Review reports persist under `docs/engineering/reviews/rfcs/`, and
@@ -194,10 +194,11 @@ Live probes on the maintainer's Mac (2026-12-31):
   `researcher` (the `rfc-reviewer` pass worker) and `code-agent` (test
   author and implementer). Each holds its role, dispatchers, inputs and
   outputs, per-harness table and its own test and evaluation plan.
-- **RFC-0005 stays as it is wherever it can** (v1.7): `REQ-HRN-183` already
-  narrowed the read-only clauses of `REQ-HRN-179`, `REQ-HRN-271` and
-  `REQ-HRN-281`, so the master agent RFC supersedes an RFC-0005 row only
-  where its own rows contradict one, and names each such row. `REQ-HRN-174`
+- **RFC-0005 stays as it is wherever it can** (v1.7): superseded `REQ-HRN-183`
+  already narrowed the read-only clauses of superseded `REQ-HRN-179`,
+  superseded `REQ-HRN-271` and superseded `REQ-HRN-281`, so the master agent
+  RFC supersedes an RFC-0005 row only where its own rows contradict one, and
+  names each such row. `REQ-HRN-174`
   stays until the `hook-writer` agent RFC takes it over. The
   five existing types keep their role requirements in RFC-0005 (for example
   `REQ-HRN-041`, `REQ-HRN-045`, `REQ-HRN-068`, `REQ-HRN-181`), and its
