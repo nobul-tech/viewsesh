@@ -143,8 +143,9 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
 - `REQ-HRN-250`: the `compliance-verifier` profile test drops superseded
   `REQ-HRN-254`; its over-budget control now exits 0 with an
   `## Overflows` row.
-- `REQ-ISS-016`: the environment test's `Room` patterns accept a negative
-  value, and its comments cite `REQ-HRN-252` and `REQ-HRN-294`.
+- `REQ-ISS-016`: two comments cite `REQ-HRN-294` and superseded
+  `REQ-HRN-254`; the assertions stay as on `main`, because the row keeps its
+  ID by ruling under `D2f16-026` (Round 5 finding `R5-COR-01`).
 - `REQ-GOV-077`: the summary test, retitled from superseded `REQ-GOV-071`;
   row and file caps now give a warning and an `overflows` entry at exit 0.
 - `REQ-GOV-078`: the index property test, retitled from superseded
