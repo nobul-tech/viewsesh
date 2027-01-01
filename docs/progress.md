@@ -158,12 +158,11 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     advisory databases and the cover check for record-path packages.
   - [#528](https://github.com/nobul-tech/viewsesh/issues/528) in
     [#554](https://github.com/nobul-tech/viewsesh/pull/554) (squash
-    `f26c18f4`): `D2f16-048` makes
-    profile budgets and summary caps soft limits; `npm run agents:sync` and
-    `npm run governance:sync` record each overflow, and only a profile over
-    the 1,750,000-character context-window bound fails (RFC-0005
-    `REQ-HRN-294` to `296`, RFC-0040 `REQ-GOV-077` to `079`). `F-HRN-294` and
-    `F-GOV-005` move to `passing`.
+    `f26c18f4`): `D2f16-048` makes profile budgets and summary caps soft
+    limits; `npm run agents:sync` and `npm run governance:sync` record each
+    overflow, and only a profile over the 1,750,000-character context-window
+    bound fails (RFC-0005 `REQ-HRN-294` to `296`, RFC-0040 `REQ-GOV-077` to
+    `079`). `F-HRN-294` and `F-GOV-005` move to `passing`.
   - [#518](https://github.com/nobul-tech/viewsesh/issues/518) (PR open, held
     for the commander's merge; squash SHA once merged): `agents/rules/rfcs.md`
     points agents to `REQ-GOV-028` and `REQ-GOV-053` for the feature

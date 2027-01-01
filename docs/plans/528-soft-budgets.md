@@ -10,6 +10,9 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
+v1.9 (2027-01-01, `#475`): independent doc review: records step 7 as
+done (pull request #554, squash `f26c18f4`, [#528][528] closed) and the
+`REQ-HRN` numbers #475 took.
 v1.8 (2027-01-01, `#475`): labels `REQ-ISS-016` superseded in the test
 changes, since `REQ-ISS-018` supersedes it.
 v1.7 (2027-01-01): adds the two `REQ-HRN-071` tests for reported
@@ -18,14 +21,14 @@ v1.6 (2027-01-01): the test changes match the branch's test diffs.
 v1.5 (2027-01-01): records the citation sweep and the `P17` and `P22`
 update as done, `F-GOV-005` as `passing` and `npm run check` at exit 0.
 v1.4 (2027-01-01): marks the closing-round text items done and defers the
-row order of `REQ-HRN-295` to its next amendment. v1.3 (2027-01-01):
-records the tests, the code and the research index trim,
-the replay onto `main` with its commit mapping, the remaining failures of
-`npm run check` and `npm run audit:refs`, the test changes for the pull
-request and what the shipping owner does next. v1.2 (2026-12-31): the
-Sources line follows the third review round. v1.1 (2026-12-31): names the
-owner of the sequence, has step 2 commit the regenerated files and records
-the second review round's deferred findings.
+row order of `REQ-HRN-295` to its next amendment.
+v1.3 (2027-01-01): records the tests, the code and the research index
+trim, the replay onto `main` with its commit mapping, the remaining
+failures of `npm run check` and `npm run audit:refs`, the test changes for
+the pull request and what the shipping owner does next.
+v1.2 (2026-12-31): the Sources line follows the third review round.
+v1.1 (2026-12-31): names the owner of the sequence, has step 2 commit the
+regenerated files and records the second review round's deferred findings.
 
 ## Where the work stands
 
@@ -36,7 +39,9 @@ the second review round's deferred findings.
   `P22` wording. `F-HRN-294` and `F-GOV-005` are `passing`
   (`npm run features:check` runs their suites green).
 - `npm run check` exits 0 with 2,995 tests green, and `npm run audit:refs`
-  reports no blocking finding. What remains is step 7.
+  reports no blocking finding.
+- Step 7 is done: pull request #554 merged as `f26c18f4` and closed
+  [#528][528], so this plan moves to `docs/plans/completed/`.
 - Today no profile is over its budget and no summary is over its cap, so
   `docs/engineering/context-profiles.md` has no `## Overflows` table and the
   `overflows` array of `docs/engineering/governance-index.json` is empty.
@@ -89,7 +94,7 @@ carries steps 5 to 7 and reports to the session commander.
    still names superseded `REQ-GOV-071`), move the previous version entry
    to `docs/design-principles-history.md`, run `npm run agents:sync` and
    check the 24,000-byte Antigravity rule cap.
-7. **Review and delivery.** Independent `code-reviewer` and
+7. **Review and delivery (done, #554).** Independent `code-reviewer` and
    `compliance-verifier` runs on the code, `doc-reviewer` on each changed
    non-generated Markdown file not yet reviewed, `F-GOV-005` to `passing`
    once `REQ-GOV-079` is proved, a `docs/progress.md` entry, then
@@ -178,8 +183,9 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
 
 - The agent definition sync change (#475, which generates every dispatched
   agent type on all five harnesses with all tools and models) also edits
-  `tools/agent-sync/src/` and RFC-0005. Its RFC-0005 rows take the numbers
-  `186` to `191` reserved for it; this plan's are `REQ-HRN-294` to `296`.
+  `tools/agent-sync/src/` and RFC-0005. Its RFC-0005 rows take
+  `REQ-HRN-186` to `189` of the `186` to `191` reserved for it; this
+  plan's are `REQ-HRN-294` to `296`.
   The two changes meet in `sync.ts`, where this one changes about 75 lines,
   and in the existing-test edits above; the later of the two replays onto
   the earlier.

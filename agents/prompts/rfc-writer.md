@@ -227,15 +227,13 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `.agents/rules/` file, including `.agents/rules/design-principles.md`;
    hard) via telegraphic tightening (`D2f16-048`). Under `D1062-007`, omit
    design-principles load directives from role prompts and delegation
-   briefs; have critical roles
-   verify the deployed rule (`.agents/rules/design-principles.md` or the
-   active harness always-on rule) is loaded in context, citing
-   `docs/design-principles.md` only when editing or auditing that canonical
-   source. Regenerate derived governance indexes via
-   `npm run governance:sync` and synced harness files across `.claude/`,
-   `.cursor/`, `.grok/`, `.agents/`, `.codex/` and `.opencode/` via
-   `npm run agents:sync`
-   (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
+   briefs; have critical roles verify the deployed rule
+   (`.agents/rules/design-principles.md` or the active harness always-on
+   rule) is loaded in context, citing `docs/design-principles.md` only when
+   editing or auditing that canonical source. Regenerate derived governance
+   indexes via `npm run governance:sync` and synced harness files across
+   `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/` and `.opencode/`
+   via `npm run agents:sync` (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
 4. **Public repository hygiene and permanent IDs (`P11`, `P25`).** Use
    synthetic examples only, keep other personal addresses out of tracked files
    (`info@nobul.tech` for project contact and agent commits; `jose@nobul.tech`
@@ -250,10 +248,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 The next review round reads every sentence you add as first-round text. In
 six RFC review loops ([research note 2f16-23][note]), 384 of the 431 finding
-rows raised in rounds 2 and later sat in text the previous revision had added
-or reworded, most of it new mechanisms, procedures and hardening clauses. Answer
-findings with as little new normative text as their resolution conditions
-allow, and give the text you do add the checks below.
+rows in rounds 2 and later sat in text the previous revision had added or
+reworded; the revisions that drew them most often added a hardening clause,
+reworded text to fix a finding or added a new mechanism. Answer findings with
+as little new normative text as their resolution conditions allow, and give
+the text you do add the checks below.
 
 1. **Budget the revision before you edit.** Write a plan in your notes with
    one line per finding: its disposition, the smallest change that meets its

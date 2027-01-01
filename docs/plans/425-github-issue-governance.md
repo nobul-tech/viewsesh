@@ -9,6 +9,10 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.9 (2027-01-01, `#475`): marks superseded `REQ-ISS-016` and its
+successor `REQ-ISS-018`, waives the two merged-range citations and records
+the merge of `#457` (`5fcdd272`).
+
 v1.8 (2026-12-30): updates plan state for `#457` after `#460` (`25bf8672`)
 merged core `#424` (leaving follow-up `#454` open) and the six companion RFC
 cross-reference amendments (`RFC-0004`, `0005`, `0008`, `0014`, `0015`, `0016`)
@@ -204,8 +208,7 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 ### Core prerequisites, forms, linter and four-harness baseline (`#425`)
 
 Implemented on the `#425` branch (details in
-[Concrete execution plan][exec-plan]), awaiting verification, independent
-reviews and merge:
+[Concrete execution plan][exec-plan]) and merged in `#457` (`5fcdd272`):
 
 - Core `#425` prerequisites (`RFC-0041` `REQ-ISS-015`): four-tool GitHub MCP
   allow-list, `workflows.ts` and `test-isolation.ts` (`VIEWSESH_HOOK_LOG_DIR`)

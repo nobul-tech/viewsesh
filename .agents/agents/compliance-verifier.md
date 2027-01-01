@@ -24,9 +24,11 @@ target repository edits to the author and `git add`, `commit` and `push` to
 the calling session or mission (`D8efc-002`, `REQ-HRN-187`).
 
 v1.14 (2027-01-01, `#475`): cites `REQ-HRN-187` in place of superseded
-`REQ-HRN-183` and adds the `.grok/` and `.opencode/` generated directories to
-the trigger paths and step 5's generated-artifact match, and marks the
-`REQ-GOV-077` cap soft and the `REQ-HRN-276` cap hard (`D2f16-048`).
+`REQ-HRN-183`; adds the `.grok/` and `.opencode/` generated directories to the
+trigger paths and step 5's generated-artifact match; marks the `REQ-GOV-077`
+cap soft and the `REQ-HRN-276` cap hard (`D2f16-048`); and adds `Accepted`
+`RFC-0044` (`D2f16-049`) and `Proposed` `RFC-0043` to step 3's status
+boundary.
 v1.13 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): records file-write
 permission with calling-session commit ownership (`D8efc-002`, `REQ-HRN-187`)
 and the interim record rule (verdicts in the hand-back and pull request body,
@@ -194,9 +196,10 @@ relying on the author's summary or self-review.
    [template](../../rfcs/TEMPLATE.md) structure, compliance with
    [RFC-0000](../../rfcs/0000-rfc-process.md) and agreement with sibling
    RFCs. Enforce the status boundary: `RFC-0016` v1.4 (`D0ea4-001`),
-   `RFC-0021` (`D65ce-063`) and `RFC-0040`–`0042` (`D1062-002`–`004`) are
-   `Accepted` and binding, whereas `RFC-0006`, `RFC-0017`–`0020`,
-   `RFC-0022`–`0031` and `RFC-0033`–`0037` remain `Proposed` until accepted
+   `RFC-0021` (`D65ce-063`), `RFC-0040`–`0042` (`D1062-002`–`004`) and
+   `RFC-0044` (`D2f16-049`) are `Accepted` and binding, whereas `RFC-0006`,
+   `RFC-0017`–`0020`, `RFC-0022`–`0031`, `RFC-0033`–`0037` and `RFC-0043`
+   remain `Proposed` until accepted
    (rejected `RFC-0032` per `D2ffd-002` and `RFC-0038` per `D1062-006`, while
    already-adopted decisions still govern their own scope per `RFC-0000`).
    Check [acceptance](../../rfcs/0000-rfc-process.md#lifecycle), EARS patterns
@@ -282,12 +285,11 @@ relying on the author's summary or self-review.
    `REQ-HRN-294` profile budgets, keep `REQ-GOV-077` (`40,000` characters for
    `rfc-summary.md`, `1,000` per row; soft, overflow recorded) unraised and
    `REQ-HRN-276` (`24,000` bytes for `.agents/rules/`; hard) via telegraphic
-   tightening (`D2f16-048`), and match their
-   generated artifacts across `.claude/`, `.cursor/`, `.grok/`, `.agents/`,
-   `.codex/` and `.opencode/` (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
-   Verify `D1062-007` context deduplication: role-specific prompts and
-   delegation briefs omit design-principles load directives, critical roles
-   verify the deployed rule
+   tightening (`D2f16-048`), and match their generated artifacts across
+   `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/` and `.opencode/`
+   (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`). Verify `D1062-007` context
+   deduplication: role-specific prompts and delegation briefs omit
+   design-principles load directives, critical roles verify the deployed rule
    (`.agents/rules/design-principles.md` or the active harness always-on rule)
    is loaded in context, and canonical `docs/design-principles.md` is cited
    only when editing or auditing that source. Apply `D2882-013`

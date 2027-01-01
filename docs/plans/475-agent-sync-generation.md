@@ -8,6 +8,10 @@ write-permission and review-record work of [#426][426], now merged.
 Move this file to `docs/plans/completed/` once [#475][475] closes
 (`REQ-PRC-100`, `D65ce-045`).
 
+v1.14 (2027-01-01): independent doc review: "RFC structure", "The
+generator change" and "Progress" follow the branch: the generator change
+and the citation moves are committed, RFC-0044 v1.4 is Accepted under
+`D2f16-049`, and [#528][528] merged on `main` (`f26c18f4`).
 v1.13 (2027-01-01): after the replay onto `main`, names this branch's
 entries by their renumbered versions: RFC-0005 v1.38, RFC-0041 v1.11 and
 decisions v1.95.
@@ -87,9 +91,10 @@ v1.0 (2026-12-31): initial plan from the read-only audit of
   owns the `.claude/workflows/doc-review.js` fix this plan listed before.
 - [#498][498]: require an open Task issue for every failing feature and
   audit it (`D2f16-022`); the check stays with #498.
-- [#522][522] and [#528][528]: move non-normative RFC-0005 text into
-  supplements and make profile budget overflows tracked and non-blocking;
-  both bear on the `harness` area room this work measures.
+- [#522][522] (open) and [#528][528] (closed, merged as `f26c18f4`): move
+  non-normative RFC-0005 text into supplements and make profile budget
+  overflows tracked and non-blocking; both bear on the `harness` area room
+  this work measures.
 - [#525][525], [#530][530] and [#531][531]: held review findings per RFC,
   earlier reports for later review rounds, and review round caps in the RFC
   process; the RFC reviews of this work follow the decisions behind them.
@@ -185,14 +190,15 @@ Live probes on the maintainer's Mac (2026-12-31):
 ## RFC structure
 
 - **Master agent RFC** ([RFC-0044](../../rfcs/0044-agent-types.md),
-  Proposed, requirement area `REQ-AGT`): the roster rules (one roster file
-  under `agents/` as the source of generated types), the per-harness
-  mechanics (directory, frontmatter, tool grant form, model field and value
-  form for Claude Code, Cursor editor and agent CLI, Antigravity, Codex and
-  OpenCode), dispatch coverage, the self-read rule, the `subagent-context`
-  pointer and the generator's checks. Its `reference` supplement holds the
-  per-agent RFC template, which the RFC checks and the `rfc-writer` source
-  the way the issue checks source the RFC-0041 reference.
+  Accepted under `D2f16-049`, requirement area `REQ-AGT`): the roster
+  rules (one roster file under `agents/` as the source of generated
+  types), the per-harness mechanics (directory, frontmatter, tool grant
+  form, model field and value form for Claude Code, Cursor editor and agent
+  CLI, Antigravity, Codex and OpenCode), dispatch coverage, the self-read
+  rule, the `subagent-context` pointer and the generator's checks. Its
+  `reference` supplement holds the per-agent RFC template, which the RFC
+  checks and the `rfc-writer` source the way the issue checks source the
+  RFC-0041 reference.
 - **New agent RFCs**, one each from the template, numbered after RFC-0044
   as the session commander assigns them: `researcher` (the `rfc-reviewer`
   pass worker) and `code-agent` (test author and implementer). Each holds
@@ -219,7 +225,7 @@ and its owner's report has been checked against git.
 | --- | --- | --- |
 | Decisions | mission commander | `D2f16-001` to `D2f16-004`, `D2f16-021` and `D2f16-022` committed before any review (done on this branch) |
 | Rebase | mission commander | Done in v1.7: the work is replayed onto `main` after #426 merged, with the six decision rows under one version entry and the derived indexes regenerated |
-| Master agent RFC | `rfc-writer` author (Fable), then `rfc-reviewer` (Fable) | The master agent RFC with its template supplement and the superseding rows; RFC-0005 rows prefixed `Superseded by` (`REQ-GOV-026`); test plan rows with negative controls (`REQ-GOV-029`); `VERDICT: pass` (verdict block); accepted under `D7141-071` before implementation |
+| Master agent RFC | `rfc-writer` author (Fable), then `rfc-reviewer` (Fable) | The master agent RFC with its template supplement and the superseding rows; RFC-0005 rows prefixed `Superseded by` (`REQ-GOV-026`); test plan rows with negative controls (`REQ-GOV-029`); `VERDICT: pass` (verdict block); accepted with the first pull request (`D2f16-049`) |
 | New agent RFCs | `rfc-writer` author (Fable), then `rfc-reviewer` (Fable), one pair per RFC | Two RFCs from the template (`researcher`, `code-agent`; `D2f16-047`), each `VERDICT: pass` (verdict blocks) |
 | Failing tests | test author (Opus) | Requirement-named tests fail by assertion, including the requirement-scanning roster test, the dispatch-target scan, the `REQ-HRN-174` failure clause on a fixture without `hook-writer`, the self-read scan over prompts, skills and profiles, and the OpenCode outputs; changed assertions of superseded rows listed for `## Test changes`; no implementation file changed (command, exit status, commit SHA) |
 | Pre-implementation review | independent `code-reviewer` (Opus) | `PRE-IMPL-VERDICT: pass` covering the eight defect checks (`REQ-PRC-134`) |
@@ -399,18 +405,20 @@ first pull request opens.
 
 ## The generator change
 
-Status on 2027-01-01: everything the first pull request needs before code
-is on the branch, which is local, replayed onto `main` and not pushed.
-What is left is the generator change itself, its reviews and the pull
+Status on 2027-01-01 (v1.14): the generator change, the move of every
+citation to its successor and the acceptance commit of RFC-0044 are on the
+branch, which is local, replayed onto `main` and not pushed. What is left
+is the first Antigravity launch, the remaining reviews and the pull
 request.
 
 ### What the branch holds
 
-- **RFC-0044 v1.3** (Proposed) with its supplements and review reports.
+- **RFC-0044 v1.4** (Accepted under `D2f16-049`) with its supplements and
+  review reports.
 - **The amendment:** RFC-0005 v1.38 adds `REQ-HRN-186` to `189` and
   RFC-0041 v1.11 adds `REQ-ISS-018`. Each supersedes one Accepted row,
   which keeps its text, and takes the Antigravity tool list, the roster
-  and the model values from rows of Proposed RFC-0044. RFC-0005 "Layout"
+  and the model values from rows of RFC-0044. RFC-0005 "Layout"
   names `.grok/agents/` and `.opencode/agents/`, "Antigravity subagents"
   points to `REF-0044-02`, and the rollback gap for the two new
   directories is a recorded residual risk.
@@ -422,10 +430,13 @@ request.
   `docs/engineering/reviews/rfcs/` close the round (`D2f16-041`). The
   `## RFC review` block of the pull request names those three records,
   `ROUND: 6`, all five passes; `npm run ci:doc-review -- --rfc-only`
-  accepts that block and rejects a copy with a wrong tally.
+  accepts that block and rejects a copy with a wrong tally. Rounds 6 and 7
+  then verified the seven RFCs the branch changes (RFC-0000, RFC-0005,
+  RFC-0018, RFC-0020, RFC-0040, RFC-0041 and RFC-0044); their reports sit
+  in the same directory.
 - **Failing tests:** 38 requirement-named tests in eight new files under
-  `tools/agent-sync/test/` and `tools/governance/test/`, all failing by
-  assertion, with a passing pre-implementation review (`REQ-PRC-134`)
+  `tools/agent-sync/test/` and `tools/governance/test/`, committed failing
+  by assertion, with a passing pre-implementation review (`REQ-PRC-134`)
   after one rework round.
 - **Features:** `F-AGT-001` (`REQ-AGT-001` to `003`, `005` to `010`,
   [#475][475]), `F-AGT-004` (`REQ-AGT-004`, [#544][544]), `F-HRN-188`
@@ -434,9 +445,9 @@ request.
 - **Budgets** after the replay: `code-agent` 3,513 characters of room
   (the `harness` area, which counts RFC-0005 whole), `rfc-reviewer` 1,211,
   `rfc-writer` 31,208, `session-commander` 53,126, `build` area 23,121.
-  These checks fail `npm run agents:sync` on overflow until [#528][528]
-  lands, so any further text in RFC-0005 is paired with a word-for-word
-  move of non-normative text to a supplement.
+  [#528][528] has since merged on `main` (`f26c18f4`), so an overflow is
+  recorded and blocks nothing (`D2f16-048`), and the earlier rule pairing
+  further RFC-0005 text with a word-for-word move to a supplement lapsed.
 
 ### What the generator change implements, by file
 
@@ -474,10 +485,10 @@ request.
 
 ### Consumers of the five superseded rows
 
-`npm run audit:refs` fails on the branch with 125 findings, all citations
-of the five rows that `REQ-HRN-186` to `189` and `REQ-ISS-018` supersede,
-in 29 files. The generator change moves each to its successor, and the
-pull request cannot open until the audit passes:
+Before the generator change, `npm run audit:refs` failed on the branch
+with 125 findings, all citations of the five rows that `REQ-HRN-186` to
+`189` and `REQ-ISS-018` supersede, in 29 files. The branch has since moved
+each to its successor, and the audit reports no blocking finding:
 
 | Kind | Files (findings) | `## Test changes` line |
 | --- | --- | --- |
@@ -510,34 +521,33 @@ superseding row it follows. The pull request also owes the line for
 
 ### Acceptance, launch and order
 
-- **Acceptance of RFC-0044:** the commander's merge of the first pull
-  request accepts it. Once that pull request is green and he approves, one
-  mechanical commit sets `status`, `accepted_date` and `accepted_by`,
-  drops "Proposed" before RFC-0044 in RFC-0005 and RFC-0041, adds the
-  `requires` edges and names RFC-0044 in an area rule (`REQ-HRN-069`).
-  The `harness` area has no room for its `#Requirements` section (7,517
-  characters against 3,513), so the rule that names it is one with room,
-  such as `rfcs` or `build`, or the move of non-normative RFC-0005 text
-  comes first.
+- **Acceptance of RFC-0044 (`D2f16-049`):** the commander's merge of the
+  first pull request accepts it. The acceptance commit, which the
+  commander approved before the pull request opens, is on the branch: it
+  sets RFC-0044 v1.4 to Accepted, drops "Proposed" before RFC-0044 in
+  RFC-0005, RFC-0018, RFC-0020 and RFC-0041, adds the `requires` edge from
+  RFC-0041 (RFC-0005 takes none, since RFC-0044 requires it) and names
+  the RFC-0044 `#Requirements` section in the `rfcs` area rule
+  (`REQ-HRN-069`), because the `harness` area had no room for it.
 - **First Antigravity launch** (case 04 of `TC-0044-01`): on the pull
   request's branch before merge, by the session commander with the
   commander's word. If the installed build does not load the definition,
   `grep_search` leaves the base set first, then `run_workflow`, each by a
   decision row that amends `D2f16-046`, and the launch is repeated. A
   failed first launch holds the pull request.
-- **Order against [#528][528]:** both change `rfcs/0005-agent-harness.md`
-  and `tools/agent-sync/src/sync.ts` (`checkBudget`) and
-  `tools/agent-sync/test/sync.test.ts`. Whichever merges second is
-  replayed or has `main` merged in, and its RFC-0005 `Versions:` entry is
-  renumbered. If [#528][528] merges first, the budget checks stop
-  failing and the paired-move rule above lapses.
+- **Order against [#528][528]:** both change `rfcs/0005-agent-harness.md`,
+  `tools/agent-sync/src/sync.ts` (`checkBudget`) and
+  `tools/agent-sync/test/sync.test.ts`. [#528][528] merged first
+  (`f26c18f4`); this branch was replayed onto it with its RFC-0005
+  `Versions:` entry renumbered, the budget checks stopped failing and the
+  paired-move rule lapsed.
 - **Reviews owed before the pull request opens:** `doc-reviewer` on each
-  changed non-generated Markdown file (the three RFCs' files are frozen
+  changed non-generated Markdown file (the changed RFCs' files are frozen
   for everyone but the assigned writer, so their reviews report and do
   not edit), `compliance-verifier`, `code-reviewer`, and `npm run check`.
 - **Pull request body:** the review reports name commits as first made on
   the private branch; the body carries the table from first-made to
-  current abbreviations, since the branch was replayed twice.
+  current abbreviations, since the branch was replayed more than once.
 - **Queue for [#546][546]:** the non-blocking observations the Round 5
   passes noted and did not raise (about sixty, in the three orchestrators'
   hand-backs), the open readings the test author listed for
@@ -584,6 +594,11 @@ superseding row it follows. The pull request also owes the line for
   and `F-HRN-188` registered `failing`; two comments on [#544][544]
   correct its description of the definition and state what the launch
   test needs. Budgets: "The generator change" above.
+- 2027-01-01: the generator change and the move of every citation to its
+  successor committed (`npm run audit:refs`: no blocking finding); Rounds
+  6 and 7 verified the seven changed RFCs; RFC-0044 v1.4 accepted under
+  `D2f16-049` by a commit the commander approved; the branch replayed onto
+  `main` after [#528][528] merged (`f26c18f4`).
 
 ## Verification per harness
 
