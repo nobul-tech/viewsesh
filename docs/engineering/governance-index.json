@@ -1684,6 +1684,19 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-045": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-045",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "A tool name that Antigravity does not map can leave a subagent unable to reply, and a subagent defined without a tool list gets a reduced set. Listing the largest set a launch has proven gives each agent every tool known to work there without risking an agent that cannot answer.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-048": {
       "active": true,
       "by": "commander",
