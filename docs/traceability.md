@@ -533,8 +533,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-ISS-013 | 0041 | `tools/repo-check/test/issue-lint.test.ts` |
 | REQ-ISS-014 | 0041 | `tools/repo-check/test/audit-issues.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
 | REQ-ISS-015 | 0041 | `tools/agent-gates/test/review.test.ts`, `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/harness-permissions.test.ts`, `tools/repo-check/test/issue-view.test.ts`, `tools/repo-check/test/issues-workflow.test.ts`, `tools/repo-check/test/report-failure.test.ts`, `tools/repo-check/test/sentences.test.ts`, `tools/repo-check/test/test-isolation.test.ts`, `tools/repo-settings/test/repo-settings.test.ts` |
-| REQ-ISS-016 | 0041 | `tools/agent-sync/test/issue-writer-sync.test.ts` |
 | REQ-ISS-017 | 0041 | `tools/harness-eval/test/issue-eval-cases.test.ts` |
+| REQ-ISS-019 | 0041 | `tools/agent-sync/test/issue-writer-sync.test.ts` |
 | REQ-LOG-001 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-002 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-003 | 0013 | `packages/core/test/logging.test.ts` |
