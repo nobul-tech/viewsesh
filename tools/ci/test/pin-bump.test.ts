@@ -2106,6 +2106,14 @@ test('REQ-BLD-273 pin-bump fast-tracks a 10-day-old v4.39.7 above the pinned v4.
     [tagRefUrl('v4.39.7')]: tagRef(V4_39_7({ lightweight: true })),
     [defaultsUrl(CQL_V4397_SHA)]: { body: cqlDefaults('2.27.7', '2.27.6') },
     [`${CQL_REL}codeql-bundle-v2.27.7`]: { body: { tag_name: 'codeql-bundle-v2.27.7', published_at: bundlePublished } },
+    // Synthetic: at this `now` the other pins' candidates are also younger than 30 days, so their repository advisories are read
+    // (REQ-BLD-278); each list is served empty, since an unanswered list (HTTP 404) is a failed read that exits 1 (#552).
+    ...Object.fromEntries(
+      ['python/cpython', 'npm/cli', 'cli/cli', 'zizmorcore/zizmor-action', 'zizmorcore/zizmor'].map((repo) => [
+        `https://api.github.com/repos/${repo}/security-advisories`,
+        { body: [] },
+      ]),
+    ),
   });
   const r = await runCql(recordedPinRepo(t), routes, { now });
   assert.equal(r.res.exitCode, 0, r.detail);
@@ -2421,6 +2429,68 @@ test('REQ-BLD-278 pin-bump lists a 10-day-old zizmor CLI 1.33.0 that a reviewed 
   assert.equal(covered.res.exitCode, 0, covered.detail);
   assert.equal(covered.pr('zizmor'), undefined, covered.detail);
   assert.equal(waitingWith(covered.res.summaryMarkdown, '1.33.0', GHSA_ID), true, covered.detail);
+});
+
+test('REQ-BLD-278 REQ-HRN-071 pin-bump fast-tracks no candidate of gh, npm or the zizmor CLI, names the pin, the endpoint and the status in the job summary and exits 1 when the read of the repository advisories that would admit a 10-day-old candidate answers HTTP 500 on all four attempts or HTTP 404 once', async (t) => {
+  const root = makeFixtureRepo(t);
+  const failed: string[] = [];
+  const expect = (label: string, ok: boolean, detail: string): void => {
+    if (!ok) failed.push(`--- ${label}\n${detail}`);
+  };
+  // The candidates of the REQ-BLD-278 tests above, each admitted by a synthetic repository advisory it fixes when the read works.
+  const young = makeCliRelease('gh', '2.107.0', GH_ASSETS, TEN_DAYS_OLD);
+  const cases: Array<{ pin: string; key: string; routes: Record<string, RouteSpec>; fix: Record<string, unknown> }> = [
+    {
+      pin: 'gh',
+      key: 'repo:cli/cli',
+      routes: cqlRoutes([V4_39_3()], {
+        'https://api.github.com/repos/cli/cli/releases?per_page=30': { body: [young.release] },
+        [young.sumUrl]: { body: young.sumText },
+      }),
+      fix: repoAdvisory('GHSA-dddd-eeee-ffff', 'go', 'github.com/cli/cli/v2', '<= v2.106.0', 'v2.107.0'),
+    },
+    {
+      pin: 'npm',
+      key: 'repo:npm/cli',
+      routes: cqlRoutes([V4_39_3()], { 'https://registry.npmjs.org/npm': { body: { time: { '12.2.2': '2026-10-01T00:00:00Z', '12.3.1': TEN_DAYS_OLD } } } }),
+      fix: repoAdvisory('GHSA-dddd-eeee-ffff', 'npm', 'npm', '< 12.3.1', '12.3.1'),
+    },
+    {
+      // The zizmor-action repository list answers an empty list, so the zizmor CLI list (zizmorcore/zizmor) is the read that admits.
+      pin: 'zizmor',
+      key: 'repo:zizmorcore/zizmor',
+      routes: cqlRoutes([V4_39_3()], { 'https://pypi.org/pypi/zizmor/1.33.0/json': { body: { urls: [{ upload_time_iso_8601: TEN_DAYS_OLD }] } } }),
+      fix: repoAdvisory('GHSA-dddd-eeee-ffff', 'pip', 'zizmor', '< 1.33.0', '1.33.0'),
+    },
+  ];
+  const endpointOf = (key: string): string => `https://api.github.com/repos/${key.slice('repo:'.length)}/security-advisories`;
+  for (const c of cases) {
+    // Control: the read works, so the admitting advisory fast-tracks the candidate.
+    const admitted = await runAdv(root, c.routes, { [c.key]: [c.fix] });
+    expect(`${c.pin} control: exit 0`, admitted.res.exitCode === 0, admitted.detail);
+    expect(`${c.pin} control: a pull request`, admitted.pr(c.pin) !== undefined, admitted.detail);
+
+    for (const [status, attempts] of [
+      [500, 4],
+      [404, 1],
+    ] as const) {
+      // RFC-0005 REQ-HRN-071: a failed read is not read as "no advisory"; REQ-BLD-278 names the pin, the endpoint and the status in
+      // the job summary, fast-tracks no candidate of the pin and exits 1 after the summary.
+      const r = await runAdv(root, c.routes, { [c.key]: httpStatus(status) });
+      const label = `${c.pin} HTTP ${status}`;
+      expect(`${label}: exit 1`, r.res.exitCode === 1, r.detail);
+      expect(`${label}: no pull request`, r.pr(c.pin) === undefined, r.detail);
+      expect(
+        `${label}: a job-summary line names the pin, ${endpointOf(c.key)} and ${status}`,
+        summaryLines(r.res.summaryMarkdown, `\`${c.pin}\``, endpointOf(c.key), new RegExp(`\\b${status}\\b`)).length >= 1,
+        r.detail,
+      );
+      // REQ-BLD-271's retries (four attempts) or one unretried HTTP 404; the failure stops every fast track of the pin in the run,
+      // so the list is not asked for again.
+      expect(`${label}: ${attempts} request(s) for the list`, r.asked(c.key).length === attempts, r.detail);
+    }
+  }
+  assert.equal(failed.length, 0, `${failed.length} expectation(s) failed:\n\n${failed.join('\n\n')}`);
 });
 
 test('REQ-BLD-278 pin-bump fast-tracks a 10-day-old v4.39.7 under the recorded GHSA-r4rr-x8p7-qv2x beside a withdrawn advisory whose entry reads = 4.39.7, a withdrawn advisory counting for nothing', async (t) => {

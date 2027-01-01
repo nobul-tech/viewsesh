@@ -49,8 +49,15 @@ const USAGE =
   '--body-file and --pr-body-file have the same meaning; together they must name the same file.\n';
 
 class UpstreamApiError extends Error {
-  constructor(url: string, status: number | string, detail: string) {
-    super(`upstream API error at ${url} (HTTP ${status}): ${detail}. Remediation: re-run pr.yml once upstream recovers.`);
+  url: string;
+  status: number | string;
+  detail: string;
+  /** `shown` is the URL as the line prints it (an advisory list URL in REQ-BLD-270's rejected-value form, see `listShown`). */
+  constructor(url: string, status: number | string, detail: string, shown = url) {
+    super(`upstream API error at ${shown} (HTTP ${status}): ${detail}. Remediation: re-run pr.yml once upstream recovers.`);
+    this.url = url;
+    this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -236,7 +243,7 @@ export function advisoryNextUrl(link: string | undefined): { next?: string; bad?
   return /^https:\/\/api\.github\.com\/[A-Za-z0-9/?&=._%:+~-]*$/.test(m[1]) ? { next: m[1] } : { bad: m[1] };
 }
 const MAX_ADVISORY_PAGES = 100;
-/** One read of an advisory list: the entries of the pages read and, when a page answered HTTP 404, that page's URL. */
+/** One read of an advisory list: the entries of the pages read and, when its first page answered HTTP 404, that page's URL. */
 type AdvisoryListRead = { items: unknown[]; notFound?: string };
 
 const cleanEnv = (env: NodeJS.ProcessEnv): Record<string, string | undefined> => Object.fromEntries(Object.entries(env).filter(([k]) => !/^GIT_/i.test(k)));
@@ -333,22 +340,40 @@ async function fetchSingle(url: string, deps: FetchDeps, ghToken?: string): Prom
 }
 
 /**
+ * An advisory list URL as a line prints it (REQ-BLD-270): the first page of a reviewed global list, built from validated names,
+ * as text; a repository list (whose `<owner>/<repo>` a packument may name, with no length bound) and any page taken from a `Link`
+ * header in rejected-value form, so the printed URL is bounded.
+ */
+const listShown = (url: string, first: string): string => (url === first && first.startsWith(`${GH}/advisories?`) ? url : rejectedForm(url));
+
+/**
  * Every page of an advisory list (REQ-BLD-277), following `Link rel="next"`. A failed request follows REQ-BLD-233's retries and
- * throws UpstreamApiError (exit 2). An HTTP 404 is not retried and ends the read with `notFound` set to the URL that answered it;
- * each caller then applies its own rule to the absent list (exit 2 under REQ-BLD-277, no advisories for the repository a packument
- * names under REQ-BLD-275).
+ * throws UpstreamApiError (exit 2). An HTTP 404 is not retried: on the first page it ends the read with `notFound` set to that
+ * URL, and each caller applies its own rule to the absent list (exit 2 under REQ-BLD-277, no advisories for the repository a
+ * packument names under REQ-BLD-275); on a later page the list exists, so it throws UpstreamApiError (exit 2) rather than read
+ * the pages already read as the whole list. Every error line prints the list URL through `listShown`.
  */
 async function fetchAdvisoryList(first: string, deps: FetchDeps, ghToken: string | undefined): Promise<AdvisoryListRead> {
   const items: unknown[] = [];
   let url: string | undefined = first;
   for (let page = 0; url !== undefined; page += 1) {
-    if (page >= MAX_ADVISORY_PAGES) throw new UpstreamApiError(first, 200, `advisory list exceeds ${MAX_ADVISORY_PAGES} pages`);
-    const r: HttpResp = await fetchJson(url, undefined, deps, ghToken);
-    if (r.status === 404) return { items, notFound: url };
-    if (!Array.isArray(r.data)) throw new UpstreamApiError(url, r.status, 'advisory list is not a JSON array');
+    const shown = listShown(url, first);
+    if (page >= MAX_ADVISORY_PAGES) throw new UpstreamApiError(first, 200, `advisory list exceeds ${MAX_ADVISORY_PAGES} pages`, listShown(first, first));
+    let r: HttpResp;
+    try {
+      r = await fetchJson(url, undefined, deps, ghToken);
+    } catch (e) {
+      if (e instanceof UpstreamApiError) throw new UpstreamApiError(e.url, e.status, e.detail, shown);
+      throw e;
+    }
+    if (r.status === 404) {
+      if (page === 0) return { items, notFound: url };
+      throw new UpstreamApiError(url, 404, `advisory list page not found after ${page} page(s) were read (not retried)`, shown);
+    }
+    if (!Array.isArray(r.data)) throw new UpstreamApiError(url, r.status, 'advisory list is not a JSON array', shown);
     items.push(...r.data);
     const link = advisoryNextUrl(r.link);
-    if (link.bad !== undefined) throw new UpstreamApiError(url, r.status, `Link next URL ${rejectedForm(link.bad)} is not an api.github.com URL`);
+    if (link.bad !== undefined) throw new UpstreamApiError(url, r.status, `Link next URL ${rejectedForm(link.bad)} is not an api.github.com URL`, shown);
     url = link.next;
   }
   return { items };
@@ -650,6 +675,8 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
   // The read is cached as it was answered and each caller applies its own HTTP 404 rule, so a list first asked for under
   // `notFound: 'empty'` (the repository a packument names, REQ-BLD-275) still exits 2 for a pin whose own repository it is.
   const advLists = new Map<string, Promise<AdvisoryListRead>>();
+  /** The HTTP 404 warning already recorded for each absent list, by URL. */
+  const absentNotes = new Map<string, string>();
   const advList = async (url: string, notFound: 'fail' | 'empty' = 'fail'): Promise<unknown[]> => {
     let pending = advLists.get(url);
     if (pending === undefined) {
@@ -658,10 +685,19 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
     }
     const read = await pending;
     if (read.notFound !== undefined) {
-      if (notFound === 'fail') throw new UpstreamApiError(read.notFound, 404, 'advisory list not found (not retried)');
+      if (notFound === 'fail') {
+        // REQ-HRN-071: the run now fails on this endpoint (exit 2), so an earlier warning that no action is needed for it would
+        // misstate the outcome; it is withdrawn and the exit 2 line alone reports the endpoint.
+        const note = absentNotes.get(read.notFound);
+        if (note !== undefined) warnings.splice(warnings.indexOf(note), 1);
+        throw new UpstreamApiError(read.notFound, 404, 'advisory list not found (not retried)', listShown(read.notFound, url));
+      }
       // REQ-HRN-071: an absent list read as an empty one is reported, once per list, without changing the outcome.
-      const note = `advisory list ${read.notFound} answered HTTP 404 and is read as holding no advisories: the repository a packument names publishes no advisory list the gate can read, so the fast track rests on its other sources (REQ-BLD-275). No action is needed; if that repository does publish advisories, correct the package's repository field upstream and rerun pr.yml.`;
-      if (!warnings.includes(note)) warnings.push(note);
+      if (!absentNotes.has(read.notFound)) {
+        const note = `advisory list ${listShown(read.notFound, url)} answered HTTP 404 and is read as holding no advisories: the repository a packument names publishes no advisory list the gate can read, so the fast track rests on its other sources (REQ-BLD-275). No action is needed; if that repository does publish advisories, correct the package's repository field upstream and rerun pr.yml.`;
+        absentNotes.set(read.notFound, note);
+        warnings.push(note);
+      }
     }
     return read.items;
   };
