@@ -6,11 +6,11 @@ Directory guide for `rfcs/`, extending [AGENTS.md](../AGENTS.md). Read
 before writing or changing an RFC or a companion supplement under
 `docs/engineering/rfcs/`.
 
-- Keep RFCs lean within `REQ-HRN-294` profile budgets (`D8326-003`): fill the
-  template with testable EARS requirements, `D40ff-008` failure actions
-  (`REQ-GOV-020`) and design decisions, keep at most the latest three
-  `Versions:` entries inline (`REQ-GOV-016`) and list companion supplements
-  under `## Supplements`.
+- Keep RFCs lean within the soft `REQ-HRN-294` profile budgets (`D8326-003`,
+  `D2f16-048`): fill the template with testable EARS requirements,
+  `D40ff-008` failure actions (`REQ-GOV-020`) and design decisions, keep at
+  most the latest three `Versions:` entries inline (`REQ-GOV-016`) and list
+  companion supplements under `## Supplements`.
 - Place bulky non-normative material in
   `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`, following
   [RFC-0000](0000-rfc-process.md#companion-supplements-and-version-history)

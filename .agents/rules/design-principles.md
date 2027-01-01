@@ -225,10 +225,10 @@ hard. See [version history](docs/design-principles-history.md) through v1.72.
   `active-decisions.md`, `rfc-index.json`, 5-column `rfc-summary.md`)
   mechanically, and retire all six `#357` CSV ledgers under #424. Supplemental
   history convention applies to top-level governance/index docs (8 KB soft
-  `research-summary.md` cap). Exempt dated research, tool records, generated files
-  and `docs/engineering/reviews/**` from dupe-sentence checks. Define shared
-  review templates once in `docs/engineering/reviews/` (`RRR-TEMPLATE.md`,
-  #426); cite permanent IDs only (#424, #425).
+  `research-summary.md` cap). Exempt dated research, tool records, generated
+  files and `docs/engineering/reviews/**` from dupe-sentence checks. Define
+  shared review templates once in `docs/engineering/reviews/`
+  (`RRR-TEMPLATE.md`, #426); cite permanent IDs only (#424, #425).
 - **P18 Agents merge, review and attest.** Coordinate overlaps; record verdicts
   in PR body pre-open. Grant write access to all generated agent types for
   durable review records; calling session commits/pushes reviews (#426).
@@ -303,8 +303,8 @@ hard. See [version history](docs/design-principles-history.md) through v1.72.
   `<= 250`-char `description`; research summary): record overflow, keep caps,
   tighten source text or move rows to history. Keep hard `REQ-HRN-276` cap
   (24 KB `.agents/rules/design-principles.md`) via telegraphic tightening and
-  standalone principles. Keep area guidance separate;
-  if late, keep protections, report gap, retest.
+  standalone principles. Keep area guidance separate; if late, keep protections,
+  report gap, retest.
 - **P23 Give each hook one purpose.** Specify events, matchers, native I/O in
   own RFC. Emit concise pointers, counts, reading directions, rather than
   large/unbounded bodies. Test concurrent effects. Validate refs, instructions,

@@ -34,9 +34,9 @@ RFC-0000's "Proof tags" (RFC-0000 v1.1; D65ce-039, recorded by mission
 the `| --- |` divider (`MD060`). Earlier version entries stay as written.
 
 v1.20 (2026-12-13, mission 65ce-4-budgets-and-decisions): the "Session
-start" row cites REQ-HRN-290, which supersedes REQ-HRN-010 (superseded D65ce-011).
-Doc review 65ce-4-7d: the "Unattended runs", "Agent hooks" and "Git
-hooks" rows follow the `Stop` hook's removal (D717a-018), and the "Git
+start" row cites REQ-HRN-290, which supersedes REQ-HRN-010 (superseded
+D65ce-011). Doc review 65ce-4-7d: the "Unattended runs", "Agent hooks" and
+"Git hooks" rows follow the `Stop` hook's removal (D717a-018), and the "Git
 hooks" and "Agent attestation" rows mark the `commit-msg` hook planned
 (RFC-0007 REQ-HRN-018). Earlier version entries stay as written.
 

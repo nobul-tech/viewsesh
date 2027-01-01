@@ -146,11 +146,11 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     CodeQL bundle 2.27.7.
   - [#502](https://github.com/nobul-tech/viewsesh/issues/502) in
     [#551](https://github.com/nobul-tech/viewsesh/pull/551) (squash
-    `755cc07b`): `ci:dependency-gate` fails
-    a toolchain pin change whose new version a published advisory covers
-    (`REQ-BLD-277`), asks no new decision for a re-pin under an approval by
-    exception (`REQ-BLD-274`) and fast-tracks a fix for a high or critical
-    advisory past a version-scoped entry (`REQ-BLD-275`); `ci:pin-bump`
+    `755cc07b`): `ci:dependency-gate` fails a toolchain pin change whose new
+    version a published advisory covers (`REQ-BLD-277`), asks no new decision
+    for a re-pin under an approval by exception (`REQ-BLD-274`) and
+    fast-tracks a fix for a high or critical advisory past a version-scoped
+    entry (`REQ-BLD-275`); `ci:pin-bump`
     fast-tracks only candidates no advisory covers (`REQ-BLD-278`), and
     `check:pins` warns on a stale listed version (`REQ-BLD-276`).
     `F-BLD-274` moves to `passing` and `F-BLD-190` stays `failing`; `#292`,

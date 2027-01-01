@@ -10,6 +10,7 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
+v1.6 (2027-01-01): the test changes match the branch's test diffs.
 v1.5 (2027-01-01): records the citation sweep and the `P17` and `P22`
 update as done, `F-GOV-005` as `passing` and `npm run check` at exit 0.
 v1.4 (2027-01-01): marks the closing-round text items done and defers the
@@ -131,15 +132,15 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
   with a warning and the shorten remedy (`REQ-HRN-296`); `D2f16-048`
   replaces superseded `D8326-007`.
 - `REQ-HRN-006`: the real research summary test checks that the summary
-  warns exactly when it is over its cap, in place of the hard 8,000 limit.
+  warns exactly when it is over its cap, in place of the hard 8,000 limit,
+  and that an over-cap warning points to `docs/research/README-history.md`.
 - `REQ-GOV-079`: the `codexBindings` test, retitled from superseded
   `REQ-GOV-093`; its over-budget control now exits 0 with a warning.
 - `REQ-GOV-079`: the environment test, retitled from superseded
   `REQ-GOV-093`, checks every real profile against the 1,750,000-character
   bound in place of its budget and expects `REQ-GOV-077` in the `RFC-4`
-  rule check; its pointer check for the `rfc-writer` prompt and profile
-  accepts superseded `REQ-GOV-071` or `REQ-GOV-077` until step 5 sweeps
-  those files, after which it takes `REQ-GOV-077` only.
+  rule check; its pointer check for the rules file and the `rfc-writer`
+  prompt and profile takes `REQ-GOV-077` only.
 - `REQ-HRN-250`: the `compliance-verifier` profile test drops superseded
   `REQ-HRN-254`; its over-budget control now exits 0 with an
   `## Overflows` row.
@@ -147,7 +148,9 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
   `REQ-HRN-254`; the assertions stay as on `main`, because the row keeps its
   ID by ruling under `D2f16-026` (Round 5 finding `R5-COR-01`).
 - `REQ-GOV-077`: the summary test, retitled from superseded `REQ-GOV-071`;
-  row and file caps now give a warning and an `overflows` entry at exit 0.
+  row and file caps now give a warning and an `overflows` entry at exit 0,
+  and the expected `rfc-summary.md` header cites `REQ-GOV-077`. The file's
+  header comment cites `D2f16-048` in place of superseded `D8326-013`.
 - `REQ-GOV-078`: the index property test, retitled from superseded
   `REQ-GOV-073`, expects the `overflows` key.
 - `REQ-GOV-078`: the two tests of
