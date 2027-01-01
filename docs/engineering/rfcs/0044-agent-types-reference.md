@@ -131,14 +131,6 @@ The roster, with one existing type and one new type:
       "rfc": "rfcs/NNNN-agent-rfc-writer.md"
     }
   ],
-  "antigravityTools": [
-    "read_file",
-    "write_file",
-    "edit_file",
-    "run_command",
-    "send_message",
-    "invoke_subagent"
-  ],
   "antigravityVerified": "<agy version>"
 }
 ```
@@ -154,7 +146,7 @@ is the generator at `042c1157` (RFC-0044 S3).
 | Claude Code | `.claude/agents/<name>.md` | `name`, `description`, `model` | no `tools` key (`REQ-AGT-003`); no `disallowedTools` key (`REQ-HRN-183`) | `fable` for `rfc-writer` and `rfc-reviewer`, `opus` otherwise (`REQ-AGT-005`) | generated with `model: inherit` |
 | Cursor editor | `.cursor/agents/<name>.md` | `name`, `description`, `readonly` | no `tools` key (`REQ-AGT-003`); `readonly: false` (`REQ-HRN-183`) | no key (`REQ-AGT-005`) | generated with `model: inherit` |
 | Cursor agent CLI 2.x | `.grok/agents/<name>.md` | `name`, `description` | no `readonly`, `tools` or `disallowedTools` key (`REQ-AGT-003`) | no key (`REQ-AGT-005`) | absent |
-| Antigravity | `.agents/agents/<name>.md` | `name`, `description`, `model`, `tools` | `tools` equal to the roster's list (`REQ-AGT-003`); `description` ends with the launch sentence (`REQ-AGT-006`) | `inherit` (`REQ-AGT-005`) | generated with five or six tool names |
+| Antigravity | `.agents/agents/<name>.md` | `name`, `description`, `model` | no `tools` key (`REQ-AGT-003`); `description` ends with the launch sentence (`REQ-AGT-006`) | `inherit` (`REQ-AGT-005`) | generated with five or six tool names |
 | Codex | `.codex/agents/<name>.toml` | `name`, `description`, `developer_instructions` | no `features` key (`REQ-AGT-003`); no `sandbox_mode` key whose value holds `read-only` (`REQ-HRN-183`) | no key (`REQ-AGT-005`) | generated in this form |
 | OpenCode | `.opencode/agents/<name>.md` | `description`, `mode: subagent` | no `permissions`, `permission` or `tools` key (`REQ-AGT-003`) | no key (`REQ-AGT-005`) | absent |
 
@@ -169,8 +161,8 @@ Evidence and limits:
   keys for `.grok/agents/`, so that form rests on the discovery probe alone.
 - **Antigravity:** a definition naming a full model ID is not loaded, and
   `pro` resolves to another model family (RFC-0044 S2, `agy` 1.6.6). At
-  `1d38431e` the generator emits five of the six starting tool names for
-  four types and all six for `rfc-reviewer` (RFC-0044 S3).
+  `1d38431e` the generator emits a `tools` list of five names for four
+  types and six for `rfc-reviewer` (RFC-0044 S3).
 - **Codex and OpenCode:** both forms come from vendor pages (RFC-0044 S6,
   S7) and from tests. Neither harness is installed on the maintainer's Mac,
   so no launch has been observed. OpenCode takes the agent name from the
@@ -185,13 +177,14 @@ acceptance, `REQ-AGT-001`, `003` and `005` narrow the clauses below under
 
 | Accepted text | Effect of RFC-0044 on acceptance |
 | --- | --- |
-| Row `REQ-HRN-179`, Antigravity `tools` literal for `rfc-reviewer` | Narrowed by `REQ-AGT-003`: the list is the roster's Antigravity tool list |
-| Row `REQ-HRN-271`, "explicit `tools` allowlist of Design" | Narrowed by `REQ-AGT-003`: `doc-reviewer`, `code-reviewer` and `compliance-verifier` get the roster's list, which adds `invoke_subagent` to the five names of the Design table; its `model: inherit` clause stands |
+| Row `REQ-HRN-179`, Antigravity `tools` literal for `rfc-reviewer` | Narrowed by `REQ-AGT-003`: the definition carries no `tools` key |
+| Row `REQ-HRN-271`, "explicit `tools` allowlist of Design" | Narrowed by `REQ-AGT-003`: the three definitions carry no `tools` key; its `model: inherit` clause stands |
+| Row `REQ-HRN-183`, "`write_file` and `edit_file` in the `tools` allowlist of `.agents/agents/*.md`" | Narrowed by `REQ-AGT-003`: the definitions carry no `tools` key, so the check stops asserting the two names |
 | Row `REQ-HRN-281`, Claude Code and Cursor frontmatter of Design, "Compliance verifier and RFC writer prompts" | Narrowed by `REQ-AGT-005` for the `model` key; the rest stands as `REQ-HRN-183` left it |
 | RFC-0005 Design, "Antigravity subagents" table | Narrowed by `REQ-AGT-003`; the RFC-0005 amendment rewrites it as a pointer to [REF-0044-02](#ref-0044-02) |
 | RFC-0005 Design, "Doc reviewer" (`.cursor/agents/doc-reviewer.md`, `model: inherit`) and "`model: inherit` in the first three" | Narrowed by `REQ-AGT-005`: `fable` or `opus` on Claude Code, no `model` key on Cursor |
-| Row `REQ-HRN-183`, "OpenCode native generation follows in `#431`", and RFC-0005 Design, "OpenCode interim" | Narrowed by `REQ-AGT-001`, which generates `.opencode/agents/`; every other clause of the row stands, and `REQ-AGT-003` adds to it. The OpenCode plugin and permission keys stay with `#431` |
-| RFC-0041 row `REQ-ISS-016`, OpenCode native agent generation in the `#431` milestone and the `issue-writer` tool allow-list | Narrowed by `REQ-AGT-001` (that generation lands with RFC-0044) and by `REQ-AGT-003` (a generated `issue-writer` definition carries no tool allow-list other than the roster's Antigravity list); its other clauses stand |
+| Row `REQ-HRN-183`, "OpenCode native generation follows in `#431`", and RFC-0005 Design, "OpenCode interim" | Narrowed by `REQ-AGT-001`, which generates `.opencode/agents/`; apart from the allowlist clause above, every other clause of the row stands. The OpenCode plugin and permission keys stay with `#431` |
+| RFC-0041 row `REQ-ISS-016`, OpenCode native agent generation in the `#431` milestone and the `issue-writer` tool allow-list | Narrowed by `REQ-AGT-001` (that generation lands with RFC-0044) and by `REQ-AGT-003` (a generated `issue-writer` definition carries no tool allow-list); its other clauses stand |
 | Row `REQ-HRN-006`, a file with no source in a generated directory of Design, "Layout" | Unchanged. "Layout" names neither new directory, so `REQ-AGT-001` states the outcome for a leftover definition in the six agent directories, and the RFC-0005 amendment adds `.grok/agents/` and `.opencode/agents/` to "Layout" |
 | Rows `REQ-HRN-005`, `REQ-HRN-283` | Unchanged; `REQ-AGT-001` adds the roster and the two directories |
 | Row `REQ-HRN-174` (`hook-writer`) | Unchanged until the `hook-writer` agent RFC takes it over |
@@ -202,17 +195,17 @@ records acceptance owns the RFC-0005 and RFC-0041 amendments. They land in
 the pull request that changes the generator for `#475`, so text, code and
 tests change together. Until that pull request merges the generator is
 unchanged, and the overlaps stand recorded in the `REQ-AGT` rows and in the
-table above. In the amendment, `REQ-HRN-179`, `REQ-HRN-271` and
-`REQ-HRN-281` take `Superseded by` fresh `REQ-HRN` rows that carry their
+table above. In the amendment, `REQ-HRN-179`, `REQ-HRN-183`, `REQ-HRN-271`
+and `REQ-HRN-281` take `Superseded by` fresh `REQ-HRN` rows that carry their
 surviving clauses and cite `REQ-AGT-003` and `REQ-AGT-005`, and the amended
 `Versions:` entries list the narrowed clauses.
 
 Tests. Tests in `tools/agent-sync/test/sync.test.ts` whose names start with
-`REQ-HRN-005`, `REQ-HRN-179`, `REQ-HRN-271`, `REQ-HRN-281` or `REQ-HRN-283`
-and that assert `model: inherit` on Claude Code or Cursor, or the exact
-Antigravity `tools` line, change in that pull request. Its author lists
-each under `## Test changes`, citing the `REQ-AGT` row and the superseding
-RFC-0005 row it follows (`REQ-BLD-045`, `REQ-BLD-097`).
+`REQ-HRN-005`, `REQ-HRN-179`, `REQ-HRN-183`, `REQ-HRN-271`, `REQ-HRN-281` or
+`REQ-HRN-283` and that assert `model: inherit` on Claude Code or Cursor, or
+an Antigravity `tools` line or a name in it, change in that pull request.
+Its author lists each under `## Test changes`, citing the `REQ-AGT` row and
+the superseding RFC-0005 row it follows (`REQ-BLD-045`, `REQ-BLD-097`).
 
 ## REF-0044-04
 
@@ -270,7 +263,7 @@ RFC-0044.
 | Risk or gap | Owner | Trigger | Action and record |
 | --- | --- | --- | --- |
 | Antigravity launch model: the `REQ-AGT-006` sentence informs the planner, and a session's model is set when it starts, so a roster type can run on another model family | The session commander who starts the session | Case 04 evidence, or a launch record, that names a session model outside the stated family | Restart on the stated family and repeat the launch; the evidence names the session model |
-| Antigravity release retest (`D2f16-004`): the `model` field and the tool names can change with `agy` | Session commander | `agy --version` differs from `antigravityVerified` in the roster | Repeat case 04 and the model-field probe of [TC-0044-01](0044-agent-types-test-plan.md#tc-0044-01), then update `antigravityVerified` with the evidence RFC-0044 "Security and privacy" names |
+| Antigravity release retest (`D2f16-004`): the `model` field and what an omitted `tools` key grants can change with `agy` | Session commander | `agy --version` differs from `antigravityVerified` in the roster | Repeat case 04 and the model-field probe of [TC-0044-01](0044-agent-types-test-plan.md#tc-0044-01), then update `antigravityVerified` with the evidence RFC-0044 "Security and privacy" names |
 | Self-read route 1: a skill links the prompt or profile that its same-named agent inlines (`issue-writer`, `rfc-reviewer`, `hook-writer`); the links serve sessions that follow the skill without the definition, so they stay | Session commander | A transcript spot-check that shows a generated agent reading its own prompt or profile through its skill | Reword the skill line to say the generated agent already holds the file |
 | Self-read route 2: `agents/rules/rfcs.md` names `agents/prompts/rfc-writer.md` in a code span as a first read | The author of the `rfc-writer` agent RFC | The `rfc-writer` roster entry | That RFC names the rule line under "Sources and dispatchers", and its change rewords it |
 | Self-read route 3: `subagent-context` gives a Claude Code subagent its profile's path (`REQ-HRN-255`) | Session commander | The RFC-0005 amendment of [REF-0044-03](#ref-0044-03) | Decide there whether the clause drops the path for roster types |
