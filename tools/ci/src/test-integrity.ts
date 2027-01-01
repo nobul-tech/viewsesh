@@ -2,6 +2,8 @@
 // REQ-BLD-046 (assertion-count drops), REQ-BLD-047 (added .only/.skip/todo).
 // The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012); a listed file path or
 // full test name counts only with a reason of at least five characters that is no placeholder (RFC-0016 REQ-DLV-002).
+// A change that reached the branch only through a merge of the base branch is the base branch's (#264): it is skipped,
+// and each skipped item is reported once on stdout with its reason and action (RFC-0005 REQ-HRN-071).
 // Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.
 
 import { spawnSync } from 'node:child_process';
@@ -134,19 +136,43 @@ function declaredEntries(body: string): string[] {
   return extractTestChanges(body) === '' ? [] : testChangesEntries(parsePrBody(body));
 }
 
-function runIntegrity(repo: string, base: string, headRef: string, entries: readonly string[]): string[] {
+type Snap = { blocks: Map<string, string>; asserts: number; skips: RegExpMatchArray[] } | null;
+
+function runIntegrity(repo: string, base: string, headRef: string, entries: readonly string[]): { violations: string[]; skipped: string[] } {
+  const none = { violations: [], skipped: [] };
   const baseSha = git(repo, ['rev-parse', '--verify', `${base}^{commit}`]).stdout.trim();
   const headSha = git(repo, ['rev-parse', '--verify', `${headRef}^{commit}`]).stdout.trim();
   const mergeBase = git(repo, ['merge-base', baseSha, headSha]).stdout.trim();
   const commits = gitLines(repo, ['rev-list', '--reverse', '--first-parent', `${mergeBase}..${headSha}`]);
-  if (commits.length === 0) return [];
+  if (commits.length === 0) return none;
   const timeline = [mergeBase, ...commits];
   const touched = new Set<string>();
   for (const raw of gitLines(repo, ['log', '--format=', '--name-only', '--first-parent', `${mergeBase}..${headSha}`])) {
     const rel = raw.trim().replace(/\\/g, '/');
     if (TEST_FILE_RE.test(rel)) touched.add(rel);
   }
-  if (touched.size === 0) return [];
+  if (touched.size === 0) return none;
+
+  const snapCache = new Map<string, Snap>();
+  const snapAt = (rev: string, rel: string): Snap => {
+    const key = `${rev}:${rel}`;
+    if (snapCache.has(key)) return snapCache.get(key) ?? null;
+    const r = git(repo, ['show', key], false);
+    const clean = r.status === 0 ? stripNonCode(r.stdout) : '';
+    const snap: Snap =
+      r.status === 0
+        ? { blocks: extractTestBlocks(r.stdout, clean), asserts: [...clean.matchAll(ASSERT_RE)].length, skips: [...clean.matchAll(SKIP_RE)] }
+        : null;
+    snapCache.set(key, snap);
+    return snap;
+  };
+  // base(S): where commit S left the base branch. Without merge commits it is the merge base for every S.
+  const baseCache = new Map<string, string>([[mergeBase, mergeBase]]);
+  const baseOf = (rev: string): string => {
+    const hit = baseCache.get(rev) ?? git(repo, ['merge-base', baseSha, rev]).stdout.trim();
+    baseCache.set(rev, hit);
+    return hit;
+  };
 
   let wtDir: string | undefined;
   let wtRev: string | undefined;
@@ -186,15 +212,17 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
     const names = testName ? [testName, file] : [file];
     flagged.set(key, { message: `ci:test-integrity: ${req} ${file}: ${msg}`, names });
   };
+  // Items left to the base branch, keyed like `flagged`; the first commit in walk order words the line.
+  const skips = new Map<string, string>();
+  const skip = (req: string, file: string, msg: string, testName?: string): void => {
+    const key = flagKey(req, file, testName);
+    if (!skips.has(key)) skips.set(key, `ci:test-integrity: skipped ${req} ${file}: ${msg}`);
+  };
+  const MERGED = 'only through a merge of the base branch';
 
   try {
     for (const rel of [...touched].sort()) {
-      const snaps = timeline.map((rev) => {
-        const r = git(repo, ['show', `${rev}:${rel}`], false);
-        if (r.status !== 0) return null;
-        const clean = stripNonCode(r.stdout);
-        return { rev, blocks: extractTestBlocks(r.stdout, clean), asserts: [...clean.matchAll(ASSERT_RE)].length, skips: [...clean.matchAll(SKIP_RE)] };
-      });
+      const snaps = timeline.map((rev) => snapAt(rev, rel));
       const [baseSnap, headSnap] = [snaps[0], snaps[snaps.length - 1]];
       if (headSnap !== null) {
         let blockSkipAdded = false;
@@ -214,19 +242,41 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
       for (let i = 0; i < snaps.length - 1; i += 1) {
         const snap = snaps[i];
         if (snap === null) continue;
-        const changed = [...snap.blocks.entries()]
-          .filter(([n, b]) => (headSnap === null || headSnap.blocks.get(n) !== b) && !flagged.has(flagKey('REQ-BLD-045', rel, n)))
-          .map(([n]) => n);
-        const drop = headSnap !== null && headSnap.asserts < snap.asserts && !flagged.has(flagKey('REQ-BLD-046', rel));
+        const rev = timeline[i];
+        const differing = [...snap.blocks.entries()].filter(([n, b]) => headSnap?.blocks.get(n) !== b);
+        const rawDrop = headSnap !== null && headSnap.asserts < snap.asserts;
+        if (differing.length === 0 && !rawDrop) continue;
+        // The branch made a change only if the commit differs from where it left the base branch, or the head differs
+        // from the merge base. A missing file or test counts as a value: no block, zero assertions.
+        const forkSnap = snapAt(baseOf(rev), rel);
+        const changed: string[] = [];
+        for (const [n, b] of differing) {
+          if (forkSnap?.blocks.get(n) === b && headSnap?.blocks.get(n) === baseSnap?.blocks.get(n))
+            skip(
+              'REQ-BLD-045',
+              rel,
+              `test "${n}" changed between ${rev.slice(0, 7)} and the head ${MERGED}, so the change is the base branch's, not this pull request's. Action: none; if this pull request changed the test, list it under "## Test changes".`,
+              n,
+            );
+          else if (!flagged.has(flagKey('REQ-BLD-045', rel, n))) changed.push(n);
+        }
+        const lowered = rawDrop && headSnap.asserts - (baseSnap?.asserts ?? 0) < snap.asserts - (forkSnap?.asserts ?? 0);
+        if (rawDrop && !lowered)
+          skip(
+            'REQ-BLD-046',
+            rel,
+            `assertion count dropped from ${snap.asserts} at ${rev.slice(0, 7)} to ${headSnap.asserts} ${MERGED}, so the drop is the base branch's, not this pull request's. Action: none; if this pull request lowered it, list it under "## Test changes".`,
+          );
+        const drop = lowered && !flagged.has(flagKey('REQ-BLD-046', rel));
         if (changed.length === 0 && !drop) continue;
-        const passed = passingAt(snap.rev, rel);
+        const passed = passingAt(rev, rel);
         for (const name of changed) {
           if (!passed.has(name)) continue;
           const act = headSnap === null || !headSnap.blocks.has(name) ? 'removed' : 'modified';
-          add('REQ-BLD-045', rel, `passing test "${name}" (passed at ${snap.rev.slice(0, 7)}) was ${act}`, name);
+          add('REQ-BLD-045', rel, `passing test "${name}" (passed at ${rev.slice(0, 7)}) was ${act}`, name);
         }
         if (drop && passed.size > 0)
-          add('REQ-BLD-046', rel, `assertion count dropped from ${snap.asserts} (passed at ${snap.rev.slice(0, 7)}) to ${headSnap.asserts}`);
+          add('REQ-BLD-046', rel, `assertion count dropped from ${snap.asserts} (passed at ${rev.slice(0, 7)}) to ${headSnap.asserts}`);
       }
     }
   } finally {
@@ -251,7 +301,9 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
         : `; ${unreasoned}: listed under "## Test changes" without a reason of at least five characters (REQ-DLV-002). Action: write "- ${unreasoned}: <reason>" under "## Test changes"`;
     violations.push(message + missing);
   }
-  return violations;
+  // An item the gate flagged is the pull request's own change, so it gets no skip line.
+  const skipped = [...skips.entries()].filter(([key]) => !flagged.has(key)).map(([, line]) => line);
+  return { violations, skipped };
 }
 
 const OPTIONS = {
@@ -293,7 +345,8 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   if (base.length === 0) return err2('--base <ref> is required');
   if (!fs.existsSync(repo) || !fs.statSync(repo).isDirectory()) return err2(`--repo ${repo} is not a directory`);
   try {
-    const violations = runIntegrity(repo, base, values.head ?? 'HEAD', declaredEntries(prBody));
+    const { violations, skipped } = runIntegrity(repo, base, values.head ?? 'HEAD', declaredEntries(prBody));
+    if (skipped.length > 0) process.stdout.write(`${skipped.join('\n')}\n`);
     if (violations.length === 0) return 0;
     const fix = 'Remediation: revert the change, or list each intentional change and reason on its own line under "## Test changes" in the PR body.';
     process.stderr.write(`${violations.join('\n')}\n${fix}\n`);
