@@ -203,6 +203,9 @@ function baseRoutes(overrides: Record<string, { status?: number; body: unknown }
         { version: 'v24.25.0', date: '2027-02-10', security: true },
       ],
     },
+    // REQ-BLD-278 reads the nodejs/node repository advisories before it fast-tracks the young v24.25.0 security release; the
+    // repository publishes none (REF-0008-30), so the list is empty.
+    'https://api.github.com/repos/nodejs/node/security-advisories': { body: [] },
     'https://api.github.com/repos/nodejs/node/releases/tags/v26.16.0': { body: { published_at: OLD } },
     'https://api.github.com/repos/nodejs/node/releases/tags/v26.17.0': { body: { published_at: YOUNG } },
     'https://api.github.com/repos/nodejs/node/releases/tags/v24.25.0': { body: { published_at: YOUNG } },
@@ -443,6 +446,8 @@ test('REQ-BLD-133 fast-tracks npm security advisory, preserves Biome inline appr
     'https://api.github.com/repos/npm/cli/security-advisories': {
       body: [{ ghsa_id: 'GHSA-npm-1231', state: 'published', vulnerabilities: [{ first_patched_version: '12.3.1' }] }],
     },
+    // REQ-BLD-278 reads the reviewed global advisories for npm and npm before it fast-tracks 12.3.1; no entry covers it here.
+    'https://api.github.com/advisories?type=reviewed&ecosystem=npm&affects=npm&per_page=100': { body: [] },
   });
   const secRes = await runPinBump(
     { root, repo: 'nobul-tech/viewsesh', dryRun: true },
@@ -485,6 +490,7 @@ const CQL_API = 'https://api.github.com/repos/github/codeql-action';
 const CQL_REL = `${CQL_API}/releases/tags/`;
 const CQL_ADV = `${CQL_API}/security-advisories`;
 const CQL_LIST = `${CQL_API}/releases?per_page=100`;
+const CQL_GLOBAL_ADV = 'https://api.github.com/advisories?type=reviewed&ecosystem=actions&affects=github/codeql-action';
 const CQL_V4397_SHA = '536ab0cf61cdc964bbc218ac93b5274e7c297b2c';
 const [CQL_V4392_SHA, CQL_V4394_SHA, CQL_V4395_SHA] = [sha40('codeql-v4.39.2'), sha40('codeql-v4.39.4'), sha40('codeql-v4.39.5')];
 const [CQL_V4399_SHA, CQL_V43910_SHA, CQL_V500_SHA] = [sha40('codeql-v4.39.9'), sha40('codeql-v4.39.10'), sha40('codeql-v5.0.0')];
@@ -629,6 +635,8 @@ function cqlRoutes(releases: CqlRelease[], extra: Record<string, RouteSpec> = {}
   const routes: Record<string, RouteSpec> = {
     [CQL_LIST]: { body: releases.map(releaseItem) },
     [CQL_ADV]: { body: [] },
+    // REQ-BLD-278 reads the reviewed global advisories for actions and github/codeql-action before a fast track; empty here.
+    [CQL_GLOBAL_ADV]: { body: [] },
     ...refRoutes(V4_39_3()),
   };
   for (const r of releases) {
@@ -2077,7 +2085,10 @@ test('REQ-BLD-273 pin-bump fast-tracks a 10-day-old v4.39.7 above the pinned v4.
     withdrawn_at: unknown;
     vulnerabilities: Array<{ package: { ecosystem: string; name: string }; patched_versions: unknown }>;
   };
-  const adv = (CQL_RECORDED.advisories.body as RecAdv[]).find((a) => a.ghsa_id === 'GHSA-r4rr-x8p7-qv2x');
+  // REQ-BLD-278 reads each counted entry's vulnerable_version_range, which codeql-action.recorded.json was scrubbed of, so the
+  // list served here is the repository list of advisories.recorded.json, a later recording of the same endpoint with its ranges.
+  const recordedList = recordedAdvisories(CQL_REPO_SOURCE);
+  const adv = (recordedList as unknown as RecAdv[]).find((a) => a.ghsa_id === 'GHSA-r4rr-x8p7-qv2x');
   assert.ok(adv, 'the recording lacks GHSA-r4rr-x8p7-qv2x');
   assert.deepEqual([adv.state, adv.withdrawn_at], ['published', null]);
   assert.ok(adv.vulnerabilities.some((v) => v.package.ecosystem === 'actions' && v.package.name === 'github/codeql-action' && v.patched_versions === '4.39.7'));
@@ -2091,7 +2102,7 @@ test('REQ-BLD-273 pin-bump fast-tracks a 10-day-old v4.39.7 above the pinned v4.
   const routes = cqlRoutes([], {
     ...recordedPinRoutes(),
     ...recordedListRoutes(),
-    [CQL_ADV]: { body: CQL_RECORDED.advisories.body },
+    [CQL_ADV]: { body: recordedList },
     [tagRefUrl('v4.39.7')]: tagRef(V4_39_7({ lightweight: true })),
     [defaultsUrl(CQL_V4397_SHA)]: { body: cqlDefaults('2.27.7', '2.27.6') },
     [`${CQL_REL}codeql-bundle-v2.27.7`]: { body: { tag_name: 'codeql-bundle-v2.27.7', published_at: bundlePublished } },

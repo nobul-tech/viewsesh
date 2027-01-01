@@ -91,6 +91,11 @@ type MockRoute = { status?: number; body?: unknown; headers?: Record<string, str
 type Routes = Record<string, MockRoute | ((attempt: number) => MockRoute)>;
 type RepoCtx = { repo: string; base: string; head: string };
 
+/** A repository advisory list (`/repos/<owner>/<repo>/security-advisories`) or the global one (`/advisories`), with any query. */
+const ADVISORY_LIST_RE = /^https:\/\/api\.github\.com\/(?:repos\/[^/?]+\/[^/?]+\/security-advisories|advisories)(?:\?|$)/;
+/** The reviewed global advisory list the gate reads for an npm package under REQ-BLD-275 and REQ-BLD-277. */
+const reviewedNpm = (name: string): string => `${GH}/advisories?type=reviewed&ecosystem=npm&affects=${encodeURIComponent(name)}&per_page=100`;
+
 function mockDeps(routes: Routes): { deps: GateDeps; calls: string[] } {
   const calls: string[] = [];
   const counts = new Map<string, number>();
@@ -100,7 +105,10 @@ function mockDeps(routes: Routes): { deps: GateDeps; calls: string[] } {
     const n = counts.get(url) ?? 0;
     counts.set(url, n + 1);
     const h = routes[url];
-    const spec = typeof h === 'function' ? h(n) : (h ?? { status: 404, body: { error: 'not found' } });
+    // REQ-BLD-277 reads the advisory lists of every changed pin: a list no test routes answers empty, as upstream does for a
+    // repository or package with no advisories; every other unrouted URL answers HTTP 404.
+    const unrouted: MockRoute = ADVISORY_LIST_RE.test(url) ? { body: [] } : { status: 404, body: { error: 'not found' } };
+    const spec = typeof h === 'function' ? h(n) : (h ?? unrouted);
     const message = spec.bodyError;
     const body =
       message !== undefined
@@ -524,9 +532,12 @@ const pinsWith = (extra: Record<string, unknown>): string => {
 // YOUNG_ISO is published 2026-12-10T00:00:00Z; 30 days later it is eligible at 2027-01-09T00:00:00Z.
 const [PUB_YOUNG, ELIG_YOUNG] = [/2026-12-10T00:00:00(?:\.000)?Z/, /2027-01-09T00:00:00(?:\.000)?Z/];
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Remedy of superseded REQ-BLD-190 (REQ-BLD-275 narrows it, #292): wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID.
-const remedy190 = (eligIso: string, ver: string): RegExp =>
-  new RegExp(`Remediation: wait until ${escapeRe(eligIso)}, pin a listed version, or list ${escapeRe(ver)} in the entry under a commander decision ID`);
+// REQ-BLD-275's narrower remedy, which superseded REQ-BLD-190's: wait until the version is eligible, pin a listed version, pin a
+// release that no high or critical advisory covers, or obtain a merge-base commander decision ID.
+const remedy275 = (eligIso: string): RegExp =>
+  new RegExp(
+    `Remediation: wait until ${escapeRe(eligIso)}, pin a listed version, pin a release that no high or critical advisory covers, or obtain a merge-base commander decision ID`,
+  );
 
 function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, string>, headUpdates: Record<string, string>): RepoCtx {
   const setup = makeGitRepo(t, baseUpdates);
@@ -567,7 +578,7 @@ function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, stri
   assert.equal(res.checkedNpm, 1);
 });
 
-// check-refs-allow: REQ-BLD-190 — legacy version-scoped test asserting the old remedy, awaiting #292 REQ-BLD-275 narrower remedy
+// check-refs-allow: REQ-BLD-190 — legacy version-scoped test asserting the REQ-BLD-275 remedy, awaiting #292 REQ-BLD-275 merge-base commander decision check
 /* check-refs-allow: REQ-BLD-194 — legacy version-scoped test awaiting #292 REQ-BLD-233 approval under REQ-BLD-275 */ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d direct version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
   const ctx = makeGitRepoOnBase(
     t,
@@ -580,7 +591,7 @@ function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, stri
       { '2.8.4': OLD_ISO, '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO },
       { '2.8.4': m('alice'), '2.9.0': m('alice'), '2.9.1': { _npmUser: { trustedPublisher: { id: 'gh' } }, ...m('alice') } },
     ),
-    [`${GH}/advisories?ecosystem=npm&affects=yaml`]: ghsa('yaml', '2.9.1'),
+    [reviewedNpm('yaml')]: ghsa('yaml', '2.9.1'),
     'https://api.osv.dev/v1/query': { body: {} },
   });
   assert.equal(res.exitCode, 1);
@@ -589,12 +600,12 @@ function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, stri
     res.violations.join('\n'),
   );
   assert.ok(
-    res.violations.some((v) => v.includes('yaml@2.9.1') && remedy190('2027-01-09T00:00:00.000Z', '2.9.1').test(v)),
+    res.violations.some((v) => v.includes('yaml@2.9.1') && remedy275('2027-01-09T00:00:00.000Z').test(v)),
     res.violations.join('\n'),
   );
 });
 
-// check-refs-allow: REQ-BLD-190 — legacy version-scoped test asserting the old remedy, awaiting #292 REQ-BLD-275 narrower remedy
+// check-refs-allow: REQ-BLD-190 — legacy version-scoped test asserting the REQ-BLD-275 remedy, awaiting #292 REQ-BLD-275 merge-base commander decision check
 /* check-refs-allow: REQ-BLD-194 — legacy version-scoped test awaiting #292 REQ-BLD-233 approval under REQ-BLD-275 */ test('REQ-BLD-190 REQ-BLD-194 REQ-SEC-199: rejects a <30d transitive version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
   const ctx = makeGitRepoOnBase(
     t,
@@ -611,7 +622,7 @@ function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, stri
       { '8.0.2': '2026-12-01T00:00:00Z', '8.0.3': YOUNG_ISO },
       { '8.0.2': m('isaacs'), '8.0.3': { _npmUser: { trustedPublisher: { id: 'gh' } }, ...m('isaacs') } },
     ),
-    [`${GH}/advisories?ecosystem=npm&affects=tar`]: ghsa('tar', '8.0.3'),
+    [reviewedNpm('tar')]: ghsa('tar', '8.0.3'),
     'https://api.osv.dev/v1/query': { body: {} },
   });
   assert.equal(res.exitCode, 1);
@@ -620,7 +631,7 @@ function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, stri
     res.violations.join('\n'),
   );
   assert.ok(
-    res.violations.some((v) => v.includes('tar@8.0.3') && remedy190('2027-01-09T00:00:00.000Z', '8.0.3').test(v)),
+    res.violations.some((v) => v.includes('tar@8.0.3') && remedy275('2027-01-09T00:00:00.000Z').test(v)),
     res.violations.join('\n'),
   );
 });
@@ -660,7 +671,7 @@ test('REQ-BLD-190 rejects a <30d version when its version-scoped entry holds no 
       { '8.0.2': '2026-12-01T00:00:00Z', '8.0.3': YOUNG_ISO },
       { '8.0.2': m('isaacs'), '8.0.3': { _npmUser: { trustedPublisher: { id: 'gh' } }, ...m('isaacs') } },
     ),
-    [`${GH}/advisories?ecosystem=npm&affects=tar`]: ghsa('tar', '8.0.3'),
+    [reviewedNpm('tar')]: ghsa('tar', '8.0.3'),
     'https://api.osv.dev/v1/query': { body: {} },
   });
   assert.equal(res.exitCode, 1, res.violations.join('\n'));
@@ -671,7 +682,7 @@ test('REQ-BLD-190 rejects a <30d version when its version-scoped entry holds no 
         PUB_YOUNG.test(v) &&
         ELIG_YOUNG.test(v) &&
         v.includes('approves only no versions') &&
-        remedy190('2027-01-09T00:00:00.000Z', '8.0.3').test(v),
+        remedy275('2027-01-09T00:00:00.000Z').test(v),
     ),
     res.violations.join('\n'),
   );
@@ -712,7 +723,7 @@ test('REQ-BLD-190 passes <30d direct and transitive versions their version-scope
   assert.equal(res.checkedNpm, 3);
 });
 
-// check-refs-allow: REQ-BLD-190 — legacy recorded-packument test asserting the old remedy, awaiting #292 REQ-BLD-275 narrower remedy
+// check-refs-allow: REQ-BLD-190 — legacy recorded-packument test asserting the REQ-BLD-275 remedy, awaiting #292 REQ-BLD-275 merge-base commander decision check
 test('REQ-BLD-190 rejects <30d versions their version-scoped entries do not list, over packuments recorded from registry.npmjs.org', async (t) => {
   // tar 8.1.8 was published through npm trusted publishing (recorded _npmUser.trustedPublisher), and the entry still approves only 8.0.2.
   assert.equal(RECORDED.packuments.tar.time['8.1.8'], '2026-12-12T18:01:50.878Z');
@@ -736,7 +747,7 @@ test('REQ-BLD-190 rejects <30d versions their version-scoped entries do not list
         v.includes('published 2026-12-12T18:01:50.878Z') &&
         v.includes('eligible 2027-01-11T18:01:50.878Z') &&
         v.includes('approves only 8.0.2') &&
-        remedy190('2027-01-11T18:01:50.878Z', '8.1.8').test(v),
+        remedy275('2027-01-11T18:01:50.878Z').test(v),
     ),
     res.violations.join('\n'),
   );
@@ -747,7 +758,7 @@ test('REQ-BLD-190 rejects <30d versions their version-scoped entries do not list
         v.includes('published 2026-12-08T18:07:54.116Z') &&
         v.includes('eligible 2027-01-07T18:07:54.116Z') &&
         v.includes('approves only 11.0.13') &&
-        remedy190('2027-01-07T18:07:54.116Z', '11.0.12').test(v),
+        remedy275('2027-01-07T18:07:54.116Z').test(v),
     ),
     res.violations.join('\n'),
   );

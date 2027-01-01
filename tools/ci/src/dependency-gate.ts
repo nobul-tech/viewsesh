@@ -1,6 +1,6 @@
 // Dependency and toolchain pin age gate (`npm run ci:dependency-gate`):
-// RFC-0008 REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231, REQ-BLD-270; RFC-0004 REQ-SEC-199; D717a-013, D717a-014, D40ff-008,
-// D65ce-018, D2f16-010.
+// RFC-0008 REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-270, REQ-BLD-274, REQ-BLD-275, REQ-BLD-277; RFC-0004 REQ-SEC-199;
+// D717a-013, D717a-014, D40ff-008, D65ce-018, D2f16-010, D2f16-012, D2f16-014.
 // Body-file flags come from the shared PR-body module pr-body.ts (RFC-0016 REQ-DLV-010, 012).
 
 import { spawnSync } from 'node:child_process';
@@ -34,7 +34,7 @@ export interface GateResult {
 }
 
 type Json = Record<string, unknown>;
-type HttpResp = { ok: boolean; status: number; data: unknown };
+type HttpResp = { ok: boolean; status: number; data: unknown; link?: string };
 type FetchDeps = Required<Pick<GateDeps, 'fetch' | 'sleep'>>;
 type LockEntry = { name: string; version: string | undefined };
 
@@ -56,7 +56,7 @@ const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && 
 const own = (o: Json | undefined, k: string): unknown => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
 const iso = (ms: number): string => new Date(ms).toISOString();
-/** Reads an approvedPackages value: a record path, or a version-scoped { record, versions, reason } object (REQ-BLD-232). */
+/** Reads an approvedPackages value: a record path, or a version-scoped { record, versions, reason } object (REQ-BLD-276). */
 const approvalOf = (app: Json, name: string): { record?: string; versions?: string[] } | undefined => {
   if (!Object.hasOwn(app, name)) return undefined;
   const v = app[name];
@@ -90,6 +90,150 @@ function patchFixesTransition(prev: string | undefined, ver: string, patched: st
   const cmpPrev = compareSemver(prev, patched);
   return cmpPrev !== undefined && cmpPrev < 0;
 }
+
+// ---- REQ-BLD-277: the advisory range reader, shared with `ci:pin-bump` (REQ-BLD-278).
+
+/** What a `vulnerabilities[]` entry says of one version: it covers it, it does not, or the entry cannot be read (REQ-BLD-277). */
+export type AdvisoryCoverage = 'covers' | 'outside' | 'unreadable';
+/** A counted entry that covers the version or cannot be read, with its advisory's identifier and rating and the raw text to print. */
+export interface AdvisoryFinding {
+  kind: 'covers' | 'unreadable';
+  ghsaId: unknown;
+  severity: string;
+  raw: unknown;
+}
+type AdvVer = { nums: [number, number, number]; pre: string[] };
+type AdvCmp = { op: string; v: AdvVer };
+
+/** One to three numeric parts after an optional `v` and before an optional SemVer pre-release. */
+const ADV_VER = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+const parseAdvVer = (text: string): AdvVer | undefined => {
+  const m = ADV_VER.exec(text.trim());
+  return m ? { nums: [Number(m[1]), Number(m[2] ?? 0), Number(m[3] ?? 0)], pre: m[4] === undefined ? [] : m[4].split('.') } : undefined;
+};
+/** SemVer order: numeric parts (a missing part read as 0), then a pre-release below its release, identifiers as SemVer compares them. */
+function compareAdvVer(a: AdvVer, b: AdvVer): number {
+  for (let i = 0; i < 3; i += 1) if (a.nums[i] !== b.nums[i]) return a.nums[i] - b.nums[i];
+  if (a.pre.length === 0 || b.pre.length === 0) return (a.pre.length === 0 ? 1 : 0) - (b.pre.length === 0 ? 1 : 0);
+  for (let i = 0; i < Math.min(a.pre.length, b.pre.length); i += 1) {
+    const [x, y] = [a.pre[i], b.pre[i]];
+    if (x === y) continue;
+    const [nx, ny] = [/^\d+$/.test(x), /^\d+$/.test(y)];
+    if (nx && ny) return Number(x) - Number(y);
+    if (nx !== ny) return nx ? -1 : 1;
+    return x < y ? -1 : 1;
+  }
+  return a.pre.length - b.pre.length;
+}
+const advHolds = (c: AdvCmp, v: AdvVer): boolean => {
+  const d = compareAdvVer(v, c.v);
+  return c.op === '<' ? d < 0 : c.op === '<=' ? d <= 0 : c.op === '>' ? d > 0 : c.op === '>=' ? d >= 0 : d === 0;
+};
+/** The alternatives of a `vulnerable_version_range`: comparators joined by `and` or a comma, `, or` between alternatives. */
+function parseAdvRange(range: string): AdvCmp[][] | undefined {
+  const alts: AdvCmp[][] = [];
+  for (const altText of range.split(/\s*,\s*or\s+/)) {
+    const alt: AdvCmp[] = [];
+    for (const part of altText.trim().split(/\s+and\s+|\s*,\s*/)) {
+      const m = /^(<=|>=|<|>|=)\s*(\S+)$/.exec(part);
+      const v = m ? parseAdvVer(m[2]) : undefined;
+      if (!m || !v) return undefined;
+      alt.push({ op: m[1], v });
+    }
+    alts.push(alt);
+  }
+  return alts;
+}
+/** The patched versions of an entry (`patched_versions`, a comma-separated text, and `first_patched_version`), or the text that cannot be read. */
+function parseAdvPatched(entry: Json): { versions: AdvVer[] } | { bad: unknown } {
+  const versions: AdvVer[] = [];
+  for (const field of ['patched_versions', 'first_patched_version'] as const) {
+    const raw = own(entry, field);
+    if (raw === undefined || raw === null) continue;
+    if (typeof raw !== 'string') return { bad: raw };
+    if (raw.trim() === '') continue;
+    for (const item of raw.split(',')) {
+      const v = parseAdvVer(item);
+      if (!v) return { bad: raw };
+      versions.push(v);
+    }
+  }
+  return { versions };
+}
+function readAdvisoryEntry(entry: unknown, version: string): { coverage: AdvisoryCoverage; raw?: unknown } {
+  const range = isObj(entry) ? own(entry, 'vulnerable_version_range') : undefined;
+  const v = parseAdvVer(version);
+  const alts = typeof range === 'string' ? parseAdvRange(range) : undefined;
+  if (!isObj(entry) || !v || !alts) return { coverage: 'unreadable', raw: range };
+  const isOpen = (alt: AdvCmp[]): boolean => !alt.some((c) => c.op === '<' || c.op === '<=' || c.op === '=');
+  let patched: AdvVer[] = [];
+  if (alts.some(isOpen)) {
+    // A patched version is needed to end an alternative that has no upper bound.
+    const read = parseAdvPatched(entry);
+    if ('bad' in read) return { coverage: 'unreadable', raw: read.bad };
+    patched = read.versions;
+  }
+  const covers = alts.some((alt) => {
+    if (!alt.every((c) => advHolds(c, v))) return false;
+    if (!isOpen(alt)) return true;
+    const lower = alt.map((c) => c.v).sort(compareAdvVer)[alt.length - 1];
+    const end = patched.filter((p) => compareAdvVer(p, lower) > 0).sort(compareAdvVer)[0];
+    return end === undefined || compareAdvVer(v, end) < 0;
+  });
+  return { coverage: covers ? 'covers' : 'outside' };
+}
+/**
+ * REQ-BLD-277's reading of one `vulnerabilities[]` entry against a version: `covers` when the version lies in its
+ * `vulnerable_version_range` (an alternative with no upper bound ending below the entry's lowest patched version above its lower
+ * bound, and staying open when it has none), `outside` when it does not, `unreadable` when the range, or a patched version needed
+ * to end an alternative, cannot be read.
+ */
+export function advisoryEntryCoverage(entry: unknown, version: string): AdvisoryCoverage {
+  return readAdvisoryEntry(entry, version).coverage;
+}
+/** True for an advisory that is published (a repository advisory's `state`) and has a null `withdrawn_at`. */
+const advisoryLive = (adv: unknown): adv is Json =>
+  isObj(adv) && (own(adv, 'withdrawn_at') ?? null) === null && (!Object.hasOwn(adv, 'state') || adv.state === 'published');
+const HIGH_RATINGS = ['high', 'critical'];
+const ratingOf = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '');
+/**
+ * The counted entries of an advisory list that cover `version` or cannot be read (REQ-BLD-277): an entry counts when its
+ * `package.name`, case ignored, is one of `names`; `ratings`, when given, keeps only advisories with one of those ratings.
+ */
+export function advisoryFindings(list: unknown[], names: string[], version: string, ratings?: string[]): AdvisoryFinding[] {
+  const wanted = new Set(names.map((n) => n.toLowerCase()));
+  const out: AdvisoryFinding[] = [];
+  for (const adv of list) {
+    if (!advisoryLive(adv) || !Array.isArray(adv.vulnerabilities)) continue;
+    const severity = ratingOf(adv.severity);
+    if (ratings && !ratings.includes(severity)) continue;
+    for (const entry of adv.vulnerabilities) {
+      const name = isObj(entry) && isObj(entry.package) ? entry.package.name : undefined;
+      if (typeof name !== 'string' || !wanted.has(name.toLowerCase())) continue;
+      const read = readAdvisoryEntry(entry, version);
+      if (read.coverage === 'outside') continue;
+      out.push({
+        kind: read.coverage,
+        ghsaId: own(adv, 'ghsa_id'),
+        severity,
+        raw: read.coverage === 'covers' ? own(entry as Json, 'vulnerable_version_range') : read.raw,
+      });
+    }
+  }
+  return out;
+}
+/** The first page of a repository's advisories (`/repos/<owner>/<repo>/security-advisories`). */
+export const repoAdvisoriesUrl = (ownerRepo: string): string => `${GH}/repos/${ownerRepo}/security-advisories?per_page=100`;
+/** The first page of GitHub's reviewed global advisories for one package (`/advisories?type=reviewed`). */
+export const globalAdvisoriesUrl = (ecosystem: string, affects: string): string =>
+  `${GH}/advisories?type=reviewed&ecosystem=${encodeURIComponent(ecosystem)}&affects=${encodeURIComponent(affects)}&per_page=100`;
+/** The `rel="next"` URL of a `Link` header when it stays on api.github.com and holds only URL-safe characters; `bad` otherwise. */
+export function advisoryNextUrl(link: string | undefined): { next?: string; bad?: string } {
+  const m = /<([^>]*)>\s*;\s*rel="next"/.exec(link ?? '');
+  if (!m) return {};
+  return /^https:\/\/api\.github\.com\/[A-Za-z0-9/?&=._%:+~-]*$/.test(m[1]) ? { next: m[1] } : { bad: m[1] };
+}
+const MAX_ADVISORY_PAGES = 100;
 
 const cleanEnv = (env: NodeJS.ProcessEnv): Record<string, string | undefined> => Object.fromEntries(Object.entries(env).filter(([k]) => !/^GIT_/i.test(k)));
 function git(repo: string, args: string[], env: NodeJS.ProcessEnv, allowFail = false): string {
@@ -133,7 +277,7 @@ async function fetchJson(url: string, init: RequestInit | undefined, deps: Fetch
       }
       if (!res.ok) throw new UpstreamApiError(url, res.status, `unexpected status ${res.status}`);
       const text = await res.text();
-      return { ok: true, status: res.status, data: text.trim() === '' ? {} : JSON.parse(text) };
+      return { ok: true, status: res.status, data: text.trim() === '' ? {} : JSON.parse(text), link: res.headers.get('link') ?? undefined };
     } catch (e) {
       if (e instanceof UpstreamApiError && attempt >= MAX_RETRIES) throw e;
       lastErr = e instanceof UpstreamApiError ? e : new UpstreamApiError(url, 'network', e instanceof Error ? e.message : String(e));
@@ -182,6 +326,30 @@ async function fetchSingle(url: string, deps: FetchDeps, ghToken?: string): Prom
     }
   }
   throw lastErr;
+}
+
+/**
+ * Every page of an advisory list (REQ-BLD-277), following `Link rel="next"`. A failed request follows REQ-BLD-233's retries and
+ * throws UpstreamApiError (exit 2); an HTTP 404 throws it unretried, except under `notFound: 'empty'`, where it reads as no
+ * advisories (the repository a packument names, REQ-BLD-275).
+ */
+async function fetchAdvisoryList(first: string, deps: FetchDeps, ghToken: string | undefined, notFound: 'fail' | 'empty'): Promise<unknown[]> {
+  const out: unknown[] = [];
+  let url: string | undefined = first;
+  for (let page = 0; url !== undefined; page += 1) {
+    if (page >= MAX_ADVISORY_PAGES) throw new UpstreamApiError(first, 200, `advisory list exceeds ${MAX_ADVISORY_PAGES} pages`);
+    const r: HttpResp = await fetchJson(url, undefined, deps, ghToken);
+    if (r.status === 404) {
+      if (notFound === 'empty') return out;
+      throw new UpstreamApiError(url, 404, 'advisory list not found (not retried)');
+    }
+    if (!Array.isArray(r.data)) throw new UpstreamApiError(url, r.status, 'advisory list is not a JSON array');
+    out.push(...r.data);
+    const link = advisoryNextUrl(r.link);
+    if (link.bad !== undefined) throw new UpstreamApiError(url, r.status, `Link next URL ${rejectedForm(link.bad)} is not an api.github.com URL`);
+    url = link.next;
+  }
+  return out;
 }
 
 function checkPlatforms(repo: string, rev: string, env: NodeJS.ProcessEnv, label: string, recPath: string | undefined, add: (m: string) => void): void {
@@ -448,7 +616,7 @@ async function evalCodeqlAt(
   return { tagName: resolved.tagName, actionMs: resolved.pubMs, bundle: bare, pubMs: Math.max(resolved.pubMs, bundleMs) };
 }
 
-/** Runs the REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-231, and REQ-SEC-199 dependency and pin age gate. */
+/** Runs the REQ-BLD-233, REQ-BLD-131, REQ-BLD-081, REQ-BLD-274, REQ-BLD-275, REQ-BLD-277 and REQ-SEC-199 dependency and pin gate. */
 export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): Promise<GateResult> {
   const deps: FetchDeps = { fetch: rawDeps?.fetch ?? globalThis.fetch, sleep: rawDeps?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))) };
   const [env, prBody, nowMs] = [opts.env ?? process.env, opts.prBody ?? '', (rawDeps?.now ?? (() => new Date()))().getTime()];
@@ -474,6 +642,105 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
   const baseApp: Json = isObj(basePins.approvedPackages) ? basePins.approvedPackages : {};
   const headApp: Json = isObj(headPins.approvedPackages) ? headPins.approvedPackages : {};
   const get = (url: string): Promise<HttpResp> => fetchJson(url, undefined, deps, ghToken);
+
+  // REQ-BLD-277: each advisory list is read once per run, every page of it.
+  const advLists = new Map<string, Promise<unknown[]>>();
+  const advList = (url: string, notFound: 'fail' | 'empty' = 'fail'): Promise<unknown[]> => {
+    let pending = advLists.get(url);
+    if (pending === undefined) {
+      pending = fetchAdvisoryList(url, deps, ghToken, notFound);
+      advLists.set(url, pending);
+    }
+    return pending;
+  };
+  const READER_REMEDY = 'Remediation: the maintainer corrects the advisory range reader in tools/ci/src/dependency-gate.ts, then the author reruns pr.yml.';
+  const unreadableLine = (label: string, f: AdvisoryFinding): string =>
+    `${label}: advisory ${rejectedForm(f.ghsaId)} has a counted entry whose range or patched version cannot be read: ${rejectedForm(f.raw)} (REQ-BLD-277). ${READER_REMEDY}`;
+  /**
+   * REQ-BLD-277: fails a changed pin whose new version a counted advisory entry covers, at any age and any rating. `slug` is the
+   * pin's own repository, `globals` its reviewed global requests (`ecosystem`, `affects`), `keys` the further names that count.
+   */
+  const advisoryBlock = async (pin: string, shown: string, version: string, slug: string, globals: Array<[string, string]>, keys: string[]): Promise<void> => {
+    const names = [slug, ...globals.map(([, affects]) => affects), ...keys];
+    const lines = new Set<string>();
+    let counted = 0;
+    for (const url of [repoAdvisoriesUrl(slug), ...globals.map(([eco, affects]) => globalAdvisoriesUrl(eco, affects))]) {
+      for (const f of advisoryFindings(await advList(url), names, version)) {
+        counted += 1;
+        lines.add(
+          f.kind === 'unreadable'
+            ? unreadableLine(`${pin}@${shown}`, f)
+            : `${pin}@${shown}: advisory ${rejectedForm(f.ghsaId)} covers this version, which lies in its range ${rejectedForm(f.raw)} (REQ-BLD-277). Remediation: pin a release outside the range, then rerun pr.yml.`,
+        );
+      }
+    }
+    if (counted > 0 && parseAdvVer(version) === undefined) {
+      add(
+        `${pin}@${rejectedForm(version)}: the version cannot be compared with the ranges of ${counted} counted advisory entries (REQ-BLD-277). Remediation: pin a release whose version has one to three numeric parts, or the maintainer corrects the advisory range reader, then rerun pr.yml.`,
+      );
+      return;
+    }
+    for (const line of lines) add(line);
+  };
+  /**
+   * REQ-BLD-275's high-severity fast track, once approval, merge-base version, version order, major line and publisher hold:
+   * undefined when a non-withdrawn high or critical advisory names a patched version above `baseVer` and at or below `ver` and no
+   * such advisory in the reviewed global list covers `ver`; otherwise the condition that failed (`reported` when an unreadable
+   * entry was reported under REQ-BLD-277 instead).
+   */
+  const highSeverityFix = async (name: string, baseVer: string, ver: string, pack: Json): Promise<{ why?: string; reported?: boolean }> => {
+    const isHigh = (rating: unknown): boolean => HIGH_RATINGS.includes(ratingOf(rating));
+    const lower = name.toLowerCase();
+    const inWindow = (patched: unknown): boolean =>
+      typeof patched === 'string' && patched.split(',').some((p) => patchFixesTransition(baseVer, ver, p.trim() || undefined));
+    const listFixes = (list: unknown[]): boolean =>
+      list.some(
+        (adv) =>
+          advisoryLive(adv) &&
+          isHigh(adv.severity) &&
+          Array.isArray(adv.vulnerabilities) &&
+          adv.vulnerabilities.some(
+            (v) =>
+              isObj(v) &&
+              isObj(v.package) &&
+              typeof v.package.name === 'string' &&
+              v.package.name.toLowerCase() === lower &&
+              (inWindow(v.first_patched_version) || inWindow(v.patched_versions)),
+          ),
+      );
+    const global = await advList(globalAdvisoriesUrl('npm', name));
+    let fixed = listFixes(global);
+    const ghRepo = parseGithubRepo(pack);
+    if (!fixed && ghRepo) fixed = listFixes(await advList(repoAdvisoriesUrl(ghRepo), 'empty'));
+    if (!fixed) {
+      const body = JSON.stringify({ package: { name, ecosystem: 'npm' }, version: baseVer });
+      const osv = await fetchJson('https://api.osv.dev/v1/query', { method: 'POST', headers: { 'content-type': 'application/json' }, body }, deps);
+      const vulns = osv.ok && isObj(osv.data) && Array.isArray(osv.data.vulns) ? osv.data.vulns : [];
+      fixed = vulns.some(
+        (v) =>
+          isObj(v) &&
+          !v.withdrawn &&
+          isObj(v.database_specific) &&
+          isHigh(v.database_specific.severity) &&
+          Array.isArray(v.affected) &&
+          v.affected.some(
+            (a) =>
+              isObj(a) &&
+              (!isObj(a.package) || (typeof a.package.name === 'string' && a.package.name.toLowerCase() === lower)) &&
+              Array.isArray(a.ranges) &&
+              a.ranges.some((r) => isObj(r) && Array.isArray(r.events) && r.events.some((e) => isObj(e) && inWindow(e.fixed))),
+          ),
+      );
+    }
+    if (!fixed) return { why: `no non-withdrawn high or critical advisory names a patched version above ${baseVer} and at or below ${ver}` };
+    const found = advisoryFindings(global, [name], ver, HIGH_RATINGS);
+    const unread = found.filter((f) => f.kind === 'unreadable');
+    for (const f of unread) add(unreadableLine(`${name}@${ver}`, f));
+    if (unread.length > 0) return { reported: true };
+    if (found.length === 0) return {};
+    const ids = found.map((f) => `${rejectedForm(f.ghsaId)} (${f.severity}, range ${rejectedForm(f.raw)})`).join(', ');
+    return { why: `a high or critical advisory still covers ${ver}: ${ids}` };
+  };
 
   try {
     if (changed.includes('package-lock.json')) {
@@ -511,11 +778,30 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         if (nowMs >= elig) continue;
         const rem = `wait until ${iso(elig)}, run \`npm install ${name}@${ver} --min-release-age-exclude=${name}\`, override transitive, add /tool-eval + approvedPackages, or open RFI`;
         if (scopedVers) {
-          // REQ-BLD-231 (D65ce-018): a version-scoped entry approves exactly the versions it lists, D7141-070 included; the message
-          // below still carries the remedy of superseded REQ-BLD-190 until #292 lands the narrower REQ-BLD-231 remedy.
-          if (!scopedVers.includes(ver))
+          // REQ-BLD-275 (D65ce-018, D2f16-014): a version-scoped entry approves the versions it lists and, beyond them, only a
+          // version the high-severity fast track admits. The merge-base version is the one at this lockfile path.
+          if (scopedVers.includes(ver)) continue;
+          const baseVer = prevEntry?.version;
+          const metaOf = (v: string): Json | undefined => {
+            const meta = isObj(packData.versions) ? own(packData.versions, v) : undefined;
+            return isObj(meta) ? meta : undefined;
+          };
+          const order = baseVer !== undefined ? compareSemver(ver, baseVer) : undefined;
+          let why: string | undefined;
+          if (!Object.hasOwn(baseApp, name)) why = 'the package has no approvedPackages entry at the merge base';
+          else if (baseVer === undefined) why = `no merge-base version at ${lockPath}`;
+          else if (order === undefined) why = `version order unreadable (${baseVer} -> ${ver})`;
+          else if (order <= 0) why = `downgrade (${baseVer} -> ${ver})`;
+          else if (parseSemver(ver)?.[0] !== parseSemver(baseVer)?.[0]) why = `major bump (${baseVer} -> ${ver})`;
+          else if (!publisherVerified(metaOf(baseVer), metaOf(ver))) why = 'publisher unverified';
+          else {
+            const fast = await highSeverityFix(name, baseVer, ver, packData);
+            if (fast.reported) continue;
+            why = fast.why;
+          }
+          if (why !== undefined)
             add(
-              `${name}@${ver}: published ${iso(pubMs as number)}, eligible ${iso(elig)}; version-scoped approvedPackages entry approves only ${scopedVers.join(', ') || 'no versions'} (REQ-BLD-190, D65ce-018). Remediation: wait until ${iso(elig)}, pin a listed version, or list ${ver} in the entry under a commander decision ID.`,
+              `${name}@${ver}: published ${iso(pubMs as number)}, eligible ${iso(elig)}; version-scoped approvedPackages entry approves only ${scopedVers.join(', ') || 'no versions'} and the high-severity fast track does not admit ${ver}: ${why} (REQ-BLD-275, D65ce-018, D2f16-014). Remediation: wait until ${iso(elig)}, pin a listed version, pin a release that no high or critical advisory covers, or obtain a merge-base commander decision ID, then rerun pr.yml.`,
             );
           continue;
         }
@@ -602,6 +888,7 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         async () => (isObj(idxE) && idxE.security === true) || hasRepoAdv('nodejs/node', 'node', ch.prev, ch.next, prBody, deps, ghToken),
         sameMaj,
       );
+      await advisoryBlock(ch.label, ch.next, ch.next, 'nodejs/node', [], ['node']);
     }
 
     const [basePy, headPy] = [gitShow(opts.repo, mergeBase, '.python-version', env)?.trim(), gitShow(opts.repo, opts.head, '.python-version', env)?.trim()];
@@ -624,6 +911,7 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         const pubMs = tagMs !== undefined && pyMs !== undefined ? Math.max(tagMs, pyMs) : undefined;
         const sameMin = (a: string, b: string): boolean => parseSemver(a)?.[0] === parseSemver(b)?.[0] && parseSemver(a)?.[1] === parseSemver(b)?.[1];
         await checkPin('python', headPy, basePy, pubMs, async () => prCitesSecurityFix(prBody, 'python', headPy), sameMin);
+        await advisoryBlock('python', headPy, headPy, 'python/cpython', [], ['python']);
       } else add(`python@${headPy}: invalid version format.`);
     }
 
@@ -637,6 +925,7 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
       const pubMs = npmR.ok && isObj(npmR.data) && isObj(npmR.data.time) ? parseDateMs(str(own(npmR.data.time, headNpm))) : undefined;
       const npmSec = async (): Promise<boolean> => (npmR.ok && isObj(npmR.data) ? hasNpmAdv('npm', headNpm, baseNpm, npmR.data, prBody, deps, ghToken) : false);
       await checkPin('npm', headNpm, baseNpm, pubMs, npmSec, sameMaj);
+      await advisoryBlock('npm', headNpm, headNpm, 'npm/cli', [['npm', 'npm']], []);
     }
 
     const [baseTools, headTools] = [isObj(basePins.tools) ? basePins.tools : {}, isObj(headPins.tools) ? headPins.tools : {}];
@@ -652,6 +941,13 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
       const rel = await get(`${GH}/repos/${slug}/releases/tags/v${encodeURIComponent(ver)}`);
       const pubMs = rel.ok && isObj(rel.data) ? parseDateMs(str(rel.data.published_at)) : undefined;
       await checkPin(name, ver, prev, pubMs, async () => hasRepoAdv(slug as string, name, prev, ver, prBody, deps, ghToken), sameMaj);
+      // The Go module path of a tools pin: github.com/<owner>/<repo>, with and without /v<major> of the new version.
+      const [modPath, major] = [`github.com/${slug}`, parseAdvVer(ver)?.nums[0]];
+      const goGlobals: Array<[string, string]> = [
+        ['go', modPath],
+        ...(major !== undefined ? ([['go', `${modPath}/v${major}`]] as Array<[string, string]>) : []),
+      ];
+      await advisoryBlock(name, ver, ver, slug as string, goGlobals, [name]);
     }
 
     // REQ-BLD-270: the CodeQL Action's Release (REQ-BLD-131), its src/defaults.json bundleVersion and its bundle Release, read once
@@ -698,10 +994,18 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         }
         [pubMs, extra] = [resolved.pubMs, resolved.tagName];
       }
+      // REQ-BLD-277: an Action's version is its release tag's; a reference whose SHA the merge base already holds is no pin change.
+      const tag = resolved.tagName as string;
+      if (!baseUseList.some((b) => b.ownerRepo === u.ownerRepo && b.sha === u.sha))
+        await advisoryBlock(u.ownerRepo, printTag(tag), tag, u.ownerRepo, [['actions', u.ownerRepo]], []);
       if (u.ownerRepo === 'zizmorcore/zizmor-action') {
         const zizCfg = isObj(headPins.actions) && isObj(headPins.actions.zizmor) ? (headPins.actions.zizmor as Json) : undefined;
         const cliVer = u.withVersion ?? str(zizCfg?.version);
         if ((!cliVer || !SAFE_SEG.test(cliVer)) && fail(`${u.ownerRepo}@${u.sha}: missing or invalid zizmor with.version.`)) continue;
+        // REQ-BLD-277: the zizmor CLI counts under zizmorcore/zizmor and zizmor, when its version differs from the merge base's.
+        const baseZiz = isObj(basePins.actions) && isObj(basePins.actions.zizmor) ? str((basePins.actions.zizmor as Json).version) : undefined;
+        const baseCli = baseUseList.filter((b) => b.ownerRepo === u.ownerRepo).map((b) => b.withVersion ?? baseZiz);
+        if (!baseCli.includes(cliVer)) await advisoryBlock('zizmor', cliVer as string, cliVer as string, 'zizmorcore/zizmor', [['pip', 'zizmor']], []);
         const locksR = await get(`${GH}/repos/zizmorcore/zizmor-action/contents/support/locks?ref=${u.sha}`);
         const names = locksR.ok && Array.isArray(locksR.data) ? locksR.data.map((e) => (isObj(e) ? (str(e.name) ?? '') : '')) : [];
         const lockOk = names.some((n) => n === `zizmor-${cliVer}.txt` || n === `zizmor-${cliVer}.lock`);

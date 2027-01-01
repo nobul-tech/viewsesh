@@ -91,6 +91,8 @@ function makeFixture(t: test.TestContext, mut?: (pins: JsonObj, files: Record<st
     '.github/workflows/codeql.yml': `name: codeql\non: push\npermissions: {}\njobs:\n  codeql:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: github/codeql-action/init@${SHA_CQL}\n`,
     ...Object.fromEntries(recNames.map((n) => [REC(n), '# Record\n\n## Platforms\n\nmacOS, Windows, and Linux.\n'])),
   };
+  // REQ-BLD-276 looks each version a version-scoped entry lists up in package-lock.json, so every fixture holds one.
+  files['package-lock.json'] = lockText({});
   mut?.(pins, files);
   files['.github/tool-pins.json'] = JSON.stringify(pins, null, 2);
   for (const [rel, body] of Object.entries(files)) {
@@ -199,7 +201,7 @@ test('REQ-BLD-132 rejects Node archive/sqlite drift, missing version files, reco
 // { record, versions, reason }.
 const scopedValue = (over: JsonObj = {}): JsonObj => ({ record: REC('typescript'), versions: ['7.0.2'], reason: 'D65ce-018', ...over });
 
-// check-refs-allow: REQ-BLD-191 — this fixture has no package-lock.json or docs/decisions.md, so REQ-BLD-276 would reject it; retitle when check:pins adds those lookups (#292)
+// check-refs-allow: REQ-BLD-191 — this fixture has no docs/decisions.md, so REQ-BLD-276 would reject it; retitle when check:pins adds that lookup (#292)
 test('REQ-BLD-191: accepts a record-path value and a version-scoped object value in approvedPackages', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue();
