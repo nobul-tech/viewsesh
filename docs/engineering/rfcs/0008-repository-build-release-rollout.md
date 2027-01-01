@@ -66,10 +66,11 @@ since-superseded REQ-BLD-096, now REQ-BLD-120, 121 and 127).
 
 Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13 maps the
 since-superseded REQ-BLD-068, then superseded REQ-BLD-129 and now REQ-BLD-272,
-T14 maps 095); AGENTS.md (agents configure the GitHub MCP server as `github`);
-README.md (Windows 11 25H2 on x64 stays untested); the header comment of
-`ci.yml` (which jobs belong to `platforms.yml`); the zizmor record's "Platforms"
-rows (Ubuntu 26.04 and 24.04, D7141-085).
+T14 maps the since-superseded REQ-BLD-095, now REQ-BLD-239); AGENTS.md (agents
+configure the GitHub MCP server as `github`); README.md (Windows 11 25H2 on x64
+stays untested); the header comment of `ci.yml` (which jobs belong to
+`platforms.yml`); the zizmor record's "Platforms" rows (Ubuntu 26.04 and 24.04,
+D7141-085).
 
 Made by mission 7141-60-squash-merge with v1.8 (D7141-103, D7141-104):
 RFC-0007 v1.3 (`attest squash-body` sets the squash commit's author, the
@@ -198,7 +199,7 @@ Made by mission 65ce-27-wave-5f-6-forge in v1.27 (D65ce-018, D65ce-036):
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.26 (REQ-SEC-199 superseding
 REQ-SEC-166; T13 maps REQ-SEC-199 and the since-superseded REQ-BLD-190,
 since-superseded REQ-BLD-191 and since-superseded REQ-BLD-194, now
-REQ-BLD-233, 275 and 276), the
+REQ-BLD-275, 276 and 233), the
 [Forge record](../tool-evaluations/electron-forge.md)
 v1.2 ("D65ce-018 install"), `agents/rules/build.md` and
 `agents/hard-rules.json` (`BLD-1` and `HR-7` check REQ-SEC-199), and
