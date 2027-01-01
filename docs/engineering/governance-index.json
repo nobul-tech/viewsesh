@@ -1612,7 +1612,7 @@
         "REQ-HRN-295",
         "REQ-HRN-296"
       ],
-      "rationale": "Four earlier rows made an over-budget profile or an over-cap summary fail the generators, which stopped work a few characters over a figure while the model's context window held far more. One row now holds every budget and cap figure with its treatment, so the soft limits keep pressure on size through tracking while the limits that guard always-loaded text and harness truncation stay hard.",
+      "rationale": "Four earlier rows made an over-budget profile or an over-cap summary fail the generators, which stopped work a few characters over a figure while the model's context window held far more. One row now holds every budget and cap figure with its treatment, so the soft limits keep pressure on size through tracking while the limits that guard harness truncation stay hard and the always-loaded text budget keeps its failure clause.",
       "superseded_by": null,
       "supersedes_back": [
         "D65ce-011",
