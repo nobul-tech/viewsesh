@@ -33,7 +33,7 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under
    paste compliance blocks in `## Compliance review`, record code review before
    opening (`REQ-DLV-003`–`007`, `D65ce-022`).
 5. **Pre-flight.** Run `git fetch origin main` (if it moved, update the
-   branch per `D2f16-040` or rerun step 2), then
+   branch per `D2f16-040` if needed, rerun step 2), then
    `npm run pr:preflight -- --body-file <scratch>/pr-body.md --title "<title>"`
    (`--network` on dep edits; `--edit` on unchanged title; `REQ-DLV-009`,
    `013`, `015`). Checks `## AI assistance` and local attestation JSON. Fix
