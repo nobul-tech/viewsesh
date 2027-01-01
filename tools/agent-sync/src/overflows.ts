@@ -54,25 +54,47 @@ function splitCells(line: string): string[] {
     .map(cleanCell);
 }
 
-/** The `## Overflows` rows on disk by Subject, as cleaned cells; empty when the file, heading or header is absent. */
-function readRowsOnDisk(root: string): Map<string, string[]> {
+/** A part of the `## Overflows` table on disk that readRowsOnDisk could not use (REQ-HRN-071); `row` counts data rows from 1. */
+type RowSkip = { reason: 'header' } | { reason: 'empty'; row: number } | { reason: 'repeat'; row: number; subject: string };
+
+/**
+ * The `## Overflows` rows on disk by Subject, as cleaned cells, and every skip with its reason; no
+ * rows when the file, heading or table is absent, and one `header` skip when the header row differs.
+ */
+function readRowsOnDisk(root: string): { rows: Map<string, string[]>; skips: RowSkip[] } {
   const rows = new Map<string, string[]>();
+  const skips: RowSkip[] = [];
   const full = path.join(root, ...OVERFLOWS_FILE.split('/'));
-  if (!fs.existsSync(full)) return rows;
+  if (!fs.existsSync(full)) return { rows, skips };
   const lines = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n').split('\n');
   const start = lines.findIndex((l) => /^##\s+Overflows\s*$/.test(l));
-  if (start === -1) return rows;
+  if (start === -1) return { rows, skips };
   const table: string[] = [];
   for (let i = start + 1; i < lines.length && !/^#{1,2}\s/.test(lines[i]); i += 1) {
     if (lines[i].trim().startsWith('|')) table.push(lines[i]);
     else if (table.length > 0) break;
   }
-  if (table.length < 2 || splitCells(table[0]).join('|') !== HEADER.join('|')) return rows;
-  for (const line of table.slice(2)) {
+  if (table.length === 0) return { rows, skips };
+  if (table.length < 2 || splitCells(table[0]).join('|') !== HEADER.join('|')) return { rows, skips: [{ reason: 'header' }] };
+  table.slice(2).forEach((line, i) => {
     const cells = splitCells(line);
-    if (cells[0] !== '' && !rows.has(cells[0])) rows.set(cells[0], cells);
-  }
-  return rows;
+    if (cells[0] === '') skips.push({ reason: 'empty', row: i + 1 });
+    else if (rows.has(cells[0])) skips.push({ reason: 'repeat', row: i + 1, subject: cells[0] });
+    else rows.set(cells[0], cells);
+  });
+  return { rows, skips };
+}
+
+/** REQ-HRN-071: the one-line report of a skip in a write run, naming known subjects only (no raw cell text). */
+function skipWarning(skip: RowSkip, known: ReadonlySet<string>, rewritten: readonly string[], since: string): string {
+  const anew = rewritten.length === 0 ? 'no Since was rewritten from HEAD' : `this run wrote the Since of ${rewritten.join(', ')} anew from HEAD as ${since}`;
+  const keep = `Commit ${OVERFLOWS_FILE} to keep it (owner: the author of the change).`;
+  if (skip.reason === 'header')
+    return `REQ-HRN-071 ${OVERFLOWS_FILE}: the header row of the ## Overflows table differs from | ${HEADER.join(' | ')} |, so its rows were skipped; ${anew}. ${keep}`;
+  if (skip.reason === 'empty')
+    return `REQ-HRN-071 ${OVERFLOWS_FILE}: row ${skip.row} of the ## Overflows table has an empty Subject and was skipped; ${anew}. ${keep}`;
+  const name = known.has(skip.subject) ? ` ${skip.subject}` : '';
+  return `REQ-HRN-071 ${OVERFLOWS_FILE}: row ${skip.row} of the ## Overflows table repeats the Subject${name} of an earlier row and was skipped; the earlier row was kept and this run wrote the table without the repeat. ${keep}`;
 }
 
 /** The overflows of one agents:sync run, their report lines and, in --check, the record's drift. */
@@ -99,9 +121,10 @@ export class OverflowRecord {
    * (REQ-HRN-071); --check keeps the value on disk, never consults HEAD, and records drift instead.
    */
   render(): string[] {
-    const onDisk = readRowsOnDisk(this.#root);
+    const { rows: onDisk, skips } = readRowsOnDisk(this.#root);
     const head = lazyHeadSince(this.#root);
     const subjects = [...this.#subjects].sort((a, b) => byteOrder(a.subject, b.subject));
+    const rewritten: string[] = [];
     const rows = subjects.map(({ subject, size, limit }) => {
       const cells = [String(size), String(limit), String(size - limit)];
       const disk = onDisk.get(subject);
@@ -123,13 +146,24 @@ export class OverflowRecord {
         since = diskSince;
       } else {
         since = head();
-        if (disk !== undefined)
+        if (disk === undefined) rewritten.push(subject);
+        else
           this.warnings.push(
             `REQ-HRN-295 ${OVERFLOWS_FILE}: the Since of the ## Overflows row for ${subject} was ${sinceDefect(diskSince)}; this run wrote it anew from HEAD as ${since}. Commit ${OVERFLOWS_FILE} to keep it (owner: the author of the change).`,
           );
       }
       return `| \`${subject}\` | ${cells.join(' | ')} | ${since} |`;
     });
+    if (this.#check) {
+      if (skips.some((s) => s.reason === 'header'))
+        this.drift.push(
+          `REQ-HRN-295 ${OVERFLOWS_FILE}: the header row of the ## Overflows table differs from | ${HEADER.join(' | ')} |, so its rows could not be read. ${RERUN}`,
+        );
+    } else {
+      const known = new Set(subjects.map((s) => s.subject));
+      const since = rewritten.length === 0 ? '' : head();
+      for (const skip of skips) this.warnings.push(skipWarning(skip, known, rewritten, since));
+    }
     if (this.#check) {
       const expected = new Set(subjects.map((s) => s.subject));
       for (const subject of [...onDisk.keys()].filter((s) => !expected.has(s)).sort(byteOrder))

@@ -10,6 +10,8 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
+v1.7 (2027-01-01): adds the two `REQ-HRN-071` tests for reported
+overflow-record skips to the test changes.
 v1.6 (2027-01-01): the test changes match the branch's test diffs.
 v1.5 (2027-01-01): records the citation sweep and the `P17` and `P22`
 update as done, `F-GOV-005` as `passing` and `npm run check` at exit 0.
@@ -160,6 +162,13 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
   place of superseded `D8326-007`.
 - `REQ-HRN-289`: a comment in `tools/agent-sync/test/sync.test.ts` cites
   `D2f16-048` in place of superseded `D65ce-011`.
+- `REQ-HRN-071`: a new `soft-budgets.test.ts` test with `REQ-HRN-295`
+  asserts one warning per skipped `## Overflows` header or row in a write
+  run and a named header mismatch in `--check`, answering a code-review
+  finding.
+- `REQ-HRN-071`: a new `soft-caps.test.ts` test with `REQ-GOV-078` asserts
+  one `overflow-entry-skipped` warning per unreadable index or skipped
+  `overflows` entry in a write run, answering a code-review finding.
 
 ## Order against other open work
 

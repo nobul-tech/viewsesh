@@ -1198,24 +1198,60 @@ const OVERFLOW_FIX = `Author of the change runs npm run governance:sync, commits
 type OverflowSubject = { subject: string; size: number; limit: number };
 type OverflowEntry = { excess: number; limit: number; since: string; size: number; subject: string };
 
-/** The `overflows` entries of the index on disk by subject; empty when the index is absent or unreadable (its drift check reports it). */
-function readOverflowsOnDisk(buf: Buffer | null): Map<string, Record<string, unknown>> {
-  const out = new Map<string, Record<string, unknown>>();
-  if (buf === null) return out;
+/** A part of the index on disk that readOverflowsOnDisk could not use (REQ-HRN-071); `at` is the position in `overflows`. */
+type OverflowSkip =
+  | { reason: 'unparsable' }
+  | { reason: 'not-array' }
+  | { reason: 'not-object'; at: number }
+  | { reason: 'no-subject'; at: number }
+  | { reason: 'repeat'; at: number; subject: string };
+
+/**
+ * The `overflows` entries of the index on disk by subject, and every skip with its reason; no
+ * entries when the index is absent (its drift check reports it), the index does not parse or
+ * `overflows` is missing or not a list.
+ */
+function readOverflowsOnDisk(buf: Buffer | null): { entries: Map<string, Record<string, unknown>>; skips: OverflowSkip[] } {
+  const entries = new Map<string, Record<string, unknown>>();
+  const skips: OverflowSkip[] = [];
+  if (buf === null) return { entries, skips };
   let parsed: unknown;
   try {
     parsed = JSON.parse(buf.toString('utf8'));
   } catch {
-    return out;
+    return { entries, skips: [{ reason: 'unparsable' }] };
   }
   const list = typeof parsed === 'object' && parsed !== null ? (parsed as { overflows?: unknown }).overflows : undefined;
-  if (!Array.isArray(list)) return out;
-  for (const item of list) {
-    if (typeof item !== 'object' || item === null) continue;
-    const e = item as Record<string, unknown>;
-    if (typeof e.subject === 'string' && !out.has(e.subject)) out.set(e.subject, e);
+  if (list === undefined) return { entries, skips };
+  if (!Array.isArray(list)) return { entries, skips: [{ reason: 'not-array' }] };
+  list.forEach((item: unknown, at) => {
+    const e = typeof item === 'object' && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>) : undefined;
+    if (e === undefined) skips.push({ reason: 'not-object', at });
+    else if (typeof e.subject !== 'string') skips.push({ reason: 'no-subject', at });
+    else if (entries.has(e.subject)) skips.push({ reason: 'repeat', at, subject: e.subject });
+    else entries.set(e.subject, e);
+  });
+  return { entries, skips };
+}
+
+/** REQ-HRN-071: the one-line `overflow-entry-skipped` message of a skip in a write run, naming known subjects only (no raw entry text). */
+function overflowSkipMessage(skip: OverflowSkip, known: ReadonlySet<string>, rewritten: readonly string[], since: string): string {
+  const anew = rewritten.length === 0 ? 'no since was rewritten from HEAD' : `this run wrote the since of ${rewritten.join(', ')} anew from HEAD as ${since}`;
+  const keep = `Commit ${GOVERNANCE_INDEX} to keep it (owner: the author of the change).`;
+  switch (skip.reason) {
+    case 'unparsable':
+      return `${GOVERNANCE_INDEX} does not parse as JSON, so its overflows entries were not read; ${anew}. ${keep}`;
+    case 'not-array':
+      return `The overflows value of ${GOVERNANCE_INDEX} is not an array, so its entries were not read; ${anew}. ${keep}`;
+    case 'not-object':
+      return `Entry overflows[${skip.at}] of ${GOVERNANCE_INDEX} is not an object and was skipped; this run wrote the index without it. ${keep}`;
+    case 'no-subject':
+      return `Entry overflows[${skip.at}] of ${GOVERNANCE_INDEX} has no string subject and was skipped; this run wrote the index without it. ${keep}`;
+    case 'repeat': {
+      const name = known.has(skip.subject) ? ` ${skip.subject}` : '';
+      return `Entry overflows[${skip.at}] of ${GOVERNANCE_INDEX} repeats the subject${name} of an earlier entry and was skipped; the earlier entry was kept and this run wrote the index without the repeat. ${keep}`;
+    }
   }
-  return out;
 }
 
 /**
@@ -1225,11 +1261,13 @@ function readOverflowsOnDisk(buf: Buffer | null): Map<string, Record<string, unk
  */
 function reconcileOverflows(
   subjects: readonly OverflowSubject[],
-  onDisk: ReadonlyMap<string, Record<string, unknown>>,
+  read: { entries: ReadonlyMap<string, Record<string, unknown>>; skips: readonly OverflowSkip[] },
   mode: 'write' | 'check',
   headSince: () => string,
   warnings: GovernanceSyncWarning[],
 ): { entries: OverflowEntry[]; drift: GovernanceSyncDiagnostic[] } {
+  const onDisk = read.entries;
+  const rewritten: string[] = [];
   const drift: GovernanceSyncDiagnostic[] = [];
   const driftOf = (code: string, message: string): GovernanceSyncDiagnostic => ({ code, file: GOVERNANCE_INDEX, line: null, message, fix: OVERFLOW_FIX });
   const sorted = [...subjects].sort((a, b) => compareByteOrder(a.subject, b.subject));
@@ -1252,7 +1290,8 @@ function reconcileOverflows(
       since = diskSince;
     } else {
       since = headSince();
-      if (disk !== undefined)
+      if (disk === undefined) rewritten.push(subject);
+      else
         warnings.push({
           code: 'overflow-since-rewritten',
           file: GOVERNANCE_INDEX,
@@ -1261,6 +1300,12 @@ function reconcileOverflows(
     }
     return { excess, limit, since, size, subject };
   });
+  if (mode === 'write') {
+    const known = new Set(sorted.map((s) => s.subject));
+    const since = rewritten.length === 0 ? '' : headSince();
+    for (const skip of read.skips)
+      warnings.push({ code: 'overflow-entry-skipped', file: GOVERNANCE_INDEX, message: overflowSkipMessage(skip, known, rewritten, since) });
+  }
   if (mode === 'check') {
     const expected = new Set(sorted.map((s) => s.subject));
     for (const subject of [...onDisk.keys()].filter((s) => !expected.has(s)).sort(compareByteOrder))
