@@ -144,8 +144,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `26c98ccd`): automated updates move `@tanstack/react-virtual` to
     3.14.31, `playwright` to 1.65.2 and `codeql-action` to v4.39.7 with
     CodeQL bundle 2.27.7.
-  - [#502](https://github.com/nobul-tech/viewsesh/issues/502) (pull request
-    link and squash SHA once opened and merged): `ci:dependency-gate` fails
+  - [#502](https://github.com/nobul-tech/viewsesh/issues/502) in
+    [#551](https://github.com/nobul-tech/viewsesh/pull/551) (open, held for
+    the commander's merge; squash SHA once merged): `ci:dependency-gate` fails
     a toolchain pin change whose new version a published advisory covers
     (`REQ-BLD-277`), asks no new decision for a re-pin under an approval by
     exception (`REQ-BLD-274`) and fast-tracks a fix for a high or critical
