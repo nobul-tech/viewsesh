@@ -3009,7 +3009,7 @@
       "title": "Antigravity reviewer definitions and compliance-verifier definitions with the roster's tool list and models (RFC-0005)",
       "requirements": ["REQ-HRN-188", "REQ-HRN-189"],
       "status": "failing",
-      "note": "RFC-0005 v1.38 (#475) replaces the Antigravity tools allowlist and the Claude Code and Cursor model value of the earlier rows with the tool list and models of Proposed RFC-0044. Stays failing under P8 until the generator change of #475 writes those definitions and its requirement-named tests pass.",
+      "note": "RFC-0005 v1.38 (#475) replaces the Antigravity tools allowlist and the Claude Code and Cursor model value of the earlier rows with the tool list and models of Proposed RFC-0044. The generator now writes those definitions and the requirement-named tests pass. Stays failing under P8 because both rows take their tools list and model values from REQ-AGT-003 and REQ-AGT-005 of RFC-0044, which is still Proposed, and F-AGT-001, which proves those rows, stays failing.",
       "tests": ["tools/agent-sync/test/agent-amendment.test.ts"]
     },
     {
@@ -3017,7 +3017,7 @@
       "title": "Agent types generated from one roster for five harnesses with all tools, per-harness models, no self-reads and resolvable dispatch (Proposed RFC-0044)",
       "requirements": ["REQ-AGT-001", "REQ-AGT-002", "REQ-AGT-003", "REQ-AGT-005", "REQ-AGT-006", "REQ-AGT-007", "REQ-AGT-008", "REQ-AGT-009", "REQ-AGT-010"],
       "status": "failing",
-      "note": "Proposed RFC-0044 v1.3 (#475): the failing requirement-named tests are committed and the generator change is open. REQ-AGT-010 is half covered here; the test for its research spans arrives with the pass-worker agent type, so this feature stays failing under P8 and #475 stays open until both halves pass.",
+      "note": "Proposed RFC-0044 v1.3 (#475): the generator change writes the definitions and the committed requirement-named tests pass. REQ-AGT-010 is half covered here; the test for its research spans arrives with the pass-worker agent type, so this feature stays failing under P8 and #475 stays open until both halves pass.",
       "tests": [
         "tools/agent-sync/test/agent-types-roster.test.ts",
         "tools/agent-sync/test/agent-types-keys.test.ts",
