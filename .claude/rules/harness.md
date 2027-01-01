@@ -3,8 +3,10 @@ paths:
   - "agents/**"
   - ".claude/**"
   - ".cursor/**"
+  - ".grok/**"
   - ".agents/**"
   - ".codex/**"
+  - ".opencode/**"
   - "opencode.jsonc"
   - "tools/agent-hooks/**"
   - "tools/agent-sync/**"
@@ -61,8 +63,8 @@ handoffs in `docs/progress.md` Entry 0, GitHub issues, and `docs/plans/` rather
 than retired `.aitools/channel/handoffs/` (`D8326-008`).
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
-  `agents/`, sync `.claude/`, `.cursor/`, `.agents/`, and `.codex/` with
-  `npm run agents:sync`, compile governance indexes with
+  `agents/`, sync `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/`, and
+  `.opencode/` with `npm run agents:sync`, compile governance indexes with
   `npm run governance:sync`, and verify references with `npm run check:refs`
   and `npm run audit:refs`.
 - `HRN-2` (`REQ-HRN-044`): Strip raw payloads, emails, and home paths from hook

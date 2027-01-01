@@ -1,0 +1,39 @@
+{
+  "types": [
+    {
+      "name": "doc-reviewer",
+      "prompt": "agents/prompts/doc-reviewer.md",
+      "profile": "agents/profiles/doc-reviewer.md"
+    },
+    {
+      "name": "code-reviewer",
+      "prompt": "agents/prompts/code-reviewer.md",
+      "profile": "agents/profiles/code-reviewer.md"
+    },
+    {
+      "name": "compliance-verifier",
+      "prompt": "agents/prompts/compliance-verifier.md",
+      "profile": "agents/profiles/compliance-verifier.md"
+    },
+    {
+      "name": "rfc-reviewer",
+      "prompt": "agents/prompts/rfc-reviewer.md",
+      "profile": "agents/profiles/rfc-reviewer.md"
+    },
+    {
+      "name": "issue-writer",
+      "prompt": "agents/prompts/issue-writer.md",
+      "profile": "agents/profiles/issue-writer.md"
+    },
+    {
+      "name": "rfc-writer",
+      "prompt": "agents/prompts/rfc-writer.md",
+      "profile": "agents/profiles/rfc-writer.md"
+    },
+    {
+      "name": "hook-writer",
+      "prompt": "agents/prompts/hook-writer.md",
+      "profile": "agents/profiles/hook-writer.md"
+    }
+  ]
+}

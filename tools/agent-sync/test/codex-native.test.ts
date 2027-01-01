@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { runSync } from '../src/sync.ts';
+import { writeFixtureRoster } from './fixture-roster.ts';
 
 const roles = ['code-reviewer', 'compliance-verifier', 'doc-reviewer'];
 const hooks = '.codex/hooks.json';
@@ -30,11 +31,11 @@ function fixture(t: TestContext): string {
   write(root, config, '# local settings\n');
   write(root, '.codex/rules/local.rules', '# local policy\n');
   for (const name of [...roles, 'rfc-writer']) {
-    // Each role prompt states its REQ-HRN-183 write boundary and the calling-session statement agents:sync checks.
+    // Each role prompt states its REQ-HRN-187 write boundary and the calling-session statement agents:sync checks.
     write(
       root,
       `agents/prompts/${name}.md`,
-      `---\nname: ${name}\ndescription: Review as ${name}.\n---\n\nPrompt for ${name}.\n\nWrite only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.\n`,
+      `---\nname: ${name}\ndescription: Review as ${name}.\n---\n\nPrompt for ${name}.\n\nWrite only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.\n`,
     );
   }
   for (const name of ['code-reviewer', 'doc-reviewer']) {
@@ -47,6 +48,7 @@ function fixture(t: TestContext): string {
   write(root, `agents/${skill}`, '---\nname: review\ndescription: Review the change.\n---\n\nRead the diff.\n');
   const source = path.resolve(import.meta.dirname, '../../../agents/codex.json');
   if (fs.existsSync(source)) fs.copyFileSync(source, path.join(root, 'agents/codex.json'));
+  writeFixtureRoster(root);
   sync(root);
   sync(root, true);
   return root;

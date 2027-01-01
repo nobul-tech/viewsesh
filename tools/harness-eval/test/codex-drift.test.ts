@@ -14,6 +14,7 @@ const skill = '.agents/skills/verify/SKILL.md';
 const canonical = 'agents/codex.json';
 const files = [
   canonical,
+  'agents/agent-types.json',
   role,
   skill,
   '.codex/hooks.json',

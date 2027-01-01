@@ -11,7 +11,8 @@ paths:
 
 Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `docs/engineering/rfc-summary.md`, `docs/engineering/active-decisions.md` and
-`agents/prompts/rfc-writer.md` first (`P12`, `P17`, `P19`, `P20`, `P25`;
+`agents/prompts/rfc-writer.md` first, which the generated `rfc-writer` agent
+already holds (`P12`, `P17`, `P19`, `P20`, `P25`;
 `D7141-003`, `041`, `056`, `071`, `125`, `157`, `D40ff-008`, `D65ce-039`,
 `064`, `D8326-016`, `024`, `D8efc-001`, `002`, `D2ffd-001`, `002`, `004`,
 `D1062-001`, `002`, `006`). Follow
@@ -19,11 +20,11 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 (`REQ-DOC-001`–`012`, `D65ce-060`–`062`).
 
 Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for replacements
-(`D2432-001`, `D2ffd-001`, `D1062-001`),
+(`D2432-001`, `D2ffd-001`),
 [RFC-0040](../../rfcs/0040-governance-lifecycle.md#requirements) for
 `governance:sync`, `check:refs` and `audit:refs`,
 [RRR-TEMPLATE.md](../../docs/engineering/reviews/RRR-TEMPLATE.md) with
-`check:review` and `audit:reviews` (`D8efc-002`, `D1062-001`), and
+`check:review` and `audit:reviews` (`D8efc-002`), and
 [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
 `trace` (`REQ-BLD-037`–`042`). Keep RFCs inside `REQ-HRN-294` soft budgets
 (`600k` `rfc-writer`, `360k` `code-agent`, `D8326-003`, `D2f16-048`), move
@@ -55,7 +56,7 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   `docs/engineering/reviews/rfcs/` per `RRR-TEMPLATE.md` (`check:review`,
   `audit:reviews`), record 14-field `## RFC review` (`REPORT:`) or exemption
   (`D8326-016`, `D8efc-002`, `REQ-GOV-021`–`025`, `030`–`034`). Permanent IDs
-  only (`P25`, `D8326-024`, `D1062-001`).
+  only (`P25`, `D8326-024`).
 - `RFC-8` (`review`): Tag `[example]`/`[property]` + `[environment]` for
   external subjects (`D65ce-039`,
   [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)) and pair new/amended

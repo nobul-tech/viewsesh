@@ -1,9 +1,9 @@
-// Tests for RFC-0005 REQ-HRN-183 (D8efc-002, D8efc-004, D40ff-008):
+// Tests for RFC-0005 REQ-HRN-187 (D8efc-002, D8efc-004, D40ff-008):
 // All five generated subagents (doc-reviewer, code-reviewer, compliance-verifier, rfc-reviewer, issue-writer)
 // carry file-write permission across Claude Code, Cursor, Antigravity, and Codex while preserving calling-session
 // git commit/push ownership guidance and failing --check on drifted write permissions, on a Codex read-only
-// sandbox_mode in any key or string form, and on a role prompt that drops its REQ-HRN-183 boundary statements
-// (TC-0005-55 controls 1 to 6 and 8). These local tests carry no `REQ-HRN-183 environment:` name.
+// sandbox_mode in any key or string form, and on a role prompt that drops its REQ-HRN-187 boundary statements
+// (TC-0005-55 controls 1 to 6 and 8). These local tests carry no `REQ-HRN-187 environment:` name.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -13,12 +13,13 @@ import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { runSync } from '../src/sync.ts';
+import { withFixtureRoster } from './fixture-roster.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const SYNC_SCRIPT = path.resolve(import.meta.dirname, '..', 'src', 'sync.ts');
 
 const ALL_SUBAGENTS = ['doc-reviewer', 'code-reviewer', 'compliance-verifier', 'rfc-reviewer', 'issue-writer'] as const;
-/** Statement (b) of the REQ-HRN-183 prompt boundary: `git add`, `commit` and `push` stay with the calling session or mission. */
+/** Statement (b) of the REQ-HRN-187 prompt boundary: `git add`, `commit` and `push` stay with the calling session or mission. */
 const CALLING_SESSION_RE = /`git add`, `commit` and `push`[^.]*calling session/;
 
 const CODEX_CONFIG = JSON.stringify(
@@ -53,12 +54,12 @@ function cleanEnv(tempHome: string): NodeJS.ProcessEnv {
 }
 
 /**
- * A fixture role prompt stating its write boundary with the `REQ-HRN-183` citation and the calling-session `git add`,
+ * A fixture role prompt stating its write boundary with the `REQ-HRN-187` citation and the calling-session `git add`,
  * `commit` and `push` statement; `citation: false` or `callingSession: false` drops one of the two (TC-0005-55 control 8).
  */
 function makePrompt(name: string, description: string, reviewDir?: string, opts?: { citation?: boolean; callingSession?: boolean }): string {
   const boundary = reviewDir !== undefined ? `Write durable review records under \`${reviewDir}\`` : 'Write scratch drafts';
-  const citation = opts?.citation === false ? '' : ' (`REQ-HRN-183`)';
+  const citation = opts?.citation === false ? '' : ' (`REQ-HRN-187`)';
   const sentences = [`${boundary}${citation}.`];
   if (opts?.callingSession !== false) sentences.push('Leave `git add`, `commit` and `push` to the calling session or mission.');
   return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n\n${sentences.join(' ')}\n`;
@@ -97,7 +98,7 @@ function makeFixtureRepo(t: TestContext, overrides: Record<string, string> = {})
     ...overrides,
   };
 
-  for (const [rel, content] of Object.entries(files)) {
+  for (const [rel, content] of Object.entries(withFixtureRoster(files))) {
     const abs = path.join(dir, ...rel.split('/'));
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content, 'utf8');
@@ -125,14 +126,14 @@ function assertSubagentWritePermissions(root: string, name: (typeof ALL_SUBAGENT
   const claudePath = path.join(root, '.claude', 'agents', `${name}.md`);
   assert.equal(fs.existsSync(claudePath), true, `.claude/agents/${name}.md must exist`);
   const claudeFm = extractFrontmatter(fs.readFileSync(claudePath, 'utf8'), `.claude/agents/${name}.md`);
-  assert.doesNotMatch(claudeFm, /^disallowedTools:/m, `.claude/agents/${name}.md must omit disallowedTools (REQ-HRN-183)`);
+  assert.doesNotMatch(claudeFm, /^disallowedTools:/m, `.claude/agents/${name}.md must omit disallowedTools (REQ-HRN-187)`);
 
   // 2. Cursor: readonly: false.
   const cursorPath = path.join(root, '.cursor', 'agents', `${name}.md`);
   assert.equal(fs.existsSync(cursorPath), true, `.cursor/agents/${name}.md must exist`);
   const cursorFm = extractFrontmatter(fs.readFileSync(cursorPath, 'utf8'), `.cursor/agents/${name}.md`);
-  assert.match(cursorFm, /^readonly:\s*false$/m, `.cursor/agents/${name}.md must set readonly: false (REQ-HRN-183)`);
-  assert.doesNotMatch(cursorFm, /^readonly:\s*true$/m, `.cursor/agents/${name}.md must not set readonly: true (REQ-HRN-183)`);
+  assert.match(cursorFm, /^readonly:\s*false$/m, `.cursor/agents/${name}.md must set readonly: false (REQ-HRN-187)`);
+  assert.doesNotMatch(cursorFm, /^readonly:\s*true$/m, `.cursor/agents/${name}.md must not set readonly: true (REQ-HRN-187)`);
 
   // 3. Antigravity: tools allowlist includes both write_file and edit_file.
   const agyPath = path.join(root, '.agents', 'agents', `${name}.md`);
@@ -156,7 +157,7 @@ function assertSubagentWritePermissions(root: string, name: (typeof ALL_SUBAGENT
   }
 }
 
-test('REQ-HRN-183 runSync generates all five subagents with file-write permission across Claude Code, Cursor, Antigravity, and Codex', (t) => {
+test('REQ-HRN-187 runSync generates all five subagents with file-write permission across Claude Code, Cursor, Antigravity, and Codex', (t) => {
   const { dir } = makeFixtureRepo(t);
   const res = runSync(dir, { check: false });
   assert.equal(res.ok, true, `runSync must succeed; errors:\n${res.errors.join('\n')}`);
@@ -169,7 +170,7 @@ test('REQ-HRN-183 runSync generates all five subagents with file-write permissio
   assert.equal(check.ok, true, `runSync --check must pass after sync; errors:\n${check.errors.join('\n')}`);
 });
 
-test('REQ-HRN-183 CLI agents:sync --check fails on drifted write permissions naming file, missing write permission, and retest command', (t) => {
+test('REQ-HRN-187 CLI agents:sync --check fails on drifted write permissions naming file, missing write permission, and retest command', (t) => {
   const { dir, home } = makeFixtureRepo(t);
   const env = cleanEnv(home);
   const runCli = (args: readonly string[]) => spawnSync(process.execPath, [SYNC_SCRIPT, ...args], { encoding: 'utf8', env });
@@ -200,7 +201,7 @@ test('REQ-HRN-183 CLI agents:sync --check fails on drifted write permissions nam
     [
       'Claude Code disallowedTools injected',
       '.claude/agents/rfc-reviewer.md',
-      (raw) => raw.replace('model: inherit\n---\n', 'model: inherit\ndisallowedTools: [Edit, Write, NotebookEdit]\n---\n'),
+      (raw) => raw.replace('model: fable\n---\n', 'model: fable\ndisallowedTools: [Edit, Write, NotebookEdit]\n---\n'),
     ],
     ['Cursor readonly: true injected', '.cursor/agents/code-reviewer.md', (raw) => raw.replace('readonly: false', 'readonly: true')],
     ['Antigravity write_file removed', '.agents/agents/compliance-verifier.md', removeAgyTool('write_file')],
@@ -234,7 +235,7 @@ test('REQ-HRN-183 CLI agents:sync --check fails on drifted write permissions nam
   }
 });
 
-test('REQ-HRN-183 real repository generated subagents grant file-write permission across all four harnesses and preserve calling-session commit guidance', () => {
+test('REQ-HRN-187 real repository generated subagents grant file-write permission across all four harnesses and preserve calling-session commit guidance', () => {
   for (const name of ALL_SUBAGENTS) {
     assertSubagentWritePermissions(REPO_ROOT, name, true);
 
@@ -246,7 +247,7 @@ test('REQ-HRN-183 real repository generated subagents grant file-write permissio
       .replace(/\r\n/g, '\n')
       .replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '')
       .replace(/\s+/g, ' ');
-    assert.ok(body.includes('REQ-HRN-183'), `${promptRel} must cite REQ-HRN-183 in its body, after the YAML frontmatter, at its write boundary`);
+    assert.ok(body.includes('REQ-HRN-187'), `${promptRel} must cite REQ-HRN-187 in its body, after the YAML frontmatter, at its write boundary`);
     assert.match(
       body,
       CALLING_SESSION_RE,
@@ -255,14 +256,14 @@ test('REQ-HRN-183 real repository generated subagents grant file-write permissio
   }
 });
 
-test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-HRN-183 citation or its calling-session git statement, naming the prompt', (t) => {
+test('REQ-HRN-187 agents:sync fails when a generated role prompt lacks its REQ-HRN-187 citation or its calling-session git statement, naming the prompt', (t) => {
   // TC-0005-55 control 8: input A drops the citation from doc-reviewer, input B drops the calling-session sentence from issue-writer,
-  // and input C keeps REQ-HRN-183 in the frontmatter description of code-reviewer alone, with the calling-session sentence in its body.
+  // and input C keeps REQ-HRN-187 in the frontmatter description of code-reviewer alone, with the calling-session sentence in its body.
   // Each case: the role, what it lacks, its prompt, the statement its diagnostic must name and the statement it must not name.
   const cases: readonly [string, string, string, RegExp, RegExp][] = [
     [
       'doc-reviewer',
-      'REQ-HRN-183 citation',
+      'REQ-HRN-187 citation',
       makePrompt('doc-reviewer', 'Doc reviewer.', 'docs/engineering/reviews/docs/', { citation: false }),
       /citation|write.boundary/i,
       /calling.session/i,
@@ -276,8 +277,8 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
     ],
     [
       'code-reviewer',
-      'REQ-HRN-183 citation in its body (frontmatter description only)',
-      makePrompt('code-reviewer', 'Code reviewer (REQ-HRN-183).', 'docs/engineering/reviews/code/', { citation: false }),
+      'REQ-HRN-187 citation in its body (frontmatter description only)',
+      makePrompt('code-reviewer', 'Code reviewer (REQ-HRN-187).', 'docs/engineering/reviews/code/', { citation: false }),
       /citation|write.boundary/i,
       /calling.session/i,
     ],
@@ -299,7 +300,7 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
     assert.deepEqual(res.written, [], `${label}: the failed sync must report no written file; got ${JSON.stringify(res.written)}`);
     assertNoGeneratedFile('runSync');
     assert.ok(errors.includes(promptRel), `${label}: errors must name ${promptRel}; got:\n${errors}`);
-    assert.match(errors, /REQ-HRN-183/, `${label}: errors must name REQ-HRN-183; got:\n${errors}`);
+    assert.match(errors, /REQ-HRN-187/, `${label}: errors must name REQ-HRN-187; got:\n${errors}`);
     assert.match(errors, missing, `${label}: errors must name the missing statement; got:\n${errors}`);
     const promptErrorList = res.errors.filter((e) => e.includes(promptRel));
     assert.equal(promptErrorList.length, 1, `${label}: runSync must give one diagnostic for ${promptRel}; got:\n${errors}`);
@@ -321,7 +322,7 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
     assert.notEqual(checkCli.status, 0, `${label}: npm run agents:sync -- --check must exit non-zero; stderr:\n${checkCli.stderr}`);
     assertNoGeneratedFile('CLI sync and --check');
     const line = checkCli.stderr.split('\n').find((l) => l.includes(promptRel)) ?? '';
-    assert.match(line, /REQ-HRN-183/, `${label}: the --check diagnostic for ${promptRel} must name REQ-HRN-183; got:\n${checkCli.stderr}`);
+    assert.match(line, /REQ-HRN-187/, `${label}: the --check diagnostic for ${promptRel} must name REQ-HRN-187; got:\n${checkCli.stderr}`);
     assert.match(line, missing, `${label}: the --check diagnostic for ${promptRel} must name the missing statement; got:\n${checkCli.stderr}`);
     assert.doesNotMatch(
       line,
@@ -336,7 +337,7 @@ test('REQ-HRN-183 agents:sync fails when a generated role prompt lacks its REQ-H
   }
 });
 
-test('REQ-HRN-183 agents:sync --check fails on a Codex read-only sandbox_mode in either quote style and on source drift, naming the file', (t) => {
+test('REQ-HRN-187 agents:sync --check fails on a Codex read-only sandbox_mode in either quote style and on source drift, naming the file', (t) => {
   const { dir, home } = makeFixtureRepo(t);
   const env = cleanEnv(home);
   const runCli = (args: readonly string[]) => spawnSync(process.execPath, [SYNC_SCRIPT, ...args], { encoding: 'utf8', env });
@@ -372,7 +373,7 @@ test('REQ-HRN-183 agents:sync --check fails on a Codex read-only sandbox_mode in
   assert.match(drift.stderr, /npm run agents:sync/, `source drift must direct npm run agents:sync; got:\n${drift.stderr}`);
 });
 
-test('REQ-HRN-183 agents:sync --check fails on a quoted sandbox_mode key and on read-only in any TOML string form, naming the file and sandbox_mode', (t) => {
+test('REQ-HRN-187 agents:sync --check fails on a quoted sandbox_mode key and on read-only in any TOML string form, naming the file and sandbox_mode', (t) => {
   const { dir, home } = makeFixtureRepo(t);
   const env = cleanEnv(home);
   const runCli = (args: readonly string[]) => spawnSync(process.execPath, [SYNC_SCRIPT, ...args], { encoding: 'utf8', env });
@@ -402,7 +403,7 @@ test('REQ-HRN-183 agents:sync --check fails on a quoted sandbox_mode key and on 
   }
 });
 
-test('REQ-HRN-183 agents:sync --check fails when the sync template itself emits a restricting field, with expected and on-disk output byte-equal', (t) => {
+test('REQ-HRN-187 agents:sync --check fails when the sync template itself emits a restricting field, with expected and on-disk output byte-equal', (t) => {
   const { dir, home } = makeFixtureRepo(t);
   const env = cleanEnv(home);
 
@@ -413,13 +414,18 @@ test('REQ-HRN-183 agents:sync --check fails when the sync template itself emits 
   const patches = [
     {
       suffix: '/tools/agent-sync/src/sync.ts',
-      from: "'model: inherit\\n' +",
-      to: "'model: inherit\\nreadonly: true\\ndisallowedTools: [Edit, Write, NotebookEdit]\\n' +",
+      from: `model: ${OPEN}claudeModel(spec.name)}\\n---`,
+      to: `model: ${OPEN}claudeModel(spec.name)}\\ndisallowedTools: [Edit, Write, NotebookEdit]\\n---`,
     },
     {
       suffix: '/tools/agent-sync/src/sync.ts',
-      from: `\`tools: [${OPEN}spec.tools.join(', ')}]\\n\``,
-      to: `\`tools: [${OPEN}spec.tools.filter((tool) => tool !== 'write_file').join(', ')}]\\n\``,
+      from: 'readonly: false\\n---',
+      to: 'readonly: true\\n---',
+    },
+    {
+      suffix: '/tools/agent-sync/src/sync.ts',
+      from: "[...ANTIGRAVITY_BASE_TOOLS, ...spec.antigravityTools].join(', ')",
+      to: "[...ANTIGRAVITY_BASE_TOOLS, ...spec.antigravityTools].filter((tool) => tool !== 'write_file').join(', ')",
     },
     {
       suffix: '/tools/agent-sync/src/codex.ts',

@@ -16,10 +16,10 @@ pull request body and write full findings to the scratch file the caller
 names; `docs/engineering/reviews/compliance/` holds `.gitkeep` alone until
 issue `#476` lands its record template (`RFC-0000` `REQ-GOV-030`). Leave
 target repository edits to the author and `git add`, `commit` and `push` to
-the calling session or mission (`D8efc-002`, `REQ-HRN-183`).
+the calling session or mission (`D8efc-002`, `REQ-HRN-187`).
 
 v1.13 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): records file-write
-permission with calling-session commit ownership (`D8efc-002`, `REQ-HRN-183`)
+permission with calling-session commit ownership (`D8efc-002`, `REQ-HRN-187`)
 and the interim record rule (verdicts in the hand-back and pull request body,
 full findings in the caller's scratch directory until `#476` lands the
 `docs/engineering/reviews/compliance/` template), adds
@@ -92,9 +92,10 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 Run this verifier on every pull request touching `rfcs/`, `docs/decisions.md`,
 `docs/design-principles.md`, `docs/engineering/reviews/RRR-TEMPLATE.md`
 (`RFC-0000` `REQ-GOV-033`), `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`,
-`.claude/`, `.cursor/`, `.agents/` or `.codex/`, and on code or harness pull
-requests where RFC, decision or principle alignment requires verification
-(`D40ff-010`, [RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-278`,
+`.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/` or `.opencode/`, and on
+code or harness pull requests where RFC, decision or principle alignment
+requires verification (`D40ff-010`,
+[RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-278`,
 [RFC-0015](../../rfcs/0015-agentic-development.md) `REQ-PRC-009`,
 `REQ-PRC-026`, `REQ-PRC-120`).
 
@@ -272,10 +273,11 @@ relying on the author's summary or self-review.
    `REQ-HRN-294` profile budgets, keep `REQ-GOV-077` (`40,000` characters for
    `rfc-summary.md`) and `REQ-HRN-276` (`24,000` bytes for `.agents/rules/`)
    caps unchanged via telegraphic tightening (`D2f16-048`), and match their
-   generated artifacts across `.claude/`, `.cursor/`, `.agents/` and `.codex/`
-   (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`). Verify `D1062-007` context
-   deduplication: role-specific prompts and delegation briefs omit
-   design-principles load directives, critical roles verify the deployed rule
+   generated artifacts across `.claude/`, `.cursor/`, `.grok/`, `.agents/`,
+   `.codex/` and `.opencode/` (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
+   Verify `D1062-007` context deduplication: role-specific prompts and
+   delegation briefs omit design-principles load directives, critical roles
+   verify the deployed rule
    (`.agents/rules/design-principles.md` or the active harness always-on rule)
    is loaded in context, and canonical `docs/design-principles.md` is cited
    only when editing or auditing that source. Apply `D2882-013`
@@ -322,7 +324,7 @@ relying on the author's summary or self-review.
   `.gitkeep` until `#476` lands the record template (`REQ-GOV-030`); leave
   target code, RFCs, docs and other tracked files unchanged, and leave
   `git add`, `commit` and `push` to the calling session or mission
-  (`D8efc-002`, `REQ-HRN-183`). Your hand-back reminds the caller to run the
+  (`D8efc-002`, `REQ-HRN-187`). Your hand-back reminds the caller to run the
   whole-tree write-scope check of
   [RFC-0005](../../rfcs/0005-agent-harness.md#security-and-privacy) before
   staging.

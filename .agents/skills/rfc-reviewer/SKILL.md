@@ -9,8 +9,8 @@ description: "Use when conducting an independent, CI-checked subagent-orchestrat
 Canonical workflow for independent, subagent-orchestrated RFC engineering and
 specification review (`D8326-016`, `D8efc-002`, `D1062-001`, `D1062-007`,
 [RFC-0000](../../../rfcs/0000-rfc-process.md) `REQ-GOV-021` to `025` and `030`
-to `034`, [RFC-0005](../../../rfcs/0005-agent-harness.md) `REQ-HRN-179` to
-`181` and `183`,
+to `034`, [RFC-0005](../../../rfcs/0005-agent-harness.md) `REQ-HRN-180`,
+`181`, `186` and `187`,
 [research 8326-21](../../../docs/research/8326-21-rfc-reviewer.md)), paired
 with [agents/profiles/rfc-reviewer.md](../../../agents/profiles/rfc-reviewer.md)
 (context profile),
@@ -28,11 +28,11 @@ Keep responsibilities disjoint across the viewsesh review stack (`P17`, `P18`,
   read-only pass subagents, consolidates and deduplicates their findings,
   resolves cross-pass conflicts, enforces anti-bikeshed guardrails, audits
   Round `2+` Disposition Ledgers, persists durable reports directly under
-  `docs/engineering/reviews/rfcs/` (`D8efc-002`, `REQ-HRN-183`) and emits the
+  `docs/engineering/reviews/rfcs/` (`D8efc-002`, `REQ-HRN-187`) and emits the
   CI-checked 14-field `## RFC review` verdict block. The calling session or
   mission verifies (`npm run check:review`), commits and pushes persisted
   reports.
-- `rfc-writer` edits the RFC and maintains the Disposition Ledger.
+- `agent:rfc-writer` edits the RFC and maintains the Disposition Ledger.
 - `doc-reviewer` handles Markdown lint, wrapping, link repair, duplication and
   cosmetic prose fixes (`D7141-049`).
 - `compliance-verifier` runs the separate mechanical repository-wide audit
@@ -84,7 +84,7 @@ of running every pass inside one monolithic context:
    the 14-field verdict block per
    [RRR-TEMPLATE.md](../../../docs/engineering/reviews/RRR-TEMPLATE.md), write
    the persisted report at the caller-assigned path under
-   `docs/engineering/reviews/rfcs/` (`D8efc-002`, `REQ-HRN-183`) and hand
+   `docs/engineering/reviews/rfcs/` (`D8efc-002`, `REQ-HRN-187`) and hand
    verification (`npm run check:review`) plus `git add`, `commit` and `push` to
    the calling session or mission.
 5. **Explicit fallback (`P24`):** Only when a harness or launch context
@@ -105,11 +105,11 @@ In Antigravity, custom `.agents/agents/rfc-reviewer.md` subagents limit
 - **Custom-worker alternative:** Dispatch `TypeName: "rfc-reviewer"`
   single-pass workers with an explicit single-pass no-nesting override in each
   worker prompt. These workers inherit `write_file` and `edit_file` under
-  `REQ-HRN-183`, so tell each one to write nothing and rely on the calling
+  `REQ-HRN-187`, so tell each one to write nothing and rely on the calling
   session's write-scope check
   ([RFC-0005](../../../rfcs/0005-agent-harness.md#security-and-privacy)).
 
-On the harnesses `REQ-HRN-183` (`D8efc-002`) names, the orchestrator writes
+On the harnesses `REQ-HRN-187` (`D8efc-002`) names, the orchestrator writes
 the durable report directly under `docs/engineering/reviews/rfcs/`; the
 calling session or mission runs the write-scope check and validation of
 workflow steps 3 and 4 in

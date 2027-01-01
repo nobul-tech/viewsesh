@@ -9750,7 +9750,6 @@
         "D40ff-001",
         "D40ff-005",
         "D40ff-008",
-        "D40ff-010",
         "D7141-048",
         "D717a-018"
       ],
@@ -9760,10 +9759,8 @@
         "REQ-HRN-268",
         "REQ-HRN-269",
         "REQ-HRN-270",
-        "REQ-HRN-271",
         "REQ-HRN-276",
         "REQ-HRN-280",
-        "REQ-HRN-281",
         "REQ-HRN-286",
         "REQ-HRN-289"
       ],
@@ -56621,12 +56618,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/sync.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -56862,12 +56855,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/agent-write-perms.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -57049,7 +57038,8 @@
         },
         "testExistence": {
           "files": [
-            "tools/agent-sync/test/agent-amendment.test.ts"
+            "tools/agent-sync/test/agent-amendment.test.ts",
+            "tools/agent-sync/test/sync.test.ts"
           ],
           "kinds": [
             "example"
@@ -57114,7 +57104,8 @@
         },
         "testExistence": {
           "files": [
-            "tools/agent-sync/test/agent-amendment.test.ts"
+            "tools/agent-sync/test/agent-amendment.test.ts",
+            "tools/agent-sync/test/agent-write-perms.test.ts"
           ],
           "kinds": [
             "example"
@@ -57172,7 +57163,8 @@
         },
         "testExistence": {
           "files": [
-            "tools/agent-sync/test/agent-amendment.test.ts"
+            "tools/agent-sync/test/agent-amendment.test.ts",
+            "tools/agent-sync/test/sync.test.ts"
           ],
           "kinds": [
             "example"
@@ -57228,7 +57220,8 @@
         },
         "testExistence": {
           "files": [
-            "tools/agent-sync/test/agent-amendment.test.ts"
+            "tools/agent-sync/test/agent-amendment.test.ts",
+            "tools/agent-sync/test/sync.test.ts"
           ],
           "kinds": [
             "example"
@@ -61218,25 +61211,21 @@
           "decision": "D7141-098"
         },
         "execution": {
-          "verifiedBy": "features:check"
+          "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-HRN-013"
-          ],
-          "hasPassingFeature": true
+          "featureIds": [],
+          "hasPassingFeature": false
         },
         "operationalVerification": {
           "status": "not-applicable",
-          "trackingIssues": [
-            "#354"
-          ]
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": true
+          "tagsSatisfied": false
         },
         "specification": {
           "line": 220,
@@ -61244,17 +61233,11 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/sync.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-HRN-013"
-      ],
+      "features": [],
       "id": "REQ-HRN-271",
       "proof_tags": [
         "example"
@@ -61759,25 +61742,21 @@
           "decision": "D7141-098"
         },
         "execution": {
-          "verifiedBy": "features:check"
+          "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-HRN-013"
-          ],
-          "hasPassingFeature": true
+          "featureIds": [],
+          "hasPassingFeature": false
         },
         "operationalVerification": {
           "status": "not-applicable",
-          "trackingIssues": [
-            "#354"
-          ]
+          "trackingIssues": []
         },
         "proof": {
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": true
+          "tagsSatisfied": false
         },
         "specification": {
           "line": 230,
@@ -61785,17 +61764,11 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/sync.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-HRN-013"
-      ],
+      "features": [],
       "id": "REQ-HRN-281",
       "proof_tags": [
         "example"
@@ -66289,13 +66262,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/issue-writer-sync.test.ts"
-          ],
-          "kinds": [
-            "environment",
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -66418,7 +66386,8 @@
         },
         "testExistence": {
           "files": [
-            "tools/agent-sync/test/agent-amendment.test.ts"
+            "tools/agent-sync/test/agent-amendment.test.ts",
+            "tools/agent-sync/test/issue-writer-sync.test.ts"
           ],
           "kinds": [
             "environment",

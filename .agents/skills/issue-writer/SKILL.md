@@ -8,7 +8,7 @@ description: "Use when drafting, validating, updating or filing viewsesh GitHub 
 
 Canonical workflow for drafting, validating, and publishing viewsesh GitHub
 issues under [RFC-0041](../../../rfcs/0041-github-issue-governance.md)
-(`REQ-ISS-016`, `D2ffd-006`) and
+(`REQ-ISS-018`, `D2ffd-006`) and
 [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md), paired with
 [agents/profiles/issue-writer.md](../../../agents/profiles/issue-writer.md)
 (context profile) and

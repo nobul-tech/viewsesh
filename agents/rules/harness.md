@@ -4,8 +4,10 @@ paths:
   - "agents/**"
   - ".claude/**"
   - ".cursor/**"
+  - ".grok/**"
   - ".agents/**"
   - ".codex/**"
+  - ".opencode/**"
   - "opencode.jsonc"
   - "tools/agent-hooks/**"
   - "tools/agent-sync/**"
@@ -26,7 +28,7 @@ principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21", "P22", "P23", "P24
 read-first: []
 invariants:
   - id: HRN-1
-    rule: "Edit generated Claude Code, Cursor, Antigravity, and Codex artifacts through agents/ and regenerate with npm run agents:sync."
+    rule: "Edit generated Claude Code, Cursor, Antigravity, Codex, and OpenCode artifacts through agents/ and regenerate with npm run agents:sync."
     check: REQ-HRN-006
   - id: HRN-2
     rule: "Keep raw hook input, email addresses, and home paths out of every hook log and attestation output."
@@ -87,8 +89,8 @@ handoffs in `docs/progress.md` Entry 0, GitHub issues, and `docs/plans/` rather
 than retired `.aitools/channel/handoffs/` (`D8326-008`).
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
-  `agents/`, sync `.claude/`, `.cursor/`, `.agents/`, and `.codex/` with
-  `npm run agents:sync`, compile governance indexes with
+  `agents/`, sync `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/`, and
+  `.opencode/` with `npm run agents:sync`, compile governance indexes with
   `npm run governance:sync`, and verify references with `npm run check:refs`
   and `npm run audit:refs`.
 - `HRN-2` (`REQ-HRN-044`): Strip raw payloads, emails, and home paths from hook

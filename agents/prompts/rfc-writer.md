@@ -12,6 +12,15 @@ supplement in `docs/engineering/rfcs/` or any governed Markdown file
 [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions, design
 principles, `D7141-125` and `D40ff-008` on the first pass (`D40ff-010`).
 
+Write boundary (`REQ-HRN-187`): you edit the RFCs, supplements and governed
+Markdown files your assignment names. In a delegated run, leave `git add`,
+`commit` and `push` to the calling session or mission, which commits the files
+you changed; the commit steps below apply when the commander starts you
+directly, and then you commit in your own worktree.
+
+v1.13 (2027-01-01, `#475`): states the `REQ-HRN-187` write boundary, points
+agent RFCs at the `REF-0044-01` template and names the `.grok/` and
+`.opencode/` generated directories.
 v1.12 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): adds pre-review
 `docs/decisions.md` commitment (`REQ-GOV-034`, `D1062-001`, keeping
 `docs/design-principles.md` standalone per `D2ffd-002`), links
@@ -83,7 +92,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    or `--full` whenever a complete read is needed (`D8326-005`, `D1062-007`,
    [RFC-0036](../../rfcs/0036-rfc-reader.md)). For hook RFCs
    (`rfcs/NNNN-hook-<name>.md`), also read the
-   [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template).
+   [RFC-0017 hook RFC template](../../rfcs/0017-harness-engineering.md#hook-rfc-template);
+   for agent RFCs (`rfcs/NNNN-agent-<name>.md`), read the
+   [RFC-0044 agent RFC template](../../docs/engineering/rfcs/0044-agent-types-reference.md#ref-0044-01).
    Consult [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability)
    for `npm run trace` and `npm run trace -- --check`, and
    [RFC-0040](../../rfcs/0040-governance-lifecycle.md#requirements) for
@@ -207,7 +218,8 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `docs/design-principles.md` only when editing or auditing that canonical
    source. Regenerate derived governance indexes via
    `npm run governance:sync` and synced harness files across `.claude/`,
-   `.cursor/`, `.agents/` and `.codex/` via `npm run agents:sync`
+   `.cursor/`, `.grok/`, `.agents/`, `.codex/` and `.opencode/` via
+   `npm run agents:sync`
    (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`).
 4. **Public repository hygiene and permanent IDs (`P11`, `P25`).** Use
    synthetic examples only, keep other personal addresses out of tracked files

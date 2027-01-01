@@ -1178,6 +1178,96 @@ function compileActiveDecisionsMd(rows: readonly DecisionRow[]): string {
   return `${lines.join('\n')}\n`;
 }
 
+const AGENT_ROSTER_REL = 'agents/agent-types.json';
+const AGENT_SKELETON_REL = 'docs/engineering/rfcs/0044-agent-types-reference.md';
+
+/** The lines inside the first four-backtick fence under the heading `## REF-0044-01`, or undefined (REQ-AGT-009). */
+export function agentRfcSkeleton(supplement: string): string[] | undefined {
+  const lines = supplement.replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((l) => /^## REF-0044-01\s*$/.test(l));
+  if (start < 0) return undefined;
+  let fence: string | undefined;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const open = /^(`{3,}|~{3,})/.exec(lines[i]);
+    if (fence !== undefined) {
+      if (open !== null && open[1][0] === fence[0] && open[1].length >= fence.length && lines[i].trim() === open[1]) fence = undefined;
+    } else if (open !== null && open[1] === '````') {
+      const close = lines.findIndex((l, j) => j > i && /^`{4}\s*$/.test(l));
+      return close < 0 ? undefined : lines.slice(i + 1, close);
+    } else if (open !== null) {
+      fence = open[1];
+    } else if (/^## /.test(lines[i])) {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/** The heading lines of a Markdown text outside fenced code blocks. */
+function headingLinesOutsideFences(markdown: string): string[] {
+  const found: string[] = [];
+  let fence: string | undefined;
+  for (const line of markdown.replace(/\r\n/g, '\n').split('\n')) {
+    const open = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (fence !== undefined) {
+      if (open !== null && open[1][0] === fence[0] && open[1].length >= fence.length && line.trim() === open[1]) fence = undefined;
+      continue;
+    }
+    if (open !== null) fence = open[1];
+    else if (/^#{1,6} /.test(line)) found.push(line.trimEnd());
+  }
+  return found;
+}
+
+/**
+ * RFC-0044 REQ-AGT-009: every agent RFC that a roster entry names holds each `##` and `###` heading line of the skeleton
+ * fence under REF-0044-01. A missing or malformed roster, or an absent RFC file, is left to REQ-AGT-001 and REQ-AGT-008.
+ */
+function validateAgentRfcSkeletons(rootReal: string): GovernanceSyncDiagnostic[] {
+  const rosterFile = path.join(rootReal, ...AGENT_ROSTER_REL.split('/'));
+  const supplementFile = path.join(rootReal, ...AGENT_SKELETON_REL.split('/'));
+  if (!fs.existsSync(rosterFile) || !fs.existsSync(supplementFile)) return [];
+  const diagnostics: GovernanceSyncDiagnostic[] = [];
+  const skeleton = agentRfcSkeleton(fs.readFileSync(supplementFile, 'utf8'));
+  if (skeleton === undefined) {
+    return [
+      {
+        code: 'agent-rfc-skeleton-missing',
+        file: AGENT_SKELETON_REL,
+        line: null,
+        message: 'REF-0044-01 holds no four-backtick skeleton fence for agent RFCs (REQ-AGT-009).',
+        fix: `RFC author restores the skeleton fence under ## REF-0044-01 in ${AGENT_SKELETON_REL} and reruns npm run governance:sync -- --check.`,
+      },
+    ];
+  }
+  const wanted = skeleton.filter((l) => /^#{2,3} /.test(l)).map((l) => l.trimEnd());
+  let types: unknown;
+  try {
+    types = (JSON.parse(fs.readFileSync(rosterFile, 'utf8')) as { types?: unknown }).types;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(types)) return [];
+  for (const item of types) {
+    const rfc = typeof item === 'object' && item !== null ? (item as { rfc?: unknown }).rfc : undefined;
+    if (typeof rfc !== 'string' || !/^rfcs\/[^/\\]+\.md$/.test(rfc)) continue;
+    const rfcFile = path.join(rootReal, ...rfc.split('/'));
+    if (!fs.existsSync(rfcFile)) continue;
+    const found = headingLinesOutsideFences(fs.readFileSync(rfcFile, 'utf8'));
+    for (const heading of wanted) {
+      if (found.includes(heading)) continue;
+      diagnostics.push({
+        code: 'agent-rfc-skeleton-heading',
+        file: rfc,
+        line: null,
+        message: `Agent RFC lacks the skeleton heading "${heading}" of REF-0044-01 (REQ-AGT-009).`,
+        fix: `RFC author adds the section "${heading}" to ${rfc} and reruns npm run governance:sync -- --check.`,
+      });
+    }
+  }
+  return diagnostics;
+}
+
 function formatDiagnosticsText(diagnostics: readonly GovernanceSyncDiagnostic[]): string {
   return diagnostics
     .map((d) => {
@@ -1487,6 +1577,11 @@ export function runGovernanceSync(options: GovernanceSyncOptions): GovernanceSyn
     // 6. Validate rfcs/README.md parity (REQ-GOV-076).
     if (validRfcs.length === rfcRawBuffers.length) {
       diagnostics.push(...validateRfcsReadme(rfcsReadmeText, validRfcs));
+    }
+
+    // 6b. --check: each agent RFC the roster names holds every skeleton heading of REF-0044-01 (RFC-0044 REQ-AGT-009).
+    if (mode === 'check') {
+      diagnostics.push(...validateAgentRfcSkeletons(rootReal));
     }
 
     // 7. Build requirement registry and check duplicate IDs + REQ -> D upward links (REQ-GOV-052).

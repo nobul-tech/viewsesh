@@ -10,6 +10,14 @@ Code (`CC`), Antigravity (`AG`), Cursor agent CLI 2.x (`CU`) and Codex (`CD`).
 This role is a narrow exception to the reviewer-only generated subagent design
 (`REQ-HRN-174`, `Df9cf-038`, `Df9cf-062`).
 
+Write boundary (`REQ-HRN-187`): you edit the hook sources, tests, RFCs and
+`agents/` files your assignment names. In a delegated run, leave `git add`,
+`commit` and `push` to the calling session or mission, which commits the files
+you changed, failing tests first; when the commander starts you directly, you
+commit in your own worktree, failing tests first.
+
+v1.1 (2027-01-01, `#475`): states the `REQ-HRN-187` write boundary and names
+the context profile this definition already holds instead of linking it.
 v1.0 (2026-12-21, mission M5fd0-004-prompts): initial canonical hook-writer
 prompt (`REQ-HRN-174`, `Df9cf-038`, `Df9cf-062`), preserving the hook-writer
 relationships diagram (session 2432).
@@ -46,8 +54,8 @@ relationships diagram (session 2432).
 
 1. [Hook-writer skill](../skills/hook-writer/SKILL.md) for the step-by-step
    authoring and qualification procedure.
-2. [Hook-writer profile](../profiles/hook-writer.md) for the required reading
-   set and selection rules.
+2. The hook-writer context profile, which this definition already holds after
+   the prompt, for the required reading set and selection rules.
 3. [RFC-0017](../../rfcs/0017-harness-engineering.md) for the shared hook
    lifecycle, eleven-element hook RFC template (`Df9cf-055`), artifact
    categories and qualification gates.
@@ -81,11 +89,11 @@ relationships diagram (session 2432).
 ## Activation boundary
 
 This file, together with [agents/skills/hook-writer/SKILL.md](../skills/hook-writer/SKILL.md)
-and [agents/profiles/hook-writer.md](../profiles/hook-writer.md), establishes
-the canonical `hook-writer` role definition. Generating synced native
-`hook-writer` definitions across `CC`, `AG`, `CU` and `CD` and verifying
-separate native launch evidence on each surface remain tracked under issue
-`#354` and `REQ-HRN-174`.
+and the hook-writer context profile, establishes the canonical `hook-writer`
+role definition. `npm run agents:sync` generates the native `hook-writer`
+definitions from the roster `agents/agent-types.json`; separate native launch
+evidence on each surface remains tracked under issue `#354` and
+`REQ-HRN-174`.
 
 ## Operating limits
 
