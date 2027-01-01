@@ -360,9 +360,10 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 - **Enforcement**: `advises` (reviewers write only within the boundary of
   `REQ-HRN-187` and use `Bash` for git diff inspection, governed by prompt
   instructions and `REQ-HRN-045` tests).
-- **Verified**: `2.1.339` for reviewer subagents (S1 probes B and C via
-  `Agent` and `--agent`); `hook-writer` remains `pending` native launch
-  qualification (`REQ-HRN-174`).
+- **Verified**: `2.1.339` for the earlier read-only reviewer definitions
+  with `model: inherit` (S1 probes B and C via `Agent` and `--agent`); the
+  write-enabled definitions and `hook-writer` remain `pending` native
+  launch qualification (`REQ-HRN-174`, launch records on `#544`).
 - **Probe**: `RFC-0014 REQ-HRN-245` (reviewer profile probes).
 
 #### `skills`

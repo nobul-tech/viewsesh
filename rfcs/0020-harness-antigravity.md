@@ -228,12 +228,12 @@ Delegates and reviewers start through `invoke_subagent` (flat `TypeName`,
   blockers via `send_message` targeting the parent's `Conversation ID` (App
   2.0 probe `1d6c-1`). `SessionStart` hooks detect children via
   `conversationId !== rootConversationId` (`REQ-HRN-279`, `RFC-0024`).
-- **Tool restrictions and nesting**: Generated reviewers (`code-reviewer`,
-  `compliance-verifier`) and `hook-writer` (`REQ-HRN-174`) list
-  `write_file` and `edit_file` in explicit `tools` lists, the base set of
-  `REQ-AGT-003` of Proposed RFC-0044 (`REQ-HRN-187`, `188`, `283`). `self`
-  nesting is verified through depth 10 on App 2.0 macOS (`f026-1`; depths
-  above 10 untested).
+- **Tool restrictions and nesting**: Generated reviewers (`doc-reviewer`,
+  `code-reviewer`, `compliance-verifier`) and `hook-writer` (`REQ-HRN-174`)
+  list the eight-tool base set of `REQ-AGT-003` of Proposed RFC-0044 in
+  explicit `tools` lists, which includes `write_file` and `edit_file`
+  (`REQ-HRN-187`, `188`, `283`). `self` nesting is verified through depth
+  10 on App 2.0 macOS (`f026-1`; depths above 10 untested).
 - **Surface evidence**: CLI workspace subagent loading is verified on `agy`
   1.5.28 (40ff-1, probes 3a to 3c); 1.5.30 CLI child invocation remains
   unverified (canary s2 started no child; s3 hit quota). App 2.0 `self`,
@@ -531,7 +531,7 @@ Verification cases for `RFC-0020` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0020-harness-antigravity-history.md):
-  archived `RFC-0020` changelog entries (`v1.0`).
+  archived `RFC-0020` changelog entries (`v1.0` to `v1.1`).
 - [Reference](../docs/engineering/rfcs/0020-harness-antigravity-reference.md)
   (`REF-0020-01` to `03`): Phase 8 `-ag` hook bindings, `agy` 1.5.30 canary
   probe records and CLI vs App 2.0 surface evidence table.
