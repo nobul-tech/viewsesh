@@ -4521,7 +4521,7 @@
       "authors": [
         "session 2f16 (Claude Code) for the maintainer"
       ],
-      "chars": 15990,
+      "chars": 22240,
       "created": "2026-12-31",
       "decisions": [
         "D2f16-001",
@@ -4529,6 +4529,7 @@
         "D2f16-003",
         "D2f16-004",
         "D2f16-021",
+        "D2f16-045",
         "D40ff-008"
       ],
       "description": "Master agent RFC: one roster under agents/ from which agents:sync generates every agent type for five harnesses with all tools, per-harness models, no self-reads and one RFC per new type.",
@@ -4539,9 +4540,9 @@
       "required_by": [],
       "requirements_by_domain": {
         "AGT": {
-          "active": 9,
+          "active": 10,
           "active_ranges": [
-            "001..009"
+            "001..010"
           ],
           "superseded": 0,
           "superseded_ids": []
@@ -4562,7 +4563,9 @@
           "permanentIds": [
             "REF-0044-01",
             "REF-0044-02",
-            "REF-0044-03"
+            "REF-0044-03",
+            "REF-0044-04",
+            "REF-0044-05"
           ]
         },
         {
@@ -4577,7 +4580,7 @@
         "v0.0"
       ],
       "title": "Agent types",
-      "version": "1.0"
+      "version": "1.1"
     }
   ],
   "schemaVersion": 1

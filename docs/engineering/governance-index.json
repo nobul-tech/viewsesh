@@ -1049,7 +1049,8 @@
       ],
       "linked_requirements": [
         "REQ-AGT-001",
-        "REQ-AGT-002"
+        "REQ-AGT-002",
+        "REQ-AGT-010"
       ],
       "rationale": "The Claude Code reviewer prompt dispatched `research` and `rfc-writer` agent types that no generated definition provided, so each run substituted other types by hand, and a hook-writer definition already required was never generated on any harness. One generated roster makes every dispatch instruction resolvable on every harness.",
       "superseded_by": null,
@@ -1692,7 +1693,10 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-003",
+        "REQ-AGT-004"
+      ],
       "rationale": "A tool name that Antigravity does not map can leave a subagent unable to reply, and a subagent defined without a tool list gets a reduced set. Listing the largest set a launch has proven gives each agent every tool known to work there without risking an agent that cannot answer.",
       "superseded_by": null,
       "supersedes_back": []
@@ -2034,6 +2038,7 @@
         "REQ-AGT-007",
         "REQ-AGT-008",
         "REQ-AGT-009",
+        "REQ-AGT-010",
         "REQ-API-001",
         "REQ-API-002",
         "REQ-API-003",
@@ -12716,7 +12721,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 57,
+          "line": 63,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12763,7 +12768,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 58,
+          "line": 64,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12784,6 +12789,7 @@
       "active": true,
       "decisions": [
         "D2f16-002",
+        "D2f16-045",
         "D40ff-008"
       ],
       "evidence": {
@@ -12810,7 +12816,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 59,
+          "line": 65,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12831,6 +12837,7 @@
       "active": true,
       "decisions": [
         "D2f16-002",
+        "D2f16-045",
         "D40ff-008"
       ],
       "evidence": {
@@ -12858,7 +12865,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 60,
+          "line": 66,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12906,7 +12913,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 61,
+          "line": 67,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12953,7 +12960,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 62,
+          "line": 68,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13000,7 +13007,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 63,
+          "line": 69,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13047,7 +13054,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 64,
+          "line": 70,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13094,7 +13101,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 65,
+          "line": 71,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13105,6 +13112,53 @@
       },
       "features": [],
       "id": "REQ-AGT-009",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-010": {
+      "active": true,
+      "decisions": [
+        "D2f16-001",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 72,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-010",
       "proof_tags": [
         "example"
       ],
@@ -126798,12 +126852,12 @@
       "version": "1.0"
     },
     "0044": {
-      "active_requirements": 9,
+      "active_requirements": 10,
       "file": "rfcs/0044-agent-types.md",
       "rfc": "0044",
       "status": "Proposed",
       "superseded_requirements": 0,
-      "version": "1.0"
+      "version": "1.1"
     }
   },
   "schemaVersion": 1
