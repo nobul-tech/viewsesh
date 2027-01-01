@@ -4,12 +4,40 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.31`) from
-[RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). The latest three
-version entries stay in RFC-0005.
+Archived `Versions:` entries (`v1.0` to `v1.33`) from
+[RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). At most the
+latest three version entries stay in RFC-0005 (`REQ-GOV-016`).
 
 ## Versions
 
+- v1.33 (2026-12-29, mission M914e-002-rfcs-0004-and-0005, `#424`;
+  non-behavioral retained-ID cleanup per `D1062-001`): updates active
+  citations across Motivation, Requirements (`REQ-HRN-080` lineage wording,
+  `REQ-HRN-172` slot-`170` note without changing normative behavior, and
+  Proposed/active per-hook RFC labels excluding Rejected `0032`), Layout
+  (`tools/governance/` outputs), Harness permissions, Area rules (`RFC-1`
+  `D1062-001` exception, `RFC-4` -> `REQ-GOV-071`, `rfcs.md`
+  `active-decisions.md` read-first and `REQ-BLD-029` active subset), Plain
+  and positive instructions, Context profiles (`active-decisions.md` per
+  `REQ-GOV-093`), RFC summary (`RFC-0040` `REQ-GOV-060`, `070` to `072`,
+  `075`, `076`, `..` range syntax, Proposed `RFC-0036` label and `F-GOV-003`),
+  Always-loaded text, Review rules (live `REQ-HRN-180` `<mergeBase>`
+  bot-exemption narrowing), Hooks, Test-first hook and Alternatives; replaces
+  legacy `RFI` citations with permanent decision IDs (`D7141-125`, `139`,
+  `141`, `152`, `D65ce-011`, `029`), aligns backfilled superseded decision
+  links (`D7141-089`/`102` -> `D717a-002`, `D7141-151` -> `D7141-157`,
+  `D7141-050` -> `D2ffd-002`, `D2432-002` -> `D2ffd-001`), resolves undefined
+  `REQ-HRN-170` references as the unallocated `#201` slot `170` folded into
+  `REQ-HRN-172`, and archives `v1.30` in `0005-agent-harness-history.md`.
+- v1.32 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) marks
+  `REQ-HRN-258` to `260` superseded by Accepted `RFC-0040` (`REQ-GOV-060`,
+  `070` to `072`, `075`, `076`, `D2ffd-004`, `D1062-002`; recording the bounded
+  interim `F-HRN-258`/`RFC-4` residual risk until `#424` Milestones 2–4),
+  aligns "Always-loaded text" with `P20` (`D2ffd-002`, `REQ-GOV-050`), notes
+  `P19` overlap on `REQ-HRN-080`/`172` with Accepted `RFC-0041`/`0042`
+  (`D2ffd-006`, `D1062-003`, `D1062-004`), updates `RFC-0040` status references
+  in Design (leaving `REQ-HRN-180` active until `#424` implements
+  `REQ-GOV-063`), and archives `v1.29` in `0005-agent-harness-history.md`.
 - v1.31 (2026-12-27, mission M2ffd-006-rfc0040-governance-lifecycle) supersedes
   `REQ-HRN-028` with `REQ-HRN-182` retiring the mandatory two-file
   `decisions.md`/`design-principles.md` edit parity reminder per `D2ffd-002`

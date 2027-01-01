@@ -27,6 +27,8 @@ description: Independent review of one Markdown file.
 # Doc reviewer
 
 Review one Markdown file and return a verdict.
+
+Edit only the file under review (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const CODE_REVIEWER_PROMPT = `---
@@ -37,6 +39,8 @@ description: Independent, read-only review of one change.
 # Code reviewer
 
 Review the diff and tests without editing files.
+
+Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const COMPLIANCE_VERIFIER_PROMPT = `---
@@ -47,6 +51,8 @@ description: Independent, read-only compliance check against RFCs and decisions.
 # Compliance verifier
 
 Verify compliance with RFCs, settled decisions and design principles.
+
+Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const RFC_WRITER_PROMPT = `---
@@ -67,6 +73,8 @@ description: Independent, read-only RFC review orchestrator.
 # RFC reviewer
 
 Orchestrate isolated Pass 0 and Passes 1 to 4 without editing files.
+
+Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const ISSUE_WRITER_PROMPT_FIXTURE = `---
@@ -77,6 +85,8 @@ description: Author, validate and file compliant viewsesh GitHub issues under RF
 # Issue writer
 
 Draft and validate issues from docs/engineering/rfcs/0041-github-issue-governance-reference.md via npm run check:issue and gh issue create --body-file.
+
+Write issue bodies in scratch (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const ISSUE_WRITER_PROFILE_FIXTURE = `---

@@ -203,3 +203,68 @@ test('REQ-GOV-074 exempts generated docs/engineering/active-decisions.md from du
   assert.deepEqual(result.findings, []);
   assert.deepEqual(result.checked, ['docs/decisions.md']);
 });
+
+test('REQ-HRN-184 exempts docs/engineering/reviews/** (rfcs, compliance, code, docs, RRR-TEMPLATE.md) in isDupesExempt and checkDupes', (t) => {
+  const exemptPaths = [
+    'docs/engineering/reviews/RRR-TEMPLATE.md',
+    'docs/engineering/reviews/README.md',
+    'docs/engineering/reviews/rfcs/0001-sample-review-v1.0-2026-12-30-16-00.md',
+    'docs/engineering/reviews/compliance/pr-426-2026-12-30-16-00.md',
+    'docs/engineering/reviews/code/pr-426-2026-12-30-16-00.md',
+    'docs/engineering/reviews/docs/pr-426-2026-12-30-16-00.md',
+    'docs\\engineering\\reviews\\rfcs\\0001-sample-review-v1.0-2026-12-30-16-00.md',
+  ];
+  for (const p of exemptPaths) {
+    assert.equal(isDupesExempt(p), true, `expected ${p} to be exempt from lint:dupes`);
+  }
+
+  // Non-exempt sibling paths sharing the prefix without a directory boundary stay checked.
+  const boundary = 'restore the docs/engineering/reviews/ prefix boundary in isDupesExempt';
+  assert.equal(
+    isDupesExempt('docs/engineering/reviews-notes.md'),
+    false,
+    `expected docs/engineering/reviews-notes.md to stay checked by lint:dupes; ${boundary}`,
+  );
+  assert.equal(isDupesExempt('docs/engineering/guide.md'), false, `expected docs/engineering/guide.md to stay checked by lint:dupes; ${boundary}`);
+
+  const dir = makeTempTree(t, {
+    'docs/guide.md': `# Guide\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/RRR-TEMPLATE.md': `# Template\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/rfcs/0001-sample-review-v1.0-2026-12-30-16-00.md': `# RFC review\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/compliance/pr-426-2026-12-30-16-00.md': `# Compliance review\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/code/pr-426-2026-12-30-16-00.md': `# Code review\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/docs/pr-426-2026-12-30-16-00.md': `# Doc review\n\n${TWELVE_WORD_SENTENCE}\n`,
+  });
+  const result = checkDupes(dir);
+  const listed = `checked: ${JSON.stringify(result.checked)}; findings: ${JSON.stringify(result.findings)}`;
+  assert.equal(result.ok, true, `expected every docs/engineering/reviews/ path to be exempt from lint:dupes; ${listed}`);
+  assert.deepEqual(result.findings, [], `expected no findings for docs/engineering/reviews/ paths; ${listed}`);
+  assert.deepEqual(result.checked, ['docs/guide.md'], `expected only docs/guide.md to be checked; ${listed}`);
+});
+
+test('REQ-HRN-184 CLI passes when duplicates appear only in docs/engineering/reviews/** and still flags non-exempt duplicates', (t) => {
+  const cleanDir = makeTempTree(t, {
+    'docs/guide.md': `# Guide\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/RRR-TEMPLATE.md': `# Template\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/rfcs/0001-sample-review-v1.0-2026-12-30-16-00.md': `# Review\n\n${TWELVE_WORD_SENTENCE}\n`,
+  });
+  const cleanRun = spawnSync(process.execPath, [DUPES_CLI, '--root', cleanDir], { encoding: 'utf8' });
+  assert.equal(cleanRun.status, 0, `expected exit 0 for exempt reviews/**; stderr:\n${cleanRun.stderr}`);
+
+  const dupDir = makeTempTree(t, {
+    'docs/guide.md': `# Guide\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews-notes.md': `# Notes\n\n${TWELVE_WORD_SENTENCE}\n`,
+    'docs/engineering/reviews/rfcs/0001-sample-review-v1.0-2026-12-30-16-00.md': `# Review\n\n${TWELVE_WORD_SENTENCE}\n`,
+  });
+  const failRun = spawnSync(process.execPath, [DUPES_CLI, '--root', dupDir], { encoding: 'utf8' });
+  const combined = `${failRun.stdout}${failRun.stderr}`;
+  assert.equal(failRun.status, 1, `expected exit 1 for non-exempt duplicate; got:\n${combined}`);
+  assert.match(combined, /docs\/engineering\/reviews-notes\.md:3/);
+  assert.match(combined, /docs\/guide\.md:3/);
+  assert.match(combined, /canonical|link/i, `expected canonical-link remediation; got:\n${combined}`);
+  assert.equal(
+    combined.includes('docs/engineering/reviews/rfcs/0001-sample-review-v1.0-2026-12-30-16-00.md'),
+    false,
+    `exempt review file must not be reported in findings; got:\n${combined}`,
+  );
+});

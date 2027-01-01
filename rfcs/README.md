@@ -91,7 +91,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 
 | Range | RFC |
 | ----- | --- |
-| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer` and lifecycle rules, `001`–`029` defined, #195, #357, #424, D8326-004, D8326-010, D8326-014, D8326-016, D2ffd-001, D1062-001, D1062-006, v0.0) |
+| `REQ-GOV-001` to `049` | 0000 (process, supersession, companion supplements, `rfc-reviewer`, durable review records and lifecycle rules, `001`–`034` defined, #195, #357, #424, #426, D8326-004, D8326-010, D8326-014, D8326-016, D8efc-002, D2ffd-001, D1062-001, D1062-006, v0.0) |
 | `REQ-GOV-050` to `149` | 0040 (unified governance lifecycle, `050`–`053`, `055`, `060`–`065`, `070`–`076`, `080`, `085`–`094`, `100` active; `081`–`084` superseded, Accepted D1062-002, D2ffd-001/002/004/005, D1062-001, D1062-008, P25, #424, #454, v0.0/v0.1) |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
@@ -121,7 +121,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | `REQ-DOC-001` to `049` | 0021 (sources, indexing and citations) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 (shared harness capabilities) |
 | `REQ-HRN-083` to `099` | 0005 (PR hooks and `pr-ship`, 65ce-12, #200, v0.0) |
-| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, D8326-014, D8326-016 and D2ffd-002: `171`–`182` and `293` defined, `170` folded into `172`; `183`–`199` and `294`–`299` open, #201, #424) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, D8326-014, D8326-016, D8efc-002 and D2ffd-002: `171`–`185` and `293` defined, `170` folded into `172`; `186`–`191` reserved for #475; `192`–`199` and `294`–`299` open, #201, #424, #426) |
 | `REQ-HRN-300` to `305` | 0005 (attestation probes and writes, 65ce-22, #177, v0.0) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation, 200–249 full) |

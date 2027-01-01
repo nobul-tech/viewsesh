@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-08"
 accepted_by: D7141-076
 created: "2026-12-08"
-version: "1.9"
+version: "1.10"
 target:
   - v0.0
 description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
@@ -19,6 +19,7 @@ authors:
   - "mission M1062-005-accept-rfcs-0040-0041-0042 (v1.7)"
   - "mission M1062-010-rfc0038-explore-and-draft-pr (v1.8)"
   - "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)"
+  - "mission M4589-001-docs-and-rfcs (v1.10)"
 requires: []
 supersedes: []
 superseded_by: []
@@ -28,24 +29,26 @@ superseded_by: []
 
 Versions:
 
-- v1.9 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) updates
-  `REQ-GOV-023` (frozen ID retained under `D1062-001`/`REQ-GOV-026`, zero
-  behavioral change) and prose lineage wording for `REQ-PRC-012`,
-  `REQ-GOV-006` and `D7141-086`, refreshes superseded `D2432-002`,
-  `Df9cf-050` and `Df9cf-061` citations to `D2ffd-001`, removes retired
-  `357-*.csv` links (`REQ-GOV-055`), rebases the `[plan]` link to
-  `docs/plans/completed/357-rfc-consolidation.md`, aligns the `npm run rfc`
-  supplement prefix note to canonical `TC-`, and archives `v1.6` in
-  `0000-rfc-process-history.md`.
-- v1.8 (2026-12-28, M1062-010) adds `REQ-GOV-029` (paired test-plan negative
-  controls, `D1062-006`), moves `## Test plan` to
-  `0000-rfc-process-test-plan.md` (`TC-0000-01`, `D8326-010`), replaces the
-  rejected `RFC-0038` `TC-` note with `REQ-GOV-018`/`RFC-0040` `REQ-GOV-064`,
-  and archives `v1.5`.
-- v1.7 (2026-12-28, M1062-005) marks `REQ-GOV-006`–`015` superseded by Accepted
-  `RFC-0040` (`D1062-002`) and `RFC-0016` `REQ-DLV-065`, splits `REQ-GOV-005`
-  in `## Test plan`, updates `RFC-0040` status notes, and archives `v1.4`.
-- Older versions (v1.0 to v1.6): see
+- v1.10 (2026-12-31, missions M4589-001-docs-and-rfcs,
+  M2f16-002-finish-426-review-records and M2f16-016-finish-426-ship, `#426`)
+  adds `REQ-GOV-030` to `034` (`D8efc-002`, `D2ffd-002`, `D1062-001`
+  superseding `D2ffd-003`, which superseded `D8326-021`): closed
+  `docs/engineering/reviews/` storage with immutable committed reports,
+  single-source `RRR-TEMPLATE.md` (`P17`), `npm run check:review` and
+  `npm run audit:reviews`, the 14th verdict field `REPORT:` with merge-base
+  template authority, one block per pull request, binding of every
+  triggered RFC file, hostile-input bounds, synchronized multi-RFC rounds,
+  `RRR-TEMPLATE.md` as a governed path of `REQ-PRC-026` and pre-review
+  `docs/decisions.md` commitment, with rows refined in place during review
+  (`D2f16-017`, `REQ-GOV-027`); adds `### Durable review records` with its
+  rollback and residual-risk subsections, the security table and
+  `TC-0000-02` (`REQ-GOV-029`), points `### RFC review contract` at the
+  template and records `D2f16-023` there, leaves frozen Accepted rows
+  intact (`D7141-041`), moves to `0000-rfc-process-reference.md` the
+  alternatives (extended there) and, unchanged apart from link targets,
+  historical and guidance prose (`REF-0000-02`, `REF-0000-03`), and
+  archives `v1.7` to `v1.9` in `0000-rfc-process-history.md`.
+- Older versions (v1.0 to v1.9): see
   [version history](../docs/engineering/rfcs/0000-rfc-process-history.md).
 
 ## Summary
@@ -153,6 +156,11 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-027 | When a reviewed amendment pull request merges to an already-Accepted RFC (`D7141-056`), its squash-merge UTC timestamp on `main` paired with its pull request number (and governing `D*` IDs where recorded) shall establish the authoritative adoption timestamp for added or amended rows, closing the eight historical `REQ-GOV-003` amendment endpoints (`#23`, `#34`, `#44`, `#77`) (`D2ffd-001`); if an amendment record omits verifiable merge provenance or carries a disputed same-day order, then review and validation shall hold the disputed clause under `REQ-GOV-003` naming the ID and direct verification against Git history or a commander ruling before rechecking (`D40ff-008`). [example] |
 | REQ-GOV-028 | Each feature entry in `docs/features.json` shall follow the closed status set `"passing"`, `"failing"`, `"superseded"` or `"retired"` (`D2ffd-001`, `P8`): owners shall extend an existing `failing` feature only within the same subsystem and verification milestone, open a fresh `failing` `F-<AREA>-<NNN>` group rather than adding unproved obligations to a `passing` feature, and mark displaced or retired groups `"superseded"` (citing non-empty `supersededBy: string[]` resolving transitively to an active feature) or `"retired"` (citing `retiredReason` of at least 10 non-placeholder chars naming an adopted `D*` ID) while keeping feature-object deletions forbidden unless declared in `## Test changes` citing an adopted `D<sid4>-<nnn>` decision (`RFC-0008 REQ-BLD-048`), with `tools/ci/src/features-diff.ts` (`ci:features-diff`) enforcing `## Test changes` disclosures (`>= 10` non-placeholder chars) on every status transition to `"superseded"` or `"retired"` as well as feature deletions; if a change deletes a feature without a declared adopted `D*` citation, omits `## Test changes` disclosure on a status retirement/supersession, leaves an active `Accepted` or `Implemented` requirement unmapped or omits required lifecycle fields, then `ci:features-diff` and governance checks shall exit non-zero naming the ID, owner and repair step and direct a rerun (`D40ff-008`). [example] |
 | REQ-GOV-029 | Every new RFC, `- Status:` promotion or new/amended RFC row defining unwanted-behavior or failure clauses shall pair each distinct failure clause with `>= 1` concrete negative control in `-test-plan.md` (or inline `## Test plan`) stating both invalid/boundary/tampered/failure input and expected diagnostic, exit status or recovery action (`D1062-006`, `D40ff-008`, `D8326-010`; untouched legacy Accepted rows route to `REC` per `REQ-GOV-022`); if a reviewed failure clause omits a control or either input or outcome, then `rfc-reviewer` Pass 0 or 4 shall emit blocking `COR` naming ID and gap, directing the author to repair and re-review before acceptance or merge. [example] |
+| REQ-GOV-030 | The repository shall store durable review records under `docs/engineering/reviews/`, whose top level holds only `README.md`, shared single-source `*-TEMPLATE.md` files and the directories `rfcs/`, `compliance/`, `code/` and `docs/`, persisting each `rfc-reviewer` run that resolves its target RFC at `docs/engineering/reviews/rfcs/<NNNN>-<slug>-review-v<M.N>-<YYYY>-<MM>-<DD>-<HH>-<MM>.md` (valid UTC calendar date and 24-hour `HH-MM` time, zero numeric collision suffixes, unique sequential `REV-<NNNN>-<NN>` H2 IDs matching `<NNNN>`, three-line non-normative header and zero normative `REQ-*` tables or first-column `REQ-*` rows outside fenced code blocks), keeping `rfcs/` to such reports plus `.gitkeep`, keeping `compliance/`, `code/` and `docs/` to `.gitkeep` until their templates land (`#476`), writing each report to a path that holds no file and leaving every committed report as committed, a template heading migration excepted ([Report immutability](#report-immutability)), while leaving `tools/governance/src/rfc-reader.ts` unchanged (`D8efc-002`, `D2ffd-004`); if `docs/engineering/reviews/` holds an unlisted top-level entry, a file other than a review report or `.gitkeep` under `rfcs/`, a file other than `.gitkeep` under `compliance/`, `code/` or `docs/`, or a review record with an invalid UTC timestamp filename, malformed header, invalid or mismatched `REV-<NNNN>-<NN>` H2 ID or normative `REQ-*` table, then `npm run audit:reviews`, and `npm run check:review` for a named file, shall exit `1` naming the file, line and defect and direct the calling session to repair a review report within [Report immutability](#report-immutability), or the author to repair or remove any other entry, and rerun `npm run check:review -- <file>` or `npm run audit:reviews`, and if a reviewer run leaves a committed report modified or deleted in `git status --porcelain`, then the calling session shall restore it with `git restore`, have the reviewer write to an unused later-minute path and rerun `npm run check:review -- <file>` before committing (`D40ff-008`, `D1062-001`). [example] |
+| REQ-GOV-031 | `docs/engineering/reviews/RRR-TEMPLATE.md` shall serve as the single canonical schema for persisted RFC review reports, verdict-block field grammars, four-code finding entries and Disposition Ledger tables (`P17`, `D8efc-002`), and RFCs, prompts, skills, hooks and linters shall reference `docs/engineering/reviews/RRR-TEMPLATE.md` rather than restating its verdict-field grammar table, finding-entry format, Disposition Ledger schema or required `REV-<NNNN>-<NN>` section list, while naming a field, an ID, a count or a path, or holding a filled or blank instance of a block, stays a reference; if a tracked file other than `docs/engineering/reviews/RRR-TEMPLATE.md` restates one of those four definitions, then `rfc-reviewer` shall emit a blocking `COR`, or `compliance-verifier` shall emit `VERDICT: fail`, naming the file and the restated definition, and if `tools/repo-check/src/review-reports.ts` or `tools/governance/src/review-schema.ts` holds its own required-section list, then the unit test that adds a required section to a temporary template shall fail, and in each case the author shall replace the copy with a reference to `docs/engineering/reviews/RRR-TEMPLATE.md` and rerun the review or `tools/repo-check/test/review-reports.test.ts` (`D40ff-008`). [example] |
+| REQ-GOV-032 | `tools/repo-check/src/review-reports.ts` shall expose targeted `npm run check:review -- <file...>` and repo-wide `npm run audit:reviews` (wired into `npm run check`), take its pure zero-I/O parsers from the leaf `tools/governance/src/review-schema.ts` that `tools/repo-check/`, `tools/md-lint/` and `tools/ci/` import one way ([Layout and ownership](#layout-and-ownership)), read the required `REV-<NNNN>-<NN>` H2 sections from the one four-backtick `markdown` fence under `## Report skeleton` in `docs/engineering/reviews/RRR-TEMPLATE.md`, validate each report and the layout of `REQ-GOV-030` under [Report validation](#report-validation), apply [Hostile-input bounds](#hostile-input-bounds) to every file it reads and exit `0` when every checked file passes (`D8efc-002`, `D1062-001`); if a report or layout entry fails validation or a bound, or a named target file is absent, then the linter shall exit `1`, and if `docs/engineering/reviews/RRR-TEMPLATE.md` is missing, unreadable, over its size bound, a symbolic link or outside the repository, or holds zero, several or an unclosed skeleton fence or duplicate or non-contiguous template IDs, then the linter shall exit `2`, in each case emitting `P11`-sanitized `Found:`, `Fix:` and `Retest:` diagnostics in ascending code-unit order of path naming the file, line, defect and targeted `npm run check:review -- <file>` command and directing the calling session (a report, within [Report immutability](#report-immutability)) or the author (any other file) to repair and rerun before push, and if the command line is unusable, then the linter shall exit `2` with `P11`-sanitized usage text and the caller shall correct the arguments and rerun (`D40ff-008`). [example] |
+| REQ-GOV-033 | Extending `REQ-GOV-025` under `P19` (`D8efc-002`, `D1062-001`), every pull request that `REQ-GOV-025` requires to record a passing `## RFC review` verdict block shall record exactly one such block whose fourteenth field `REPORT:` conforms to `docs/engineering/reviews/RRR-TEMPLATE.md` and names exactly one committed `docs/engineering/reviews/rfcs/` report per triggered RFC number, all from one review round ([Synchronized rounds](#synchronized-rounds)), `npm run ci:doc-review` (`tools/md-lint/src/pr-review-check.ts`) shall verify each named report under [Pull request gate](#pull-request-gate) and [Hostile-input bounds](#hostile-input-bounds) against `<head>` (under `--range`) or workspace `root` (under `--files`), binding it to every triggered RFC file of its number that exists there, without echoing raw pull request text (`REQ-HRN-071`), and every non-bot pull request that changes `docs/engineering/reviews/RRR-TEMPLATE.md` shall record a passing `## Compliance review` verdict (adding that path to the governed paths of `RFC-0015` `REQ-PRC-026` under `P19`); if `## RFC review` holds more than one verdict block, or `REPORT:` is missing, placeholder or malformed, repeats a path, names more than 64 paths, a path holding a backslash or a path absent from `<head>` or `root`, omits or repeats a triggered RFC number, or names a report that fails the schema of the governing template, is non-passing, holds other than one `VERDICT:` line in its first section, differs from the block in `ROUND:`, `REPORT:` or summed counts, differs in slug or version from a triggered RFC file of its number at `<head>` or `root` (at `<mergeBase>` solely when that number has no triggered file at `<head>`), binds to an RFC file whose frontmatter holds no valid `version`, or breaks a bound, or if the governing template is absent, or if a pull request changes `docs/engineering/reviews/RRR-TEMPLATE.md` without a passing `## Compliance review` verdict, then `npm run ci:doc-review` shall exit non-zero naming the defect by `REPORT:` entry index and parsed RFC number, the repeated block, or the changed template path, and direct the calling session to commit a validated passing report under `docs/engineering/reviews/rfcs/`, correct `REPORT:` and keep exactly one block, and the author to record the passing compliance verdict, and rerun `npm run check:review` and `npm run ci:doc-review` (`D40ff-008`). [example] [environment] |
+| REQ-GOV-034 | Before invoking `rfc-reviewer` on an RFC that cites newly adopted decisions, the RFC author (`rfc-writer`) shall commit the governing `D<sid4>-<nnn>` rows in `docs/decisions.md` while keeping `docs/design-principles.md` a standalone constitution without mandatory two-file parity (`D1062-001`, `D2ffd-002`, `P20`, `P25`); if the RFC at the pinned review commit cites a `D*` ID that `git show <pinned-sha>:docs/decisions.md` lacks, then `rfc-reviewer` Pass 0 shall emit a blocking `COR` naming the missing or uncommitted decision ID, and if an RFC cites a `D*` ID absent from `docs/decisions.md` on disk, then `npm run check:refs` shall exit `1` naming the missing decision ID, and in each case the author shall commit the adopted decision row in `docs/decisions.md` and rerun `npm run check:refs` and `rfc-reviewer` (`D40ff-008`, `D1062-001`). [example] |
 
 ## Proof tags
 
@@ -183,17 +191,8 @@ requirement of an Implemented RFC or a `passing` feature, even when
 that feature cites a Proposed RFC. Superseded rows are exempt from
 both the list and the missing-test check (REQ-BLD-041, 042).
 
-If a test cites an undefined requirement ID, correct the reference.
-Fix duplicate definitions and out-of-range IDs in the table or register.
-Regenerate a missing or stale report with `npm run trace`, review the
-diff and rerun `npm run trace -- --check` (REQ-BLD-037 to 040).
-
-`npm run features:check` checks tags and runs the listed files of passing
-features (REQ-BLD-049, 138, 139, 201). Verify assertions, results and
-revision independently. Supply missing proof or keep the feature
-`failing` with a linked issue. This tracks the gap without proving it.
-Check stale links under REQ-GOV-052, 053, 087, 089 and, in v0.1, feature
-dependencies under REQ-BLD-203.
+Recovery from trace failures and `npm run features:check`:
+[REF-0000-03][ref3].
 
 ## Writing and review
 
@@ -217,7 +216,10 @@ dependencies under REQ-BLD-203.
    [independent reviews](0015-agentic-development.md#review-matrix-and-compliance-verification),
    including the CI-checked subagent-orchestrating `rfc-reviewer` loop
    (`REQ-GOV-021` to `025`, `D8326-016`, superseding `D7141-086` and
-   superseding `REQ-PRC-012` on overlap under `P19`). Check fixes on disk
+   superseding `REQ-PRC-012` on overlap under `P19`). Commit new decision
+   rows first (`REQ-GOV-034`), persist each round's report and cite the
+   passing round in `REPORT:` (`REQ-GOV-030` to `033`,
+   [Durable review records](#durable-review-records)). Check fixes on disk
    separately.
 4. Record acceptance under [Lifecycle](#lifecycle). Verify each
    prerequisite before changing links or claiming delivery (Df9cf-046).
@@ -247,39 +249,12 @@ timing (`REQ-GOV-027`).
 A Proposed successor leaves the active row intact. For an overriding
 decision pending amendment, record the overlap, survivors and RFC owner.
 
-**Transitioned to Accepted `RFC-0040` (`D8efc-001`, `D2ffd-001`, `D1062-002`,
-`#424`, S9):** Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-*`,
-`#424`) alongside [RFC-0016](0016-change-delivery-lifecycle.md) (`REQ-DLV-065`)
-supersedes `REQ-GOV-006` through `015` (preserving separate evidence stages per
-`D2882-019`, deterministic bidirectional indexing, check-mode drift detection
-and actionable recovery reports). Sections `### Source records`, `### Impact`,
-`### Validation` and `### Index` remain historically after `#424` retires
-`docs/engineering/357-*.csv` (`REQ-GOV-055`).
+Transition of superseded rows to Accepted `RFC-0040` and `RFC-0016` (`#424`,
+S9): [REF-0000-02][ref2].
 
 ### Source records
 
-The [log][log], [principles][principles] and [RFC register][register]
-declare `Replacement records` and `Source selectors` links. Join their
-members by exact ID in both directions, including each registered RFC.
-Check against `Superseded by` markers and populated supersession headers.
-Use UTF-8 CSV with headers, doubled quotes in quoted fields, space-separated
-ID lists and stable keys independent of order. Expand abbreviated
-successors within their stated area before comparing links.
-
-| Record | Join |
-| --- | --- |
-| Source selectors | Resolve `ID` to file, member, revision, adoption date, authority and public evidence. Read `Date`, `By` and `Source` from the named decision rows per clause, subject to sourced corrections. |
-| Replacement records | Each `R` ID joins `From` to each `To`. Use `Effect`, both scopes, authority exceptions, decision IDs and proof status. Retain distinct clauses between the same endpoints. |
-| Actions | Each `A` ID joins the relationships and requirements to their features and one artifact action. Reverse lookup by path and member returns every matching action. |
-
-Use decision and requirement IDs, revision-qualified principles and
-stable member keys for earlier directions and unnumbered clauses.
-Distinguish adoption, merge and first verified presence. A merge bounds
-adoption only with independent evidence the clause governed by then.
-Resolve same-day order from approvals. Separate proposals. Flag unknown
-dates and unresolved members under REQ-GOV-003. If historical content is
-unavailable locally, preserve its public reference pending verification.
-Preserve the dated observations in the [four maps][maps].
+Historical text: [REF-0000-02][ref2].
 
 ### Impact
 
@@ -289,134 +264,43 @@ decision → requirement → feature → artifact → create, amend or delete
 
 The preserved governance figures show the full downstream
 [decision propagation tree][fig1] and the seven-step
-[supersession lifecycle flow][fig2] (S7).
-
-Identify each file, issue or ongoing change and relevant member. Cover
-specifications, code, tests, generated outputs and sources, guidance
-and tracking. Split distinct changes or dependencies. Join by actual
-feature membership. An area name alone leaves the artifact unresolved.
-
-Require one of `create`, `amend` or `delete` for each action. At the
-cited revision, `planned` awaits work, `conditional` names a
-prerequisite and `historical` preserves earlier scope. Use `delivered`
-for the change present and `verified` only for the check evidenced.
-Explain inapplicable branches. For missing links record gap, owner,
-issue and repair. Recheck both directions. Verify replacement and
-consumer migration before deleting a protection. Send action IDs and
-evidence to the owner of
-[RFC-0016](0016-change-delivery-lifecycle.md#decision-rollout)
-(D2882-020, Df9cf-046, D2ffd-001).
+[supersession lifecycle flow][fig2] (S7). Guidance: [REF-0000-03][ref3].
 
 ### Evidence model
 
-For each replacement and each stage in REQ-GOV-052, cite the evidence
-and revision or record the gap. Track evaluations separately from test
-runs and operational checks. Credit only what each result establishes
-(D2882-019, D2ffd-001).
+Guidance: [REF-0000-03][ref3].
 
 ### Validation
 
-Follow all adopted branches through intermediate targets. Separate
-full and partial replacements from additions, clarifications, closed
-directions, pending amendments and proposals. Retire fully replaced
-identities. Keep partial survivors reachable and tested.
-
-Reject duplicate keys, dangling or inconsistent references, cycles,
-incompatible or unordered replacements, lost clauses, incomplete paths,
-missing owners, missing or invalid actions and unsupported status claims.
-A repair plan leaves a missing mapping invalid. A mapped failing feature
-may lack proof. Independently review the scope against the sources.
-Report both endpoints, clause, file, member and available relationship
-and action IDs. The owner repairs and reruns validation, escalating
-disputed meaning under REQ-GOV-003.
+Historical text: [REF-0000-02][ref2].
 
 ### Index
 
-The planned `npm run supersession` validates before writing
-`docs/engineering/supersession-index.json`. Use `schemaVersion: 1` and
-key `endpoints`, `relationships` and `actions` by stable ID. Index incoming
-and outgoing links and effective clauses. Preserve record fields,
-intermediate links, splits, feature paths and actions. Keep proposals
-outside the effective graph. Sort keys and ID lists in byte order.
-Emit UTF-8 JSON with two-space indentation, LF, a final newline and
-no volatile timestamps or absolute paths.
-
-`npm run supersession -- --check` compares bytes without writing. Exit
-zero on success and nonzero on invalid input, drift or I/O failure.
-Preserve the prior index on failure. Report failed operations and paths
-for the owner to restore access or sources and rerun. Review the source
-records directly until #357 ships.
+Historical text: [REF-0000-02][ref2].
 
 ### Companion supplements and version history
 
-Keep normative RFC files lean within `REQ-HRN-254` context-profile budgets
-(`D8326-003`, S6). Retain at most the latest three `Versions:` entries inline
-and archive older entries verbatim at the top of
-`docs/engineering/rfcs/<NNNN>-<slug>-history.md` under `## Versions`, ending
-the RFC `Versions:` list with one canonical pointer bullet
-(`- Older versions (v<oldest> to v<cutoff>): see [version history](...).`,
-`REQ-GOV-016`, Proposed `RFC-0036` `REQ-RDR-012`).
-
-Move bulky non-normative material into typed companion supplements under
-`docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using this closed six-kind
-taxonomy (`REQ-GOV-017`, `REQ-GOV-018`, `D8326-004`, `D8326-010`, `D8326-014`):
-
-| Kind | Permanent H2 prefix | Contents |
-| --- | --- | --- |
-| `diagrams` | `FIG-<NNNN>-<NN>` | ASCII architecture, protocol and lifecycle figures |
-| `examples` | `EX-<NNNN>-<NN>` | Concrete payloads, vectors, templates and transcripts |
-| `reference` | `REF-<NNNN>-<NN>` | Lookup matrices, inventories and historical context |
-| `rollout` | `REF-<NNNN>-<NN>` | Phased delivery logs and companion-document checklists |
-| `history` | `## Versions` | Verbatim archived `Versions:` entries beyond latest 3 |
-| `test-plan` | `TC-<NNNN>-<NN>` | Detailed verification tables cited from `## Test plan` |
-
-Every supplement opens with the three-line non-normative header: H1
-`# RFC-<NNNN> <Kind Title>: <Title>`,
-`- Supplement to: [RFC-<NNNN>](../../../rfcs/<NNNN>-<slug>.md)` and
-`- Normative status: Non-normative reference (requirements live exclusively in
-RFC-<NNNN>)`. List every supplement under `## Supplements` immediately before
-`## Sources` (or at end of file when `## Sources` is absent). Supplements omit
-any `## Sources` H2 heading so they inherit the owning RFC's `## Sources`
-section ([RFC-0021](0021-developer-experience-and-releases.md#sources-standard)).
-
-`npm run trace` and `npm run trace -- --check` reject any normative
-`REQ-<AREA>-<NNN>` table or first-column `REQ-*` row outside fenced code blocks
-in `docs/engineering/rfcs/*.md` (`REQ-GOV-019`, `REQ-RDR-013`). Companion
-supplements remain outside `COMPLIANCE_TRIGGER_PREFIXES` (`D8326-014`), relying
-on `doc-reviewer` and this deterministic guard while edits to `rfcs/` trigger
-`compliance-verifier`. Pair every failure condition with owner, action and
-retest (`REQ-GOV-020`, `D40ff-008`), pairing each new or amended failure clause
-with a concrete negative control (`REQ-GOV-029`, `D1062-006`). `npm run rfc`
-matches canonical `FIG-`, `EX-`, `REF-` and `TC-` supplement prefixes
-(`REQ-GOV-018`, Accepted `RFC-0040` `REQ-GOV-064`, Proposed
-[RFC-0036](0036-rfc-reader.md) `REQ-RDR-006`).
+Version rollover, the six supplement kinds with their H2 prefixes, header
+lines, listing, source inheritance and the checks on supplements
+(`REQ-GOV-016` to `020`, `REQ-GOV-029`): [REF-0000-03][ref3].
 
 ### RFC review contract
 
-This contract specifies the deterministic grammars, exemption boundaries,
-Disposition Ledger schema and rollout rollback rules referenced by
-`REQ-GOV-021` to `025` and `RFC-0005` `REQ-HRN-180` (S8).
+This contract specifies the exemption boundaries, exchange rules and rollout
+rollback rules referenced by `REQ-GOV-021` to `025`, `REQ-GOV-030` to `034`
+and `RFC-0005` `REQ-HRN-180` (S8, S10). All canonical report, verdict-block,
+finding and Disposition Ledger schemas live once in
+[RRR-TEMPLATE.md][rrr-template] (`P17`, `D8efc-002`, `REQ-GOV-031`).
 
-**Verdict-block field grammars and cross-field invariants (`REQ-GOV-025`).**
-The `## RFC review` section holds either one mechanical-exemption line or
-thirteen consecutive field lines (bare or in a `text` code fence) with zero
-placeholders (`TBD`, `TODO`, `N/A`, `<...>`, `...`):
-
-| Field | Value grammar and invariants |
-| --- | --- |
-| `VERDICT:` | `pass`, `fail` or `needs-author` (CI requires `pass`) |
-| `TARGET:` | Non-empty sanitized PR number, commit range/SHA or repo-relative `rfcs/NNNN-*.md` paths (`P11`) |
-| `ROUND:` | Positive integer `>= 1` |
-| `PASSES:` | Comma-separated ascending pass numbers drawn from `0`..`4`; `VERDICT: pass` requires `0, 1, 2, 3, 4` |
-| `SUBAGENTS:` | `<d> dispatched, <c> completed` (`d >= 1`, `c >= 0`) or `sequential-fallback`; `VERDICT: pass` requires `c === d` or `sequential-fallback` |
-| `OBJECTIONS:` | Non-negative integer (`0` required on `VERDICT: pass`) |
-| `CORRECTIONS:` | Non-negative integer (`0` required on `VERDICT: pass`) |
-| `RISKS:` | `<total> (<resolved> resolved, <unresolved> unresolved)` with `resolved + unresolved === total` |
-| `RECOMMENDATIONS:` | `<total> (<resolved> resolved, <unresolved> unresolved)` with `resolved + unresolved === total` |
-| `UNRESOLVED-FEEDBACK:` | Non-negative integer equal to `unresolved(RISKS) + unresolved(RECOMMENDATIONS)` (`0` required on `VERDICT: pass`) |
-| `DISPOSITION-LEDGER:` | `none`, `complete` or `incomplete`; on `VERDICT: pass`, Round `1` requires `none` and Round `>= 2` requires `complete` |
-| `BLOCKING:` | `none` on `VERDICT: pass`, or single-line list of open `OBJ`/`COR` IDs and summaries |
-| `EVIDENCE:` | Non-empty repo-relative paths, commit SHA(s), `D*` IDs and checks inspected (zero home paths, personal emails or transcript text, `P11`) |
+**Verdict-block grammar and `REPORT:` extension (`REQ-GOV-025`,
+`REQ-GOV-033`).** The `## RFC review` section holds either one
+mechanical-exemption line or one block of the fourteen consecutive verdict
+fields defined in [RRR-TEMPLATE.md][rrr-template] (bare or in a `text` code
+fence, extending `REQ-GOV-025`'s thirteen fields with `REPORT:` under `P19`).
+One block covers every RFC the pull request triggers
+([Synchronized rounds](#synchronized-rounds)). Cross-field invariants, `P11`
+hygiene rules and placeholder prohibitions follow
+[RRR-TEMPLATE.md][rrr-template].
 
 **Mechanical-exemption boundary (`REQ-GOV-025`).** `EXEMPT: mechanical —
 <reason>` (at least five non-placeholder characters) applies solely to an
@@ -427,17 +311,18 @@ sections such as `## Design`, `## Security and privacy` or `## Test plan`).
 `npm run ci:doc-review` fails closed whenever `--range` git diff inspection is
 absent on a PR claiming `EXEMPT: mechanical`.
 
-**Disposition Ledger schema and exchange (`REQ-GOV-024`).** Between rounds,
-the author publishes a Markdown table with columns `ID`, `Code`, `Disposition`
-and `Evidence` in a PR comment, PR body subsection or sanitized scratch file
-handed to the Round `N+1` orchestrator (`P11` clean). Required evidence per
-disposition: `Fixed` cites delta commit SHA and `file:line`; `Ruled` cites
-`D*` ID; `Residual risk recorded` cites owner, revisit trigger and RFC
-section; `Deferred` cites tracked issue `#NNN` or `## Unresolved questions`
-bullet; `Adopted` cites RFC section; `Answered` gives direct written technical
-rationale (and `## Alternatives` pointer for viable pivots). Multi-round
-ledgers retain all prior-round IDs cumulatively or carry every open ID forward
-verbatim until closed.
+**Disposition Ledger exchange (`REQ-GOV-024`, `REQ-GOV-031`).** Between
+rounds, the author publishes a `P11`-clean Disposition Ledger conforming to
+[RRR-TEMPLATE.md][rrr-template] in a PR comment, PR body subsection, persisted
+review report (`REV-<NNNN>-04`) or sanitized scratch file handed to the Round
+`N+1` orchestrator.
+
+**Ruled findings (`D2f16-023`, review after).** Until an amendment of
+`REQ-GOV-023` and `REQ-GOV-024`, which the session commander owns, a finding
+of any class still open two rounds after its origin, while its RFC's open
+total keeps falling, is settled by a session commander ruling: the author
+applies the ruled change, the ledger records `Ruled` with the `D*` ID and
+the loop continues. The other halts of `REQ-GOV-023` stand.
 
 **In-flight RFC PR transition and rollback (`REQ-GOV-025`).** Open RFC pull
 requests created before `REQ-GOV-025` lands obtain a Round 1 `rfc-reviewer`
@@ -446,7 +331,8 @@ verdict (or valid `EXEMPT: mechanical` line) before merge. If
 rollback: revert the `checkPrRfcReview` gate invocation (or switch it to
 advisory observe logging) in a fix PR, document the root cause and rerun
 `npm run ci:doc-review` and `tools/md-lint/test/pr-review-check.test.ts` to
-verify recovery (`D40ff-008`).
+verify recovery (`D40ff-008`). [Rollout and rollback](#rollout-and-rollback)
+holds the rollback contract for `REQ-GOV-032` and `REQ-GOV-033`.
 
 **`P19` bot-exemption narrowing under Accepted `RFC-0040` (`D2ffd-004`,
 `D2ffd-005`, `D1062-002`):** Under Accepted
@@ -456,31 +342,368 @@ verify recovery (`D40ff-008`).
 any governance file (`docs/design-principles.md`, `docs/decisions.md`,
 `rfcs/NNNN-*.md`, `docs/features.json`) or `.github/bot-authors.json` changes.
 
+### Durable review records
+
+All durable review work product lives under `docs/engineering/reviews/`
+(`REQ-GOV-030` to `033`, `D8efc-002`, S10).
+[RRR-TEMPLATE.md][rrr-template] holds every report, verdict-block, finding
+and ledger schema (`REQ-GOV-031`). The subsections below state the rules
+around it, and [TC-0000-02][tc2] pairs each failure with its negative control.
+
+#### Layout and ownership
+
+- **Closed layout (`REQ-GOV-030`):** The top level holds `README.md`, shared
+  `*-TEMPLATE.md` files and the directories `rfcs/`, `compliance/`, `code/`
+  and `docs/`. `rfcs/` holds review reports and `.gitkeep`.
+- **Interim rule for the other directories (`#476`):** `compliance/`, `code/`
+  and `docs/` hold `.gitkeep` alone until issue `#476` lands their templates,
+  filename grammars and checks; the reviews
+  [README.md](../docs/engineering/reviews/README.md) says where those
+  verdicts and findings go until then. Issue `#476` owns the change, and its
+  templates landing is the trigger that amends this rule.
+- **Direct writes and commit ownership (`D8efc-002`, `RFC-0005`
+  `REQ-HRN-183`):** Generated review agents hold file-write permission on
+  the harnesses `REQ-HRN-183` names so `rfc-reviewer` persists its report
+  directly to disk, while authors own target RFC and code edits and the
+  calling session or mission owns verification, `git add`, `git commit` and
+  `git push`. Under `P19`, `REQ-HRN-183` narrows the read-only property of
+  the `REQ-GOV-021` orchestrator to this: it writes its assigned report path
+  and no other file. Where a reviewer has no working file-write tool (OpenCode
+  until `#431`, Codex until `#216` qualifies it live), the fallback of
+  workflow step 2 in [RRR-TEMPLATE.md][rrr-template] applies. Issues `#431`
+  and `#216` own the two gaps, and each one landing is the trigger for
+  removing the fallback on its harness.
+- **Doc-review listing (`RFC-0005` `REQ-HRN-185`):** Persisted records under
+  the four directories are exempt from the per-file `## Doc review` listing
+  of `REQ-HRN-016`. `RRR-TEMPLATE.md`, `README.md` and lookalike paths such
+  as `docs/engineering/reviews-other/` stay listed, and every record still
+  passes `npm run lint:md` and `npm run check:review`.
+- **Tool boundaries (`D8efc-002`, `D1062-001`, `RFC-0005` `REQ-HRN-184`):**
+  `tools/governance/src/rfc-reader.ts` (`npm run rfc`) stays unchanged and
+  `npm run lint:dupes` exempts `docs/engineering/reviews/**`. The pure
+  zero-I/O parsers for filenames, the template skeleton, report content and
+  verdict blocks live in the leaf `tools/governance/src/review-schema.ts`.
+  `tools/repo-check/`, `tools/md-lint/` and `tools/ci/` import that leaf one
+  way, and `tools/governance/test/review-schema.test.ts` asserts those
+  relative-import edges. The command-line entries and the bounded file reader
+  stay in `tools/repo-check/src/review-reports.ts`, from which
+  `tools/md-lint/src/pr-review-check.ts` takes the reader.
+- **Pre-review decision commitment (`REQ-GOV-034`):** Pass 0 reads the
+  decision log at the pinned review commit and so catches a row that exists
+  only in the working tree; `npm run check:refs` reads the file on disk and
+  catches an ID that exists nowhere.
+
+#### Report immutability
+
+A committed report is an audit record (`REQ-GOV-030`).
+
+- The calling session assigns each report path before dispatch, at a UTC
+  minute whose path holds no file. A reviewer that finds its assigned path
+  occupied by a file from an earlier run returns to the caller without
+  writing, and the caller assigns a later minute.
+- In-place repair applies to the current round's uncommitted reports alone.
+  The calling session makes two kinds of edit and no other: a repair that
+  `npm run check:review` names and that changes no finding, verdict or
+  count, and the `REPORT:` line of each report of the round when a path of
+  that round is reassigned, so every report names the final path set. It
+  lists each edit in the report's last section; any other defect, truncated
+  content included, goes back to the reviewer for a rerun at a later-minute
+  path, after the calling session removes the defective uncommitted report,
+  and that rerun counts against the one-rerun cap below.
+- Committed and earlier-round reports stay as committed. Before staging, the
+  calling session runs the write-scope check of workflow step 3 in
+  [RRR-TEMPLATE.md][rrr-template]: it reverts every change, a difference
+  from the dispatch record of that step (a clean tree, or the status with
+  the object hash of each dirty file), other than the round's assigned
+  report paths (a committed report with `git restore`),
+  counts the run that made it as failed, removes that run's report and every
+  report file left by a run that handed nothing back, reruns the failed run
+  once at a later-minute path and reruns `npm run check:review -- <file>`.
+  A second failure of either kind for one RFC in a round holds the round
+  for a ruling (`REQ-GOV-003`).
+- A template migration under
+  [Thresholds and residual risks](#thresholds-and-residual-risks) is the one
+  edit a committed report receives, and it changes headings alone.
+- A pull request that tightens a rule of
+  [Report validation](#report-validation) ships only a rule that every
+  committed report passes. `npm run audit:reviews` inside its
+  `npm run check` is the retest, and its author narrows the rule until that
+  run exits `0`.
+
+#### Report validation
+
+`npm run check:review` and `npm run audit:reviews` apply these rules
+(`REQ-GOV-032`).
+
+- **Template:** The required sections are the `## REV-<NNNN>-<NN>: <Title>`
+  lines of the one four-backtick `markdown` fence under `## Report skeleton`.
+  Their numbers start at `01`, rise by one and appear once each.
+- **Report:** The filename follows the grammar of `REQ-GOV-030`. The
+  header, the headings, the code fences and the three kinds of line that
+  keep the checked text close to the rendered text (a comment opener at any
+  position, a line-opening HTML block, a setext heading) follow
+  "Non-normative header and boundaries" in [RRR-TEMPLATE.md][rrr-template],
+  which also defines the code fence the checker scans.
+- **Layout:** `npm run audit:reviews` checks the closed layout and validates
+  every report under `rfcs/`.
+- **Order and paths:** Diagnostics name repo-relative paths with forward
+  slashes and sort by UTF-16 code unit, so output is identical on macOS,
+  Windows and Linux.
+
+| Exit | Meaning | Owner and action |
+| --- | --- | --- |
+| `0` | Every checked file passes | None |
+| `1` | A report, a layout entry or a bound fails, or a named target file is absent | The calling session repairs a report within [Report immutability](#report-immutability), the author any other file, and reruns `npm run check:review -- <file>` |
+| `2` | The template fails its rules or bounds, or the command line is unusable (usage text in place of `Found:` lines) | The author restores `RRR-TEMPLATE.md` or corrects the arguments and reruns |
+| `3` | An internal error, a read the operating system refuses included, printed as one sanitized line | The session commander records the line in an issue and reruns the command once the fault is fixed |
+
+#### Hostile-input bounds
+
+Report files, the template, the `REPORT:` text of a pull request body, RFC
+file names and Git blobs are untrusted data (`P10`). `review-reports.ts` and
+`pr-review-check.ts` apply these bounds to the reads that `REQ-GOV-032` and
+`REQ-GOV-033` add: review reports, the template and the RFC file read for
+version binding. Reads that predate them, the bot-author list and the RFC
+diff of the mechanical exemption, keep their own rules (`REQ-GOV-025`,
+`RFC-0040` `REQ-GOV-063`).
+
+- **Working-tree reads:** `lstat` shows every path component as a directory
+  or regular file, and `realpath` stays inside the repository root. A
+  symbolic link or an escape on a report or directory exits `1`; on the
+  template it exits `2`.
+- **Git reads:** A blob is read only when its tree entry has mode `100644` or
+  `100755`. Git runs with `shell: false`, with inherited variables matching
+  `/^GIT_/i` removed, and with `--end-of-options` before revisions and `--`
+  before paths. The tree is listed with `git ls-tree -l -z`, so Git quotes
+  no name, and a triggered name that is valid UTF-8 and holds no backslash
+  is matched verbatim; other names are a
+  [residual risk](#thresholds-and-residual-risks).
+- **Size:** Each file or blob holds at most 1,048,576 bytes, measured before
+  its content is read.
+- **`REPORT:` tokens:** Paths use forward slashes, appear once each and
+  number at most 64, which exceeds the 43 RFCs registered at v1.10. Because
+  `## RFC review` holds one block, the bound holds per pull request and the
+  template loads once per run. A pull request that triggers more RFCs than
+  the bound is split, and the session commander raises the bound by
+  amendment when the register passes 60 RFCs.
+- **Diagnostics:** Every exit path, usage errors included, passes its text
+  through `P11` redaction of home paths and email addresses. A defect on a
+  `REPORT:` entry cites its one-based entry index and, once the filename
+  grammar matches, its parsed RFC number; the slug and other pull request
+  text stay out of the output (`REQ-HRN-071`).
+
+#### Pull request gate
+
+`npm run ci:doc-review` verifies a passing `## RFC review` block as follows
+(`REQ-GOV-033`). `<mergeBase>` is the commit `git merge-base <base> <head>`
+prints, for either range form (`<base>..<head>` or `<base>...<head>`).
+
+- **One block:** The section holds exactly one verdict block, bounded as
+  [RRR-TEMPLATE.md][rrr-template] states: a blank line, a fence line or a
+  heading ends a block. A second complete block after such a boundary,
+  passing or not, fails the check. Lines after a boundary that fall short of
+  the fourteen fields form no block: the check prints them as an ignored
+  block and judges the complete one. Lines with no boundary between them
+  are one block, in which a repeated field takes its last value and a
+  `VERDICT:` other than `pass` stays
+  ([residual risk](#thresholds-and-residual-risks)).
+- **Governing template:** Under `--range` the template comes from
+  `<mergeBase>`, so a pull request is judged by the template it started from.
+  It comes from `<head>` only when `<mergeBase>` holds none, which is the
+  pull request that introduces it. The working tree is read under `--files`
+  alone. A template absent from every allowed source fails the check closed.
+- **Template changes:** A non-bot pull request that changes
+  `RRR-TEMPLATE.md` records a passing `## Compliance review` verdict.
+  `REQ-GOV-033` adds that path to the governed paths of `RFC-0015`
+  `REQ-PRC-026` under `P19`.
+- **Each cited report:** It exists at `<head>` (or `root` under `--files`)
+  and passes [Report validation](#report-validation) against the governing
+  template. Its `## REV-<NNNN>-01` section holds exactly one line that starts
+  with `VERDICT:`, lines inside code fences included, and that line opens
+  the section's one fourteen-field block, with `VERDICT: pass`,
+  `OBJECTIONS: 0`, `CORRECTIONS: 0`, `UNRESOLVED-FEEDBACK: 0`, the `ROUND:`
+  of the pull request block and the same set of `REPORT:` paths.
+- **Binding to the RFC:** Every triggered RFC file `rfcs/<NNNN>-<slug>.md`
+  that exists at `<head>` (or `root`) is bound to the one report cited for
+  its number: the report's `<slug>` equals the file's and its `v<M.N>` equals
+  the file's frontmatter `version`. A moved RFC, or a second file under a
+  reviewed number, therefore needs a report on the file as it stands at
+  `<head>`. Slug and version come from `<mergeBase>` solely when the number
+  has no triggered file at `<head>`, which is a deleted RFC. A bound RFC
+  file whose frontmatter holds no valid `version` fails the check
+  (`RFC-0040` `REQ-GOV-060`). Under `--files` there is no Git history, so a
+  deleted RFC, absent from `root`, binds by slug alone; `--range`, the form
+  CI runs, binds its version at `<mergeBase>`.
+- **Coverage and counts:** Exactly one report covers each triggered RFC
+  number, and the `RISKS:` and `RECOMMENDATIONS:` figures of the pull request
+  block equal the sums over the cited reports.
+
+`npm run audit:reviews` keeps accepting persisted `fail` and `needs-author`
+reports; only a report cited from a passing pull request block must pass.
+
+#### Synchronized rounds
+
+A pull request that changes several RFCs runs one review round per round
+number over all of them (`REQ-GOV-033`).
+
+- Each RFC gets its own report, whose `## REV-<NNNN>-01` block carries that
+  RFC's counts and a `REPORT:` naming every report of the round.
+- A round's block may be `pass`, `fail` or `needs-author`. Earlier
+  non-passing reports stay committed, and the pull request block cites the
+  passing round alone.
+- The pull request block is one combined block: its `REPORT:` names every
+  report of the passing round, its `ROUND:` is that round and its counts are
+  the sums.
+- When any RFC of the round stays open, the next round reviews every RFC of
+  the pull request again, so all reports of a round share one round number.
+- The halts of `REQ-GOV-023` apply to each RFC by its own reports: its open
+  IDs at `origin + 2` and the open totals of its own consecutive rounds. An
+  open total already at `0` is converged and trips no halt. The `Round 5`
+  ceiling counts the shared round number.
+- An RFC that enters the pull request after Round 1 is reviewed at the
+  shared round number. Its report records `DISPOSITION-LEDGER: complete` and
+  states in its ledger section that the RFC has no earlier round.
+- When a path of the round is reassigned, the calling session corrects the
+  `REPORT:` line of every uncommitted report of that round under
+  [Report immutability](#report-immutability) before commit; a report left
+  with the old path set fails the gate on its `REPORT:` set.
+- A run that halts before resolving its target RFC returns its
+  `needs-author` block to the caller with `REPORT: none` and persists no
+  file.
+
+#### Rollout and rollback
+
+- **Cutover (`REQ-GOV-033`):** An open RFC pull request that holds a passing
+  13-field block persists a review round at its head, commits the report and
+  adds `REPORT:` before merge.
+- **Rollback of `REQ-GOV-032`:** If `npm run audit:reviews` fails valid
+  reports on `main`, the session commander removes the `audit:reviews` step
+  from `npm run check` in a fix pull request, which also relaxes the wiring
+  and real-repository assertions of
+  `tools/repo-check/test/review-reports.test.ts` and lists them under
+  `## Test changes` (`RFC-0008` `REQ-BLD-045`), and records the root cause in
+  an issue. Retest: `npm run check:review`, `npm run check` and the files
+  `tools/repo-check/test/review-reports.test.ts`,
+  `tools/repo-check/test/review-reports-bounds.test.ts` and
+  `tools/governance/test/review-schema.test.ts`.
+- **Rollback of `REQ-GOV-033`:** If the `REPORT:` gate fails valid pull
+  requests, the session commander removes the gate call from
+  `pr-review-check.ts` in a fix pull request, which also relaxes the gate
+  assertions of `tools/md-lint/test/pr-review-gate.test.ts` and
+  `tools/md-lint/test/pr-review-report.test.ts` and lists them under
+  `## Test changes`, and records the root cause in an issue. Retest:
+  `npm run ci:doc-review` and those two files (`D40ff-008`). The one-block
+  check and the fourteen-field recognition of `tools/ci/src/pr-body.ts`
+  stay in force; a false positive from either follows the
+  `checkPrRfcReview` rollback of
+  [RFC review contract](#rfc-review-contract), retested with
+  `tools/ci/test/pr-body.test.ts` as well; issue `#501` owns the gap in
+  that retest, which turns red once the gate invocation is removed.
+- **Restoring enforcement:** The session commander owns the issue a rollback
+  opens. The pull request that fixes its root cause restores the step or
+  gate call and the relaxed assertions, and closing the issue needs both.
+
+#### Thresholds and residual risks
+
+- **Linux pull request CI (`#244`):** `npm run audit:reviews` runs in
+  `npm run check` locally and before push. Linux pull request CI runs it
+  once the full `check` job of issue `#244` lands, whose definition of done
+  names that step; until then `npm run ci:doc-review` covers the reports a
+  pull request cites. In that interval a Markdown file added under the four
+  record directories and cited by no `REPORT:` passes Linux pull request CI
+  without a `## Doc review` verdict (`RFC-0005` `REQ-HRN-185`), and the
+  local and pre-push `npm run check` is its guard. Issue `#244` owns the
+  gap, and its `check` job landing closes it.
+- **Audit cost (residual risk):** `npm run audit:reviews` walks every entry
+  under `docs/engineering/reviews/` and prints one diagnostic per defect,
+  with no cap on entries. When its wall-clock time, as the median of three
+  runs on the commander's Mac, passes 2 s, or `rfcs/` holds more than 500
+  reports (a review point set by judgment), the session commander profiles
+  the run, decides on sharding, caching or an entry cap and rechecks the
+  `npm run check` duration
+  (`RFC-0008` `REQ-BLD-110`).
+- **Template evolution (residual risk):** A change to a skeleton H2 applies
+  to every committed report at once. The session commander who edits the
+  skeleton owns the risk; the first skeleton H2 change is the trigger; the
+  same pull request migrates the headings of every existing report and of
+  the fixture reports in tests that load the real template (listed under
+  `## Test changes`) and passes `npm run audit:reviews`. Because the gate
+  judges cited reports by the `<mergeBase>` template, a skeleton change
+  ships in its own pull request, apart from RFC amendments.
+- **Same-version edits (residual risk):** An RFC, supplement or template
+  edited after its passing round without a version change still matches its
+  report. The session commander who merges owns the risk and, before
+  merging, runs `git log <pinned-commit>..<head>` over the triggered RFC
+  files, their supplements and `RRR-TEMPLATE.md` from the pinned commit the
+  cited reports record in `EVIDENCE:`; any commit it lists is the trigger,
+  answered by a new round.
+- **Gate code (residual risk):** The gate runs from the pull request
+  checkout, so a pull request that changes the gate entry
+  `tools/md-lint/src/pr-review-check.ts`, a module it imports, the
+  `ci:doc-review` script entry of `package.json` or
+  `.github/workflows/pr.yml` can weaken its own check. The session commander
+  owns the risk; such a pull request is the trigger, and its independent
+  code review (`D7141-016`) confirms the gate still rejects the negative
+  controls of [TC-0000-02][tc2].
+- **Reviewed revision (residual risk):** A report pins a commit that a
+  rebase between rounds or the squash-merge can leave on no branch. Once
+  the pull request exists, its head ref keeps the last pushed head; pins of
+  rounds run before it opens, or before a rebase, may stay unresolvable. The
+  session commander owns the risk; the first audit that needs to re-read a
+  report against its pinned commit is the trigger for deciding on tags per
+  round.
+- **Rendering parity (residual risk, `#510`):** A fence opened under a
+  list item or block quote stays open for the checker after a renderer has
+  closed it with its container, so a comment opener on the next line hides
+  a counted block from the rendered report; this route is executed. Inline
+  HTML after a list marker or other text, a link title that spans lines and
+  a lone carriage return are reasoned from CommonMark and unexecuted. The
+  session commander owns the risk and issue `#510` the code that closes the
+  fence route. Before merging, the session commander who merges checks that
+  every fence opener in the first section of each cited report starts at
+  column 0 outside a list item or block quote; the first report that fails
+  this, or the `#476` templates reusing the parser, is the trigger for
+  requiring the block in a top-level `text` fence.
+- **Gate inputs (residual risk, `#510`):** Two inputs pass the gate against
+  its intent ([TC-0000-02][tc2], G2 and G3). A changed RFC file whose name
+  holds a backslash or bytes that are not valid UTF-8 is bound to no
+  report; `npm run governance:sync -- --check` is the second guard and
+  fails on two files under one RFC number (verified for a backslash name).
+  Two complete blocks with no boundary between them count as one. The
+  session commander owns the risk and issue `#510` the code that closes
+  both. A name that holds a line feed is no triggered path, so the gate,
+  the second guard and `#510` pass it by and review alone guards it. Before
+  merging, the session commander who merges runs
+  `git diff --name-only -z <mergeBase> <head> -- rfcs/` and reads
+  `## RFC review`: a name that opens with an RFC number and falls outside
+  `<NNNN>-<slug>.md` holds the merge until the file is renamed, and a
+  second `VERDICT:` line holds it until one block remains.
+- **Sibling reports (residual risk):** The write-scope check exempts the
+  round's assigned paths, so it misses one reviewer of a synchronized round
+  changing a sibling's uncommitted report; the prompt rule that a reviewer
+  writes its own path alone is the guard. The session commander owns the
+  risk; the first report that differs from the text its reviewer handed
+  back is the trigger for a content-hash recheck before staging.
+- **Reviewer profile room (residual risk):** `rfc-reviewer` reads this RFC,
+  its skill and `RRR-TEMPLATE.md` in full, which at v1.10 leaves about
+  3,000 characters of its `RFC-0005` `REQ-HRN-254` budget beside the largest
+  RFC, `RFC-0008` (`docs/engineering/context-profiles.md`); growth past that
+  fails `npm run agents:sync`. The session commander owns the risk; the
+  trigger is an `RFC-0005` `REQ-HRN-254` failure of `npm run agents:sync`
+  for `rfc-reviewer`, or the start of `#476`, answered by `#499` moving
+  `RFC-0008` bulk into supplements until `npm run agents:sync -- --check`
+  exits `0`.
+- **Bot changes to the template (residual risk):** A bot pull request is
+  exempt from `## Compliance review`. Merge-base authority keeps such a
+  change from weakening its own gate. The session commander owns the risk;
+  the first bot pull request that touches `docs/engineering/reviews/` is the
+  trigger for adding the path to the bot-exemption revocation list of
+  `RFC-0040` `REQ-GOV-063`.
+
 ## Alternatives
 
-- Inferring acceptance from merge would change the status of proposals
-  still awaiting a ruling.
-- Keeping only the final target would lose intermediate obligations and
-  branches that split or converge.
-- Do Nothing (retain the optional two-round review of superseded `D7141-086`
-  without CI gate): rejected; allows unverified RFCs and unresolved feedback
-  to merge silently.
-- Monolithic single-agent six-pass reviewer: rejected (`D8326-016`); mixes
-  domain authorities in one window and invites cross-pass anchoring and
-  context bloat.
-- Folding Pass 0 into Passes 1 to 4: rejected; lets pervasive specification
-  ambiguity waste four parallel domain passes on speculative readings.
-- Six-code taxonomy separating minor nits: rejected; encourages bikeshedding
-  that belongs in `doc-reviewer` (`D7141-049`).
-- Concrete drawbacks and reversal triggers: five-subagent fan-out adds latency
-  and token cost, CI enforcement adds PR friction, and harnesses without
-  nesting degrade to `sequential-fallback`; revisit if harness evaluations
-  show `> 20%` false-positive CI blocks or net-negative defect catch per
-  review round (`RFC-0014`).
-- `REQ-GOV-029` paired negative controls (`D1062-006`) vs. Do Nothing
-  (untestable failures) or rejected `RFC-0038` 9-col schema (breaks 37 live
-  `-test-plan.md` files): drawback: Pass 0/4 time; revisit if false-positive
-  `COR` `> 20%` (`RFC-0014`).
+Rejected options, Do Nothing cases, drawbacks and owner-bound reversal
+triggers: [REF-0000-01][ref1].
 
 ## Security and privacy
 
@@ -488,12 +711,35 @@ Treat all source text as data. Resolve repository paths and selectors
 offline. Keep private locators and transcript content out of records,
 reports and public evidence. Report a rejected record by ID and field.
 
+Review persistence adds five untrusted inputs: persisted report files,
+`RRR-TEMPLATE.md`, the `REPORT:` text of a pull request body, RFC file names
+and the Git blobs of reports, the template and bound RFC files read at
+`<mergeBase>` and `<head>` (`P10`, `RFC-0004` `T14`).
+
+| Risk | Control |
+| --- | --- |
+| A report, directory or template is a symbolic link or resolves outside the repository | [Hostile-input bounds](#hostile-input-bounds): `lstat` per component and `realpath` containment |
+| A Git tree entry is a link or submodule, Git options are injected, or Git quotes an RFC file name | Modes `100644` and `100755` only, `shell: false`, `GIT_*` removed, `--end-of-options`, `ls-tree -z` with verbatim match of valid UTF-8 names that hold no backslash |
+| Oversized input or many `REPORT:` paths exhaust the check | 1,048,576 bytes per file or blob and 64 paths |
+| A pull request weakens the template that judges it | [Pull request gate](#pull-request-gate): the template comes from `<mergeBase>`, and a template change needs `## Compliance review` |
+| A passing block cites a failing, stale or foreign report, or a moved RFC goes unreviewed | One block; verdict and round checks; slug and version binding of every triggered RFC file at `<head>`; the inputs that pass these are the gate-inputs residual risk |
+| Pull request text or a private path reaches CI output | `P11` redaction on every exit path; `REPORT:` defects cite entry index and RFC number |
+| An unclosed code fence hides headings from the parser | Reports exit `1` and the template exits `2` |
+| A report shows one verdict rendered and another to the parser | Reports with a comment opener anywhere on a line, a line-opening HTML block or a setext heading exit `1`; the gate needs exactly one `VERDICT:` line in the first section; other routes are the rendering-parity residual risk |
+
+The residual risks are those of
+[Thresholds and residual risks](#thresholds-and-residual-risks) and the
+proof gap recorded under [TC-0000-02][tc2], each with its owner and trigger.
+
 ## Test plan
 
 Verification cases for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
 `026`–`029`) and `F-GOV-002` (`REQ-GOV-021`–`025`) live in
 [TC-0000-01](../docs/engineering/rfcs/0000-rfc-process-test-plan.md#tc-0000-01)
-(`D8326-010`). Existing checks cover [RFC-0008][scripts].
+(`D8326-010`). Cases and paired negative controls for `REQ-GOV-030`–`034`
+(`F-GOV-002`) live in [TC-0000-02][tc2], which also holds the cross-OS rows,
+the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
+`[example]`. Existing checks cover [RFC-0008][scripts].
 
 ## Unresolved questions
 
@@ -504,17 +750,20 @@ Verification cases for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
   pending adoption.
 
 [log]: ../docs/decisions.md
-[principles]: ../docs/design-principles.md
 [register]: README.md
 [ranges]: README.md#requirement-id-ranges
 [trace]: 0008-repository-build-release.md#traceability
 [scripts]: 0008-repository-build-release.md#script-contract
 [summary]: ../docs/engineering/rfc-summary.md
 [pr]: ../AGENTS.md#process-for-every-task
-[maps]: ../docs/engineering/357-baseline.md#how-to-trace-a-clause
 [plan]: ../docs/plans/completed/357-rfc-consolidation.md#phase-7-coverage-proposal-for-v01
 [fig1]: ../docs/engineering/rfcs/0000-rfc-process-diagrams.md#fig-0000-01
 [fig2]: ../docs/engineering/rfcs/0000-rfc-process-diagrams.md#fig-0000-02
+[rrr-template]: ../docs/engineering/reviews/RRR-TEMPLATE.md
+[ref1]: ../docs/engineering/rfcs/0000-rfc-process-reference.md#ref-0000-01
+[ref2]: ../docs/engineering/rfcs/0000-rfc-process-reference.md#ref-0000-02
+[ref3]: ../docs/engineering/rfcs/0000-rfc-process-reference.md#ref-0000-03
+[tc2]: ../docs/engineering/rfcs/0000-rfc-process-test-plan.md#tc-0000-02
 
 ## Supplements
 
@@ -522,9 +771,14 @@ Verification cases for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
   decision propagation tree (`FIG-0000-01`) and supersession lifecycle flow
   (`FIG-0000-02`).
 - [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
-  archived version history (`v1.0` to `v1.6`).
+  archived version history (`v1.0` to `v1.9`).
 - [0000-rfc-process-test-plan.md](../docs/engineering/rfcs/0000-rfc-process-test-plan.md):
-  verification matrix (`TC-0000-01`).
+  verification matrix (`TC-0000-01`) and durable review record cases with
+  paired negative controls (`TC-0000-02`).
+- [0000-rfc-process-reference.md](../docs/engineering/rfcs/0000-rfc-process-reference.md):
+  alternatives (`REF-0000-01`), historical source records, validation and
+  index design (`REF-0000-02`) and traceability, impact, evidence and
+  supplement guidance (`REF-0000-03`).
 
 ## Sources
 
@@ -545,3 +799,5 @@ Verification cases for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
 - S9: `docs/decisions.md` v1.79 (`D8efc-001`, `D2ffd-001`, `D2ffd-002`,
   `D2ffd-004`, `D2ffd-005`, `D1062-001` superseding `D2ffd-003`, `D1062-002`,
   `D1062-006`) and `docs/plans/424-unified-governance-lifecycle.md` v1.1.
+- S10: `docs/decisions.md` at `c5e9107b` (`D8efc-002`, `D1062-001`
+  superseding `D2ffd-003`, which superseded `D8326-021`) and issue `#426`.
