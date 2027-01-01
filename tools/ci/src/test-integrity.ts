@@ -6,7 +6,8 @@
 // and each skipped item is reported once on stdout with its reason and action (RFC-0005 REQ-HRN-071).
 // A test file renamed to another test file is followed across the rename (#548): each revision is read under the path
 // the file had there, items are reported once under the newest path, and "## Test changes" may list any of its paths.
-// A different file that held the rename's target path earlier on the branch is compared on its own, as removed.
+// A different file that held the rename's target path earlier on the branch is followed through its own renames and
+// compared on its own, as removed.
 // Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.
 
 import { spawnSync } from 'node:child_process';
@@ -192,11 +193,14 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
     resolveCache.set(key, renames);
     return renames.get(rel) ?? rel;
   };
-  /** The file's path at each timeline revision, walking renames back from `rel`, its path at the head. */
-  const lineage = (rel: string): string[] => {
-    const paths: string[] = new Array<string>(timeline.length);
+  /**
+   * The file's path at each timeline revision up to index `top`, walking renames back from `rel`, its path there;
+   * null after `top`.
+   */
+  const lineage = (rel: string, top: number = steps.length): (string | null)[] => {
+    const paths: (string | null)[] = timeline.map(() => null);
     let cur = rel;
-    for (let k = steps.length - 1; k >= 0; k -= 1) {
+    for (let k = top - 1; k >= 0; k -= 1) {
       paths[k + 1] = cur;
       const from = steps[k].renames.get(cur);
       if (from !== undefined && TEST_FILE_RE.test(from)) cur = from;
@@ -207,12 +211,13 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
   // Each file to compare, reported under `rel`, with its path at each timeline revision (null where it is absent).
   const subjects: { rel: string; paths: (string | null)[] }[] = [...touched].sort().map((rel) => ({ rel, paths: lineage(rel) }));
   // A rename onto a path that held a different file earlier on the timeline replaces that file: compare the earlier
-  // occupant under its path, up to the rename, against a head where it no longer exists.
+  // occupant, followed back through its own renames, up to the rename, against a head where it no longer exists.
+  // Revisions where the moved file already had the occupant's path belong to the moved file.
   steps.forEach((step, k) => {
     for (const [to, from] of step.renames) {
       if (!TEST_FILE_RE.test(to) || !TEST_FILE_RE.test(from)) continue;
       const moved = subjects.find((s) => s.paths[k + 1] === to)?.paths;
-      const paths = timeline.map((_, i) => (i <= k && moved?.[i] !== to ? to : null));
+      const paths = lineage(to, k).map((p, i) => (p !== null && moved?.[i] === p ? null : p));
       if (paths.some((p) => p !== null)) subjects.push({ rel: to, paths });
     }
   });
