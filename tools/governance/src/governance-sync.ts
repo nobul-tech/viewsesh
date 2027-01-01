@@ -1228,7 +1228,8 @@ const AGENT_SYNC_CHECK = 'npm run agents:sync -- --check';
  * `agent-rfc-skeleton-skipped` warning (RFC-0005 REQ-HRN-071) naming the item, the reason and the owning check
  * (`npm run agents:sync -- --check`): an absent roster, a roster that does not parse, or `types` that is not a list
  * (REQ-AGT-001); an entry whose `rfc` is not a string (`null` included; REQ-AGT-001, as the roster loader reports it);
- * an entry whose `rfc` lies outside `rfcs/<file>.md` or names an absent file (REQ-AGT-008). An entry without an `rfc` key, or one that is not an object, names nothing to read and stays silent.
+ * an entry whose `rfc` lies outside `rfcs/<file>.md` or names an absent file (REQ-AGT-008). An entry without an `rfc`
+ * key, or one that is not an object, names nothing to read and stays silent.
  */
 function validateAgentRfcSkeletons(rootReal: string): { diagnostics: GovernanceSyncDiagnostic[]; warnings: GovernanceSyncWarning[] } {
   const diagnostics: GovernanceSyncDiagnostic[] = [];
