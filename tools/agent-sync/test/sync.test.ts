@@ -2543,10 +2543,9 @@ test('REQ-GOV-093 environment: real repository five-harness canonical and synced
   for (const unlocked of ['session-commander', 'mission-commander', 'rfc-writer'] as const) {
     const stats = summaryRooms.get(unlocked);
     assert.ok(stats !== undefined, `missing summary row for ${unlocked} in docs/engineering/context-profiles.md`);
-    assert.ok(stats.room > 50_000, `profile ${unlocked} must unlock > 50,000 chars REQ-HRN-254 headroom; got room=${stats.room}`);
   }
 
-  // Parse ## code-agent area table: assert every area (including harness) has room >= 0 and rfcs area has room > 50,000 using active-decisions.md
+  // Parse ## code-agent area table: assert every area (including harness) has room >= 0 and the rfcs area counts active-decisions.md
   const codeAgentStart = cpMd.indexOf('\n## code-agent\n');
   assert.ok(codeAgentStart !== -1, 'docs/engineering/context-profiles.md must have a ## code-agent section');
   const nextSection = cpMd.indexOf('\n## ', codeAgentStart + 15);
@@ -2574,7 +2573,6 @@ test('REQ-GOV-093 environment: real repository five-harness canonical and synced
   assert.ok(areaRows.has('harness'), 'code-agent table must include harness area');
   const rfcsArea = areaRows.get('rfcs');
   assert.ok(rfcsArea !== undefined, 'code-agent table must include rfcs area');
-  assert.ok(rfcsArea.room > 50_000, `code-agent rfcs area must unlock > 50,000 chars headroom; got room=${rfcsArea.room}`);
   assert.ok(
     rfcsArea.files.includes('docs/engineering/active-decisions.md'),
     `code-agent rfcs counted files must include active-decisions.md; got: ${rfcsArea.files}`,

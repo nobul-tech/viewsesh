@@ -7535,6 +7535,7 @@
       "tests": [
         "tools/ci/test/features-diff.test.ts",
         "tools/ci/test/red-first.test.ts",
+        "tools/ci/test/test-integrity-merge.test.ts",
         "tools/ci/test/test-integrity.test.ts",
         "tools/features/test/features-check.test.ts",
         "tools/governance/test/trace.test.ts"
@@ -15868,6 +15869,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/ci/test/test-integrity-merge.test.ts",
             "tools/ci/test/test-integrity.test.ts"
           ],
           "kinds": [
@@ -15924,6 +15926,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/ci/test/test-integrity-merge.test.ts",
             "tools/ci/test/test-integrity.test.ts"
           ],
           "kinds": [

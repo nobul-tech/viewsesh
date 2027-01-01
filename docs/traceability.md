@@ -90,8 +90,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-041 | 0008 | `tools/governance/test/trace.test.ts` |
 | REQ-BLD-042 | 0008 | `tools/governance/test/trace.test.ts` |
 | REQ-BLD-043 | 0008 | `tools/ci/test/red-first.test.ts` |
-| REQ-BLD-045 | 0008 | `tools/ci/test/test-integrity.test.ts` |
-| REQ-BLD-046 | 0008 | `tools/ci/test/test-integrity.test.ts` |
+| REQ-BLD-045 | 0008 | `tools/ci/test/test-integrity-merge.test.ts`, `tools/ci/test/test-integrity.test.ts` |
+| REQ-BLD-046 | 0008 | `tools/ci/test/test-integrity-merge.test.ts`, `tools/ci/test/test-integrity.test.ts` |
 | REQ-BLD-047 | 0008 | `tools/ci/test/test-integrity.test.ts` |
 | REQ-BLD-048 | 0008 | `tools/ci/test/features-diff.test.ts` |
 | REQ-BLD-049 | 0008 | `tools/features/test/features-check.test.ts` |
