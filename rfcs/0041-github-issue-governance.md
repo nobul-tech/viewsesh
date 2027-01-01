@@ -27,11 +27,15 @@ Versions:
 
 - v1.10 (2027-01-01, `#528`) applies non-behavioral `D1062-001` cleanup of
   superseded `REQ-HRN-254` (`D2f16-048`): cites `REQ-HRN-294` in
-  `REQ-ISS-015(7)`, `REQ-ISS-017` and `REF-0041-05`, and marks the
-  `issue-writer` budget citation of `REQ-ISS-016` as superseded
-  `REQ-HRN-254`, leaving that row's text otherwise unchanged (zero normative
-  behavior changes; IDs retained under `D1062-001`), and archives `v1.7`
-  verbatim into `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
+  `REQ-ISS-015(7)`, `REQ-ISS-017` and `REF-0041-05` (IDs retained), and
+  marks the `issue-writer` budget citation of `REQ-ISS-016` as superseded
+  `REQ-HRN-254`, leaving that row's text and tests otherwise unchanged. By
+  ruling under `D2f16-026`, `REQ-ISS-016` keeps its ID although its
+  budget-overflow clause still names superseded `REQ-HRN-254`: the clause is
+  stricter than the soft budgets of `REQ-HRN-294`, so it fails safe, and the
+  agent definition sync change supersedes the row with a successor that
+  adopts `REQ-HRN-294`. It archives `v1.7` verbatim into
+  `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
 - v1.9 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
   non-behavioral `D1062-001` superseded-decision cleanup replacing tentative
   `D7141-121` with final `yaml` approval `D7141-136` in `REQ-ISS-001`,

@@ -120,7 +120,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0037-mcp-server.md` | 334729 | 600000 | 265271 |
 | `rfcs/0038-tdd-and-verification.md` | 340132 | 600000 | 259868 |
 | `rfcs/0040-governance-lifecycle.md` | 423751 | 600000 | 176249 |
-| `rfcs/0041-github-issue-governance.md` | 372024 | 600000 | 227976 |
+| `rfcs/0041-github-issue-governance.md` | 372301 | 600000 | 227699 |
 | `rfcs/0042-hook-issue-preflight.md` | 351205 | 600000 | 248795 |
 | `rfcs/0043-ephemeral-macos-vm-runners.md` | 472412 | 600000 | 127588 |
 
@@ -185,7 +185,7 @@ review report.
 | `rfcs/0037-mcp-server.md` | 132519 | 360000 | 227481 |
 | `rfcs/0038-tdd-and-verification.md` | 137922 | 360000 | 222078 |
 | `rfcs/0040-governance-lifecycle.md` | 221541 | 360000 | 138459 |
-| `rfcs/0041-github-issue-governance.md` | 169814 | 360000 | 190186 |
+| `rfcs/0041-github-issue-governance.md` | 170091 | 360000 | 189909 |
 | `rfcs/0042-hook-issue-preflight.md` | 148995 | 360000 | 211005 |
 | `rfcs/0043-ephemeral-macos-vm-runners.md` | 270202 | 360000 | 89798 |
 
