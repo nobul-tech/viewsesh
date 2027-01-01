@@ -107,6 +107,12 @@ pull-based local macOS check for
     its reason; changes the branch made itself, before, inside or after the
     merge, are still reported, except an edit `main` made identically, so an
     open pull request can merge `main` in.
+  - [#528](https://github.com/nobul-tech/viewsesh/issues/528), one part, in
+    [#543](https://github.com/nobul-tech/viewsesh/pull/543)
+    (open, held for review before merge): the `REQ-GOV-093` environment test
+    drops two assertions that required more than 50,000 characters of profile
+    room, a floor no requirement row names, so a profile within its budget
+    passes `npm run check` (`D2f16-034`). The rest of `#528` stays open.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
