@@ -226,3 +226,57 @@ test('REQ-GOV-078 extracts multi-successor superseded_by from leading clause whi
   assert.equal(idx.requirements['REQ-ALP-022']?.active, false);
   assert.deepEqual(idx.requirements['REQ-ALP-022']?.superseded_by, ['REQ-ALP-002', 'REQ-ALP-005']);
 });
+
+test('REQ-GOV-078 resolves bare three-digit continuation successors in the leading Superseded by clause to full same-area IDs (#477)', (t) => {
+  const root = seedSupersededRepo(t, 'viewsesh-gov078-cont-', [
+    { id: 'REQ-ALP-002', text: 'Active successor two (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-003', text: 'Active successor three (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-005', text: 'Active successor five (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-017', text: 'Active successor seventeen (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-018', text: 'Active successor eighteen (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-024', text: 'Active successor twenty-four (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-025', text: 'Active successor twenty-five (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-031', text: 'Active successor thirty-one (`D1000-002`). [example]' },
+    {
+      id: 'REQ-ALP-040',
+      text: 'Superseded by REQ-ALP-017, 018, 024 and 025 (v1.11). Preserved body citing REQ-ALP-003 (`D1000-002`). [example]',
+    },
+    {
+      id: 'REQ-ALP-041',
+      text: 'Superseded by `REQ-ALP-002`, `003`, and `005` (v1.11). Preserved body (`D1000-002`). [example]',
+    },
+    {
+      id: 'REQ-ALP-042',
+      text: 'Superseded by REQ-ALP-031 and 042 (v1.11). Preserved body naming itself (`D1000-002`). [example]',
+    },
+    {
+      id: 'REQ-ALP-043',
+      text: 'Superseded by REQ-ALP-002 and 12 follow-ups in 2026 (v1.11). Preserved body (`D1000-002`). [example]',
+    },
+    {
+      id: 'REQ-ALP-044',
+      text: 'Superseded by REQ-ALP-003. Preserved body citing REQ-ALP-005, 017 and 018 (`D1000-002`). [example]',
+    },
+  ]);
+
+  const res = runGovernanceSync({ root, check: false });
+  assert.equal(res.exitCode, 0, `governance:sync failed unexpectedly: ${res.stderr}`);
+  assert.ok(res.compiled !== null, 'expected compiled governance outputs');
+  const idx = JSON.parse(res.compiled.governanceIndexJson) as GovernanceIndexDoc;
+
+  // Negative controls first: counts, years, body continuations and the row's own ID stay out.
+  assert.deepEqual(idx.requirements['REQ-ALP-043']?.superseded_by, ['REQ-ALP-002'], 'two- and four-digit numbers are not continuations');
+  assert.deepEqual(idx.requirements['REQ-ALP-044']?.superseded_by, ['REQ-ALP-003'], 'continuations in the preserved body are not successors');
+
+  assert.equal(idx.requirements['REQ-ALP-040']?.active, false);
+  assert.deepEqual(idx.requirements['REQ-ALP-040']?.superseded_by, ['REQ-ALP-017', 'REQ-ALP-018', 'REQ-ALP-024', 'REQ-ALP-025']);
+  assert.deepEqual(idx.requirements['REQ-ALP-041']?.superseded_by, ['REQ-ALP-002', 'REQ-ALP-003', 'REQ-ALP-005']);
+  assert.deepEqual(idx.requirements['REQ-ALP-042']?.superseded_by, ['REQ-ALP-031'], 'a continuation naming the row itself is excluded');
+});
+
+test('REQ-GOV-078 committed governance-index.json records every continuation successor of multi-successor superseded rows (#477)', () => {
+  const indexPath = path.resolve(import.meta.dirname, '..', '..', '..', 'docs', 'engineering', 'governance-index.json');
+  const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8')) as GovernanceIndexDoc;
+  assert.deepEqual(idx.requirements['REQ-BLD-065']?.superseded_by, ['REQ-BLD-117', 'REQ-BLD-118', 'REQ-BLD-124', 'REQ-BLD-125']);
+  assert.deepEqual(idx.requirements['REQ-BLD-096']?.superseded_by, ['REQ-BLD-120', 'REQ-BLD-121', 'REQ-BLD-127']);
+});
