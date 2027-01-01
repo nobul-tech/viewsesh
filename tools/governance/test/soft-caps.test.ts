@@ -16,8 +16,14 @@
 // - `since` is the first 12 lowercase hex characters of HEAD at the first write, `none` when HEAD
 //   names no commit, when the root is not the top level of a checkout, or when git cannot run;
 //   the lookup ignores inherited GIT_* variables. A valid `since` on disk (including `none`) is
-//   carried forward; a malformed one is written anew. --check accepts any valid `since` and fails
-//   a missing, stale or malformed entry naming its subject and `npm run governance:sync`.
+//   carried forward; a malformed one is written anew. --check accepts any valid `since` without
+//   looking it up in history (shallow clones, detached HEAD) and fails a missing, stale or
+//   malformed entry naming its subject and `npm run governance:sync`.
+// - A write run that replaces a missing, empty or malformed `since` adds exactly one `warnings[]`
+//   entry with code `overflow-since-rewritten`, whose file and message name the subject, the
+//   reason, `since` and the commit of docs/engineering/governance-index.json, without the value it
+//   replaced (REQ-HRN-071). The first write of an entry and a run that carries a valid `since`
+//   (including `none`) add no such entry.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -34,6 +40,7 @@ const INDEX = 'docs/engineering/governance-index.json';
 const OUTPUTS = ['docs/engineering/active-decisions.md', INDEX, 'docs/engineering/rfc-index.json', SUMMARY] as const;
 const ROW_CAP = 1_000;
 const FILE_CAP = 40_000;
+const SINCE_REWRITTEN = 'overflow-since-rewritten';
 
 type Overflow = { excess: number; limit: number; since: string; size: number; subject: string };
 type RfcSpec = { rfc: string; slug: string; title: string; description: string; area: string; reqCount: number };
@@ -203,6 +210,7 @@ function entry(subject: string, size: number, limit: number, since: string): Ove
 
 function editIndex(root: string, edit: (index: { overflows: Record<string, unknown>[] } & Record<string, unknown>) => void): void {
   const index = JSON.parse(readRel(root, INDEX)) as { overflows: Record<string, unknown>[] } & Record<string, unknown>;
+  assert.ok(Array.isArray(index.overflows), `REQ-GOV-078: ${INDEX} carries an overflows array before the edit`);
   edit(index);
   writeRel(root, INDEX, `${JSON.stringify(index, null, 2)}\n`);
 }
@@ -272,7 +280,7 @@ function assertFacts(req: string, label: string, text: string, numbers: readonly
   }
 }
 
-function capWarnings(res: { envelope: GovernanceSyncJsonEnvelope }, code: 'rfc-summary-row-cap' | 'rfc-summary-total-cap') {
+function capWarnings(res: { envelope: GovernanceSyncJsonEnvelope }, code: 'rfc-summary-row-cap' | 'rfc-summary-total-cap' | typeof SINCE_REWRITTEN) {
   return res.envelope.warnings.filter((w) => w.code === code);
 }
 
@@ -467,7 +475,7 @@ test('REQ-GOV-078 since records HEAD at the first write, keeps it after a furthe
   assert.equal(runGovernanceSync({ root, check: true }).exitCode, 0, 'REQ-GOV-078: --check passes after the entry goes');
 });
 
-test('REQ-GOV-078 since is none outside a checkout, for a root nested in another checkout and when HEAD names no commit, a none carries forward, and a malformed since is written anew', (t) => {
+test('REQ-GOV-078 since is none outside a checkout, for a root nested in another checkout and when HEAD names no commit, and a none carries forward', (t) => {
   const over = (): RfcSpec[] => [rfcWithRow('0001', 1037, areaFor(0))];
 
   const outside = seedRepo(t, 'viewsesh-soft-caps-outside-', over());
@@ -488,15 +496,94 @@ test('REQ-GOV-078 since is none outside a checkout, for a root nested in another
   gitInit(fresh);
   assert.equal(runGovernanceSync({ root: fresh, check: false }).exitCode, 0, 'REQ-GOV-078: a repository without commits compiles');
   assert.equal((overflowsOnDisk(fresh) as Overflow[])[0]?.since, 'none', 'REQ-GOV-078: since is none when HEAD names no commit');
-  const head = commitAll(fresh, 'first commit');
+  commitAll(fresh, 'first commit');
   assert.equal(runGovernanceSync({ root: fresh, check: false }).exitCode, 0, 'REQ-GOV-078: rerun after the first commit');
   assert.equal((overflowsOnDisk(fresh) as Overflow[])[0]?.since, 'none', 'REQ-GOV-078: a valid none carries forward unchanged once HEAD names a commit');
+});
 
-  editIndex(fresh, (index) => {
-    index.overflows[0].since = 'HEAD';
+test('REQ-GOV-078 REQ-HRN-071 a write run that replaces a missing, empty or malformed since writes it anew from HEAD and reports one overflow-since-rewritten warning naming the subject, the reason and the commit of governance-index.json, without the value it replaced', (t) => {
+  const subject = rowSubject('0001');
+  const root = seedRepo(t, 'viewsesh-soft-caps-rewrite-', [rfcWithRow('0001', 1037, areaFor(0))]);
+  gitInit(root);
+  const head = commitAll(root, 'fixture');
+  const first = runGovernanceSync({ root, check: false });
+  assert.equal(first.exitCode, 0, `REQ-GOV-078 setup: a row over its cap compiles; stderr=${first.stderr}`);
+  assert.equal((overflowsOnDisk(root) as Overflow[] | undefined)?.[0]?.since, head12(head), 'REQ-GOV-078 setup: the first write records since from HEAD');
+  assert.equal(capWarnings(first, SINCE_REWRITTEN).length, 0, `REQ-HRN-071 control: the first write of since reports no ${SINCE_REWRITTEN}`);
+  const carried = runGovernanceSync({ root, check: false });
+  assert.equal(carried.exitCode, 0, `REQ-GOV-078: rerun with a valid since; stderr=${carried.stderr}`);
+  assert.equal(capWarnings(carried, SINCE_REWRITTEN).length, 0, `REQ-HRN-071 control: carrying a valid since forward reports no ${SINCE_REWRITTEN}`);
+
+  const cases: { label: string; reason: RegExp; edit: (e: Record<string, unknown>) => void; replaced?: string }[] = [
+    {
+      label: 'since key removed',
+      reason: /missing|empty/i,
+      edit: (e) => {
+        delete e.since;
+      },
+    },
+    {
+      label: 'since empty',
+      reason: /missing|empty/i,
+      edit: (e) => {
+        e.since = '';
+      },
+    },
+    // HEAD is also the word for where the new value comes from, so no echo check for this value.
+    {
+      label: 'malformed since HEAD',
+      reason: /malformed|invalid/i,
+      edit: (e) => {
+        e.since = 'HEAD';
+      },
+    },
+    {
+      label: 'malformed since 0123456789AB',
+      reason: /malformed|invalid/i,
+      edit: (e) => {
+        e.since = '0123456789AB';
+      },
+      replaced: '0123456789AB',
+    },
+    {
+      label: 'malformed since 0123456789abc',
+      reason: /malformed|invalid/i,
+      edit: (e) => {
+        e.since = '0123456789abc';
+      },
+      replaced: '0123456789abc',
+    },
+  ];
+  for (const c of cases) {
+    editIndex(root, (index) => {
+      assert.ok(index.overflows[0] !== undefined, `REQ-GOV-078 ${c.label}: an overflows entry to edit`);
+      c.edit(index.overflows[0]);
+    });
+    const res = runGovernanceSync({ root, check: false });
+    assert.equal(res.exitCode, 0, `REQ-GOV-078 ${c.label}: the write run succeeds; stderr=${res.stderr}`);
+    assert.equal((overflowsOnDisk(root) as Overflow[])[0]?.since, head12(head), `REQ-GOV-078 ${c.label}: since is written anew from HEAD`);
+    const warns = capWarnings(res, SINCE_REWRITTEN);
+    assert.equal(warns.length, 1, `REQ-HRN-071 ${c.label}: one ${SINCE_REWRITTEN} warning; got ${JSON.stringify(res.envelope.warnings)}`);
+    const text = `${warns[0].file} ${warns[0].message}`;
+    assert.equal(text.includes('\n'), false, `REQ-HRN-071 ${c.label}: the warning is one line`);
+    assertFacts('REQ-HRN-071', c.label, text, [], [subject, /since/i, c.reason, /commit/i, INDEX]);
+    if (c.replaced !== undefined) {
+      assert.equal(text.includes(c.replaced), false, `REQ-HRN-071 ${c.label}: the warning leaves out the value it replaced`);
+    }
+    const next = runGovernanceSync({ root, check: false });
+    assert.equal(next.exitCode, 0, `REQ-GOV-078 ${c.label}: the next write run succeeds; stderr=${next.stderr}`);
+    assert.equal(capWarnings(next, SINCE_REWRITTEN).length, 0, `REQ-HRN-071 ${c.label}: the next run, with a valid since, reports no ${SINCE_REWRITTEN}`);
+  }
+
+  // Control: a valid none on disk is carried forward without a warning.
+  editIndex(root, (index) => {
+    assert.ok(index.overflows[0] !== undefined, 'REQ-GOV-078: an overflows entry to edit');
+    index.overflows[0].since = 'none';
   });
-  assert.equal(runGovernanceSync({ root: fresh, check: false }).exitCode, 0, 'REQ-GOV-078: rerun over a malformed since');
-  assert.equal((overflowsOnDisk(fresh) as Overflow[])[0]?.since, head12(head), 'REQ-GOV-078: a malformed since is written anew from HEAD');
+  const keep = runGovernanceSync({ root, check: false });
+  assert.equal(keep.exitCode, 0, `REQ-GOV-078: rerun with since none; stderr=${keep.stderr}`);
+  assert.equal((overflowsOnDisk(root) as Overflow[])[0]?.since, 'none', 'REQ-GOV-078: a valid none is carried forward unchanged');
+  assert.equal(capWarnings(keep, SINCE_REWRITTEN).length, 0, `REQ-HRN-071 control: carrying a valid none forward reports no ${SINCE_REWRITTEN}`);
 });
 
 test('REQ-GOV-078 the since lookup ignores an inherited GIT_DIR and reads only the root own checkout', (t) => {
@@ -529,7 +616,7 @@ test('REQ-GOV-078 the since lookup ignores an inherited GIT_DIR and reads only t
   );
 });
 
-test('REQ-GOV-078 --check fails cyclic supersession, a dangling ID, a drifted file and a missing, stale or malformed overflows entry without writing, naming the record and the repair', (t) => {
+test('REQ-GOV-078 --check accepts none or any 12 lowercase hex since, also inside a checkout whose history lacks that commit and on a detached HEAD, and fails cyclic supersession, a dangling ID, a drifted file and a missing, stale or malformed overflows entry without writing, naming the record and the repair', (t) => {
   // Cyclic supersession and a dangling ID: directed to repair the source and recheck.
   const cyclic = DECISIONS.replace('| Fixture decision with a plain rationale. | |', '| Fixture decision with a plain rationale. | D1000-002 |').replace(
     '| Structured records keep the fixture deterministic. | |',
@@ -548,10 +635,17 @@ test('REQ-GOV-078 --check fails cyclic supersession, a dangling ID, a drifted fi
   }
 
   // Overflow record controls: directed to rerun npm run governance:sync and recheck, passing after the rerun.
+  // RFC-0002 stays within its cap, so only RFC-0001 is an overflows entry.
   const subject = rowSubject('0001');
-  const root = seedRepo(t, 'viewsesh-soft-caps-controls-', [rfcWithRow('0001', 1037, areaFor(0))]);
+  const withinSubject = rowSubject('0002');
+  const root = seedRepo(t, 'viewsesh-soft-caps-controls-', [rfcWithRow('0001', 1037, areaFor(0)), rfcWithRow('0002', 400, areaFor(1))]);
   const setup = runGovernanceSync({ root, check: false });
   assert.equal(setup.exitCode, 0, `REQ-GOV-078 setup: a row over its cap compiles; stderr=${setup.stderr}`);
+  assert.deepEqual(
+    (overflowsOnDisk(root) as Overflow[] | undefined)?.map((e) => e.subject),
+    [subject],
+    'REQ-GOV-078 setup: only the RFC-0001 row is an overflows entry',
+  );
 
   for (const valid of ['none', '0123456789ab', 'ffffffffffff']) {
     editIndex(root, (index) => {
@@ -559,6 +653,36 @@ test('REQ-GOV-078 --check fails cyclic supersession, a dangling ID, a drifted fi
     });
     const res = runGovernanceSync({ root, check: true });
     assert.equal(res.exitCode, 0, `REQ-GOV-078: --check accepts since ${valid}; stderr=${res.stderr}`);
+  }
+
+  // Inside a committed checkout, attached and then on a detached HEAD, --check accepts a since that
+  // names no commit in history, as in a shallow clone (the check never looks the value up).
+  const repo = seedRepo(t, 'viewsesh-soft-caps-controls-git-', [rfcWithRow('0001', 1037, areaFor(0))]);
+  gitInit(repo);
+  commitAll(repo, 'fixture');
+  const inRepo = runGovernanceSync({ root: repo, check: false });
+  assert.equal(inRepo.exitCode, 0, `REQ-GOV-078 setup: a row over its cap compiles in a checkout; stderr=${inRepo.stderr}`);
+  commitAll(repo, 'record the overflow');
+  assert.notEqual(
+    git(repo, ['rev-parse', '--verify', '--quiet', '0123456789ab^{commit}']).status,
+    0,
+    'fixture precondition: 0123456789ab names no commit in the throwaway history',
+  );
+  for (const detached of [false, true]) {
+    if (detached) {
+      gitOk(repo, ['checkout', '-q', '--detach']);
+      assert.notEqual(git(repo, ['symbolic-ref', '-q', 'HEAD']).status, 0, 'fixture precondition: HEAD is detached');
+    }
+    const where = detached ? 'on a detached HEAD' : 'inside a checkout';
+    for (const valid of ['0123456789ab', 'none']) {
+      editIndex(repo, (index) => {
+        assert.ok(index.overflows[0] !== undefined, `REQ-GOV-078 ${where}: an overflows entry to edit`);
+        index.overflows[0].since = valid;
+      });
+      commitAll(repo, `record since ${valid}`);
+      const res = runGovernanceSync({ root: repo, check: true });
+      assert.equal(res.exitCode, 0, `REQ-GOV-078: --check accepts the committed since ${valid} ${where}; stderr=${res.stderr}`);
+    }
   }
 
   const assertCheckFails = (label: string, names: string): void => {
@@ -583,10 +707,13 @@ test('REQ-GOV-078 --check fails cyclic supersession, a dangling ID, a drifted fi
     index.overflows[0].size = 1038;
   });
   assertCheckFails('stale entry size', subject);
-  writeRfcs(root, [rfcWithRow('0001', ROW_CAP, areaFor(0))]);
-  assertCheckFails('entry kept for a subject back within its cap', subject);
-  writeRfcs(root, [rfcWithRow('0001', 1037, areaFor(0))]);
-  assert.equal(runGovernanceSync({ root, check: false }).exitCode, 0, 'REQ-GOV-078 setup: the row is over its cap again');
+  // An entry kept for a subject within its cap (the RFC-0002 row), planted in an otherwise current
+  // index so that entry is the only difference from the regenerated one.
+  editIndex(root, (index) => {
+    assert.ok(index.overflows[0] !== undefined, 'REQ-GOV-078: an overflows entry to copy');
+    index.overflows.push({ ...index.overflows[0], subject: withinSubject });
+  });
+  assertCheckFails('entry kept for a subject within its cap', withinSubject);
   editIndex(root, (index) => {
     delete index.overflows[0].since;
   });

@@ -19,6 +19,12 @@
 //   `<profile> (<resolution>)` or the file path with forward slashes.
 // - The `Room` cells keep today's arithmetic (budget minus total), negative for a subject over
 //   its budget.
+// - `--check` accepts any `none` or 12 lowercase hex `Since` without looking it up in history
+//   (shallow clones, detached HEAD).
+// - A write run that replaces a missing, emptied or malformed `Since` adds exactly one entry to
+//   `SyncResult.warnings` naming the subject, the reason, `Since` and the commit of
+//   docs/engineering/context-profiles.md, without the value it replaced (REQ-HRN-071). The first
+//   write of a row and a run that carries a valid `Since` (including `none`) add no such entry.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -248,6 +254,17 @@ function okOrErrors(r: SyncView): string {
   return `errors:\n${r.errors.join('\n')}`;
 }
 
+/** The entries of `run` left after removing one equal entry of `control` for each (multiset difference). */
+function warningsAdded(run: readonly string[], control: readonly string[]): string[] {
+  const left = [...control];
+  return run.filter((w) => {
+    const i = left.indexOf(w);
+    if (i === -1) return true;
+    left.splice(i, 1);
+    return false;
+  });
+}
+
 /** True when `text` holds `n` as a whole number, with or without thousands separators. */
 function hasNumber(text: string, n: number): boolean {
   const plain = text.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
@@ -320,6 +337,28 @@ function editOverflowRow(dir: string, subject: string, edit: (parts: string[]) =
   const next = edit(lines[idx].split('|'));
   if (next === undefined) lines.splice(idx, 1);
   else lines[idx] = next.join('|');
+  fs.writeFileSync(abs, lines.join(eol), 'utf8');
+}
+
+/**
+ * Plants a copy of the `## Overflows` row of `template` under the Subject `subject`, at its place in
+ * byte order, so the file differs from the regenerated one only by a row for `subject`.
+ */
+function plantOverflowRow(dir: string, template: string, subject: string): void {
+  const abs = path.join(dir, ...CP.split('/'));
+  const text = fs.readFileSync(abs, 'utf8');
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(eol);
+  const found = overflowTableLines(lines);
+  assert.ok(found !== undefined, `REQ-HRN-295: ## Overflows present before planting a row for ${subject}`);
+  const rows = found.table.slice(2);
+  const subjectOf = (i: number): string => cleanCell(splitCells(lines[i])[0] ?? '');
+  const tpl = rows.find((i) => subjectOf(i) === template);
+  assert.ok(tpl !== undefined, `REQ-HRN-295: a ## Overflows row for ${template} present before planting a row for ${subject}`);
+  const parts = lines[tpl].split('|');
+  const planted = setPart(parts, 1, parts[1].trim().startsWith('`') ? `\`${subject}\`` : subject);
+  const at = rows.find((i) => subjectOf(i) > subject) ?? rows[rows.length - 1] + 1;
+  lines.splice(at, 0, planted.join('|'));
   fs.writeFileSync(abs, lines.join(eol), 'utf8');
 }
 
@@ -403,11 +442,17 @@ test('REQ-HRN-294 property: classifyProfileTotal reports within, over-budget or 
   });
 });
 
-test('REQ-HRN-294 a total at its budget is silent, and a total over it leaves both forms at exit 0 with one line naming the profile, total, budget, excess and the supplements remedy', (t) => {
-  const dec = FIXTURE_DECISIONS.length;
+test('REQ-HRN-294 a total at its budget is silent, and a total over it leaves both forms at exit 0 with one line naming the profile, total, budget, excess and the supplements remedy, counted in UTF-16 code units', (t) => {
+  // The counted file holds U+00E9 (one UTF-16 unit, two UTF-8 bytes) and U+1F600 (two units, four
+  // bytes, one code point), so a total in bytes or in code points misses every number below.
+  const wide = FIXTURE_DECISIONS.replace('| t1 |', '| t1 \u00e9\u{1F600} |');
+  const dec = wide.length;
+  assert.equal(Buffer.byteLength(wide, 'utf8'), dec + 3, 'fixture precondition: the counted file is 3 UTF-8 bytes longer than its UTF-16 length');
+  assert.equal([...wide].length, dec - 1, 'fixture precondition: the counted file is 1 code point shorter than its UTF-16 length');
+  const decTree = (budget: number): Tree => fullProfilesTree({ 'docs/decisions.md': wide, ...scProfile(budget) });
 
   // Boundary: a total equal to its budget prints no overflow line and adds no row.
-  const atDir = createFixtureRepo(t, fullProfilesTree(scProfile(dec)));
+  const atDir = createFixtureRepo(t, decTree(dec));
   const at = runSync(atDir, { check: false });
   assert.equal(at.ok, true, `REQ-HRN-294: a total equal to its budget passes; ${okOrErrors(at)}`);
   assert.equal(
@@ -418,7 +463,7 @@ test('REQ-HRN-294 a total at its budget is silent, and a total over it leaves bo
   assert.equal(readOverflows(atDir), undefined, 'REQ-HRN-295: nothing over its limit writes no ## Overflows heading');
 
   // Boundary: budget plus one character is reported.
-  const plusDir = createFixtureRepo(t, fullProfilesTree(scProfile(dec - 1)));
+  const plusDir = createFixtureRepo(t, decTree(dec - 1));
   const plus = runSync(plusDir, { check: false });
   assert.equal(plus.ok, true, `REQ-HRN-294: a total of budget + 1 exits 0; ${okOrErrors(plus)}`);
   assert.equal(
@@ -429,7 +474,7 @@ test('REQ-HRN-294 a total at its budget is silent, and a total over it leaves bo
 
   // A distinct excess of 37 so each number is checked on its own.
   const budget = dec - 37;
-  const dir = createFixtureRepo(t, fullProfilesTree(scProfile(budget)));
+  const dir = createFixtureRepo(t, decTree(budget));
   for (const check of [false, true]) {
     const form = check ? 'agents:sync -- --check' : 'agents:sync';
     const r = runSync(dir, { check });
@@ -598,7 +643,7 @@ test('REQ-HRN-295 Since records HEAD at the first write, keeps it after a furthe
   assert.equal(runSync(dir, { check: true }).ok, true, 'REQ-HRN-295: --check passes after the row goes');
 });
 
-test('REQ-HRN-295 Since is none outside a checkout and when HEAD names no commit, a none carries forward after a later commit, and a malformed Since is written anew', (t) => {
+test('REQ-HRN-295 Since is none outside a checkout and when HEAD names no commit, and a none carries forward after a later commit', (t) => {
   const dec = FIXTURE_DECISIONS.length;
 
   const outside = createFixtureRepo(t, fullProfilesTree(scProfile(dec - 5)));
@@ -615,19 +660,89 @@ test('REQ-HRN-295 Since is none outside a checkout and when HEAD names no commit
   assert.equal(readOverflows(fresh)?.[0]?.since, 'none', 'REQ-HRN-295: Since is none when HEAD names no commit');
 
   // Literal reading of the row: none is valid, so a later run carries it forward unchanged.
-  const head = commitAll(fresh, 'first commit');
+  commitAll(fresh, 'first commit');
   const later = runSync(fresh, { check: false });
   assert.equal(later.ok, true, `REQ-HRN-295: rerun after the first commit; ${okOrErrors(later)}`);
   assert.equal(readOverflows(fresh)?.[0]?.since, 'none', 'REQ-HRN-295: a valid none carries forward unchanged once HEAD names a commit');
-
-  // Otherwise (a malformed value on disk) the run writes Since anew while the subject stays over.
-  editOverflowRow(fresh, 'session-commander', (parts) => setPart(parts, sincePart(parts), 'HEAD'));
-  const anew = runSync(fresh, { check: false });
-  assert.equal(anew.ok, true, `REQ-HRN-295: rerun over a malformed Since; ${okOrErrors(anew)}`);
-  assert.equal(readOverflows(fresh)?.[0]?.since, head12(head), 'REQ-HRN-295: a malformed Since is written anew from HEAD');
 });
 
-test('REQ-HRN-295 --check accepts none or any 12 lowercase hex Since and fails a missing row, a stale row and a missing, empty or malformed Since, naming the subject and directing a rerun and a commit', (t) => {
+test('REQ-HRN-295 REQ-HRN-071 a write run that replaces a missing, emptied or malformed Since writes it anew from HEAD and reports one warning naming the subject, the reason and the commit of context-profiles.md, without the value it replaced', (t) => {
+  const dec = FIXTURE_DECISIONS.length;
+  const subject = 'session-commander';
+  const dir = createFixtureRepo(t, fullProfilesTree(scProfile(dec - 5)));
+  gitInit(dir);
+  const head = commitAll(dir, 'fixture');
+  const first = runSync(dir, { check: false });
+  assert.equal(first.ok, true, `REQ-HRN-295 setup: an over-budget profile syncs; ${okOrErrors(first)}`);
+  assert.equal(readOverflows(dir)?.[0]?.since, head12(head), 'REQ-HRN-295 setup: the first write records Since from HEAD');
+
+  // Control: a run that carries a valid Since forward reports only the overflow line of the subject.
+  const carried = runSync(dir, { check: false });
+  assert.equal(carried.ok, true, `REQ-HRN-295: rerun with a valid Since; ${okOrErrors(carried)}`);
+  assert.equal(
+    warningsOf(carried, 'REQ-HRN-071').filter((w) => w.includes(subject)).length,
+    1,
+    'REQ-HRN-071 control: a run that carries a valid Since forward adds no Since warning',
+  );
+
+  const cases: { label: string; reason: RegExp; edit: (parts: string[]) => string[]; replaced?: string }[] = [
+    {
+      label: 'Since cell removed',
+      reason: /missing|empty/i,
+      edit: (parts) => [...parts.slice(0, sincePart(parts)), ...parts.slice(sincePart(parts) + 1)],
+    },
+    { label: 'Since emptied', reason: /missing|empty/i, edit: (parts) => setPart(parts, sincePart(parts), '') },
+    // HEAD is also the word for where the new value comes from, so no echo check for this value.
+    { label: 'malformed Since HEAD', reason: /malformed|invalid/i, edit: (parts) => setPart(parts, sincePart(parts), 'HEAD') },
+    {
+      label: 'malformed Since 0123456789AB',
+      reason: /malformed|invalid/i,
+      edit: (parts) => setPart(parts, sincePart(parts), '0123456789AB'),
+      replaced: '0123456789AB',
+    },
+    {
+      label: 'malformed Since 0123456789abc',
+      reason: /malformed|invalid/i,
+      edit: (parts) => setPart(parts, sincePart(parts), '0123456789abc'),
+      replaced: '0123456789abc',
+    },
+  ];
+  for (const c of cases) {
+    editOverflowRow(dir, subject, c.edit);
+    const anew = runSync(dir, { check: false });
+    assert.equal(anew.ok, true, `REQ-HRN-295 ${c.label}: the write run succeeds; ${okOrErrors(anew)}`);
+    assert.equal(readOverflows(dir)?.[0]?.since, head12(head), `REQ-HRN-295 ${c.label}: Since is written anew from HEAD`);
+    const next = runSync(dir, { check: false });
+    assert.equal(next.ok, true, `REQ-HRN-295 ${c.label}: the next write run succeeds; ${okOrErrors(next)}`);
+    const nextWarnings = warningsOf(next, 'REQ-HRN-071');
+    assert.equal(
+      nextWarnings.filter((w) => w.includes(subject)).length,
+      1,
+      `REQ-HRN-071 ${c.label}: the next run, with a valid Since, adds no Since warning; got ${JSON.stringify(nextWarnings)}`,
+    );
+    const anewWarnings = warningsOf(anew, 'REQ-HRN-071');
+    const added = warningsAdded(anewWarnings, nextWarnings);
+    assert.equal(added.length, 1, `REQ-HRN-071 ${c.label}: the rewrite adds exactly one warning; got ${JSON.stringify(anewWarnings)}`);
+    assert.equal(added[0].includes('\n'), false, `REQ-HRN-071 ${c.label}: the warning is one line`);
+    assertFacts('REQ-HRN-071', c.label, added[0], [], [subject, /since/i, c.reason, /commit/i, CP]);
+    if (c.replaced !== undefined) {
+      assert.equal(added[0].includes(c.replaced), false, `REQ-HRN-071 ${c.label}: the warning leaves out the value it replaced`);
+    }
+  }
+
+  // Control: a valid none on disk is carried forward without a warning.
+  editOverflowRow(dir, subject, (parts) => setPart(parts, sincePart(parts), 'none'));
+  const keep = runSync(dir, { check: false });
+  assert.equal(keep.ok, true, `REQ-HRN-295: rerun with Since none; ${okOrErrors(keep)}`);
+  assert.equal(readOverflows(dir)?.[0]?.since, 'none', 'REQ-HRN-295: a valid none is carried forward unchanged');
+  assert.equal(
+    warningsOf(keep, 'REQ-HRN-071').filter((w) => w.includes(subject)).length,
+    1,
+    'REQ-HRN-071 control: a run that carries a valid none forward adds no Since warning',
+  );
+});
+
+test('REQ-HRN-295 --check accepts none or any 12 lowercase hex Since, also inside a checkout whose history lacks that commit and on a detached HEAD, and fails a missing row, a stale row and a missing, empty or malformed Since, naming the subject and directing a rerun and a commit', (t) => {
   const dec = FIXTURE_DECISIONS.length;
   const dir = createFixtureRepo(t, fullProfilesTree(scProfile(dec - 5)));
   const synced = runSync(dir, { check: false });
@@ -640,11 +755,38 @@ test('REQ-HRN-295 --check accepts none or any 12 lowercase hex Since and fails a
     assert.equal(r.ok, true, `REQ-HRN-295: --check accepts Since ${valid}; ${okOrErrors(r)}`);
   }
 
-  const assertCheckFails = (label: string): void => {
+  // Inside a committed checkout, attached and then on a detached HEAD, --check accepts a Since that
+  // names no commit in history, as in a shallow clone (the check never looks the value up).
+  const repo = createFixtureRepo(t, fullProfilesTree(scProfile(dec - 5)));
+  gitInit(repo);
+  commitAll(repo, 'fixture');
+  const inRepo = runSync(repo, { check: false });
+  assert.equal(inRepo.ok, true, `REQ-HRN-295 setup: an over-budget profile syncs in a checkout; ${okOrErrors(inRepo)}`);
+  commitAll(repo, 'record the overflow');
+  assert.notEqual(
+    git(repo, ['rev-parse', '--verify', '--quiet', '0123456789ab^{commit}']).status,
+    0,
+    'fixture precondition: 0123456789ab names no commit in the throwaway history',
+  );
+  for (const detached of [false, true]) {
+    if (detached) {
+      gitOk(repo, ['checkout', '-q', '--detach']);
+      assert.notEqual(git(repo, ['symbolic-ref', '-q', 'HEAD']).status, 0, 'fixture precondition: HEAD is detached');
+    }
+    const where = detached ? 'on a detached HEAD' : 'inside a checkout';
+    for (const valid of ['0123456789ab', 'none']) {
+      editOverflowRow(repo, 'session-commander', (parts) => setPart(parts, sincePart(parts), valid));
+      commitAll(repo, `record Since ${valid}`);
+      const r = runSync(repo, { check: true });
+      assert.equal(r.ok, true, `REQ-HRN-295: --check accepts the committed Since ${valid} ${where}; ${okOrErrors(r)}`);
+    }
+  }
+
+  const assertCheckFails = (label: string, subject = 'session-commander'): void => {
     const onDisk = fs.readFileSync(cpPath, 'utf8');
     const r = runSync(dir, { check: true });
     assert.equal(r.ok, false, `REQ-HRN-295 ${label}: --check exits 1`);
-    assertFacts('REQ-HRN-295', label, r.errors.join('\n'), [], ['session-commander', 'npm run agents:sync', /commit/i]);
+    assertFacts('REQ-HRN-295', label, r.errors.join('\n'), [], [subject, 'npm run agents:sync', /commit/i]);
     assert.equal(fs.readFileSync(cpPath, 'utf8'), onDisk, `REQ-HRN-295 ${label}: --check writes nothing`);
     const rerun = runSync(dir, { check: false });
     assert.equal(rerun.ok, true, `REQ-HRN-295 ${label}: the rerun of npm run agents:sync succeeds; ${okOrErrors(rerun)}`);
@@ -658,12 +800,10 @@ test('REQ-HRN-295 --check accepts none or any 12 lowercase hex Since and fails a
   // (2) stale row: a Size that differs from the regenerated one
   editOverflowRow(dir, 'session-commander', (parts) => setPart(parts, 2, String(dec + 1)));
   assertCheckFails('control 2, stale Size');
-  // (2) stale row: a row kept for a subject back within its budget
-  const overProfile = fs.readFileSync(path.join(dir, 'agents', 'profiles', 'session-commander.md'), 'utf8');
-  writeTree(dir, scProfile(dec));
-  assertCheckFails('control 2, row kept for a subject within its budget');
-  writeTree(dir, { 'agents/profiles/session-commander.md': overProfile });
-  assert.equal(runSync(dir, { check: false }).ok, true, 'REQ-HRN-295 setup: the subject is over its budget again');
+  // (2) stale row: a row kept for a subject within its budget (researcher), planted in an otherwise
+  // current file so that row is the only difference from the regenerated table.
+  plantOverflowRow(dir, 'session-commander', 'researcher');
+  assertCheckFails('control 2, row kept for a subject within its budget', 'researcher');
   // (3) missing Since: the cell removed, or emptied
   editOverflowRow(dir, 'session-commander', (parts) => [...parts.slice(0, sincePart(parts)), ...parts.slice(sincePart(parts) + 1)]);
   assertCheckFails('control 3, Since cell removed');
