@@ -4,6 +4,8 @@
 // full test name counts only with a reason of at least five characters that is no placeholder (RFC-0016 REQ-DLV-002).
 // A change that reached the branch only through a merge of the base branch is the base branch's (#264): it is skipped,
 // and each skipped item is reported once on stdout with its reason and action (RFC-0005 REQ-HRN-071).
+// A test file renamed to another test file is followed across the rename (#548): each revision is read under the path
+// the file had there, items are reported once under the newest path, and "## Test changes" may list any of its paths.
 // Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.
 
 import { spawnSync } from 'node:child_process';
@@ -36,6 +38,31 @@ function git(cwd: string, args: string[], mustPass = true): { status: number | n
 }
 
 const gitLines = (cwd: string, args: string[]): string[] => git(cwd, args).stdout.split(/\r?\n/).filter(Boolean);
+
+type Changes = { paths: string[]; renames: Map<string, string>; renamedFrom: Map<string, string> };
+
+/**
+ * The paths changed from `fromRev` to `toRev`, with renames as new path -> old path and old path -> new path.
+ * Rename detection is requested explicitly (`-M`, git's default 50 % similarity) so user git config cannot turn it off.
+ */
+function changesBetween(cwd: string, fromRev: string, toRev: string): Changes {
+  const out = git(cwd, ['diff', '-z', '--name-status', '--no-ext-diff', '--no-textconv', '-M', fromRev, toRev, '--']).stdout;
+  const fields = out.split('\0');
+  const changes: Changes = { paths: [], renames: new Map(), renamedFrom: new Map() };
+  for (let i = 0; i < fields.length; ) {
+    const status = fields[i++];
+    if (status === '') continue;
+    if (status.startsWith('R') || status.startsWith('C')) {
+      const [from, to] = [fields[i++], fields[i++]];
+      changes.paths.push(from, to);
+      if (status.startsWith('R')) {
+        changes.renames.set(to, from);
+        changes.renamedFrom.set(from, to);
+      }
+    } else changes.paths.push(fields[i++]);
+  }
+  return changes;
+}
 
 /** REQ-DLV-010: the exact `## Test changes` section, trimmed; empty when absent or when it only says none, n/a or no test changes. */
 export function extractTestChanges(body: string): string {
@@ -146,12 +173,36 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
   const commits = gitLines(repo, ['rev-list', '--reverse', '--first-parent', `${mergeBase}..${headSha}`]);
   if (commits.length === 0) return none;
   const timeline = [mergeBase, ...commits];
+  // Each commit's changes against its first parent, as `git log --first-parent` shows them, with renames found.
+  const steps = commits.map((c) => changesBetween(repo, `${c}^1`, c));
   const touched = new Set<string>();
-  for (const raw of gitLines(repo, ['log', '--format=', '--name-only', '--first-parent', `${mergeBase}..${headSha}`])) {
-    const rel = raw.trim().replace(/\\/g, '/');
-    if (TEST_FILE_RE.test(rel)) touched.add(rel);
+  for (const step of steps) {
+    for (const p of step.paths) if (TEST_FILE_RE.test(p)) touched.add(p);
+    // A test file renamed to a test file continues under its new path, unless a later commit touches the old path again.
+    for (const [to, from] of step.renames) if (TEST_FILE_RE.test(to) && TEST_FILE_RE.test(from)) touched.delete(from);
   }
   if (touched.size === 0) return none;
+  const resolveCache = new Map<string, Map<string, string>>();
+  /** The path at `toRev` of the file at `rel` in `fromRev`, following a rename between the two. */
+  const pathAt = (rel: string, fromRev: string, toRev: string): string => {
+    if (fromRev === toRev) return rel;
+    const key = `${fromRev}..${toRev}`;
+    const renames = resolveCache.get(key) ?? changesBetween(repo, fromRev, toRev).renamedFrom;
+    resolveCache.set(key, renames);
+    return renames.get(rel) ?? rel;
+  };
+  /** The file's path at each timeline revision, walking renames back from `rel`, its path at the head. */
+  const lineage = (rel: string): string[] => {
+    const paths: string[] = new Array<string>(timeline.length);
+    let cur = rel;
+    for (let k = steps.length - 1; k >= 0; k -= 1) {
+      paths[k + 1] = cur;
+      const from = steps[k].renames.get(cur);
+      if (from !== undefined && TEST_FILE_RE.test(from)) cur = from;
+    }
+    paths[0] = pathAt(cur, `${commits[0]}^1`, mergeBase);
+    return paths;
+  };
 
   const snapCache = new Map<string, Snap>();
   const snapAt = (rev: string, rel: string): Snap => {
@@ -206,10 +257,13 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
 
   const flagged = new Map<string, { message: string; names: string[] }>();
   const flagKey = (req: string, file: string, testName?: string): string => `${req}:${file}:${testName ?? ''}`;
+  // Every path the file had on the branch, so a `## Test changes` entry may name the old or the new path.
+  let filePaths: string[] = [];
   const add = (req: string, file: string, msg: string, testName?: string): void => {
     const key = flagKey(req, file, testName);
     if (flagged.has(key)) return;
-    const names = testName ? [testName, file] : [file];
+    const files = [file, ...filePaths.filter((p) => p !== file)];
+    const names = testName ? [testName, ...files] : files;
     flagged.set(key, { message: `ci:test-integrity: ${req} ${file}: ${msg}`, names });
   };
   // Items left to the base branch, keyed like `flagged`; the first commit in walk order words the line.
@@ -222,7 +276,9 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
 
   try {
     for (const rel of [...touched].sort()) {
-      const snaps = timeline.map((rev) => snapAt(rev, rel));
+      const paths = lineage(rel);
+      filePaths = [...new Set(paths)];
+      const snaps = timeline.map((rev, i) => snapAt(rev, paths[i]));
       const [baseSnap, headSnap] = [snaps[0], snaps[snaps.length - 1]];
       if (headSnap !== null) {
         let blockSkipAdded = false;
@@ -248,7 +304,8 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
         if (differing.length === 0 && !rawDrop) continue;
         // The branch made a change only if the commit differs from where it left the base branch, or the head differs
         // from the merge base. A missing file or test counts as a value: no block, zero assertions.
-        const forkSnap = snapAt(baseOf(rev), rel);
+        const fork = baseOf(rev);
+        const forkSnap = snapAt(fork, pathAt(paths[i], rev, fork));
         const changed: string[] = [];
         for (const [n, b] of differing) {
           if (forkSnap?.blocks.get(n) === b && headSnap?.blocks.get(n) === baseSnap?.blocks.get(n))
@@ -269,7 +326,7 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
           );
         const drop = lowered && !flagged.has(flagKey('REQ-BLD-046', rel));
         if (changed.length === 0 && !drop) continue;
-        const passed = passingAt(rev, rel);
+        const passed = passingAt(rev, paths[i]);
         for (const name of changed) {
           if (!passed.has(name)) continue;
           const act = headSnap === null || !headSnap.blocks.has(name) ? 'removed' : 'modified';
