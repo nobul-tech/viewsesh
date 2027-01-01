@@ -23811,6 +23811,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/ci/test/dependency-gate-advisories.test.ts",
             "tools/ci/test/dependency-gate.test.ts",
             "tools/ci/test/pin-bump.test.ts"
           ],
@@ -53492,6 +53493,7 @@
             "tools/agent-hooks/test/test-first-symlink-hardening.test.ts",
             "tools/agent-hooks/test/test-first.test.ts",
             "tools/agent-sync/test/soft-budgets.test.ts",
+            "tools/ci/test/pin-bump.test.ts",
             "tools/ci/test/pr-preflight.test.ts",
             "tools/governance/test/soft-caps.test.ts",
             "tools/harness-eval/test/validate-cases.test.ts",

@@ -2106,6 +2106,14 @@ test('REQ-BLD-273 pin-bump fast-tracks a 10-day-old v4.39.7 above the pinned v4.
     [tagRefUrl('v4.39.7')]: tagRef(V4_39_7({ lightweight: true })),
     [defaultsUrl(CQL_V4397_SHA)]: { body: cqlDefaults('2.27.7', '2.27.6') },
     [`${CQL_REL}codeql-bundle-v2.27.7`]: { body: { tag_name: 'codeql-bundle-v2.27.7', published_at: bundlePublished } },
+    // Synthetic: at this `now` the other pins' candidates are also younger than 30 days, so their repository advisories are read
+    // (REQ-BLD-278); each list is served empty, since an unanswered list (HTTP 404) is a failed read that exits 1 (#552).
+    ...Object.fromEntries(
+      ['python/cpython', 'npm/cli', 'cli/cli', 'zizmorcore/zizmor-action', 'zizmorcore/zizmor'].map((repo) => [
+        `https://api.github.com/repos/${repo}/security-advisories`,
+        { body: [] },
+      ]),
+    ),
   });
   const r = await runCql(recordedPinRepo(t), routes, { now });
   assert.equal(r.res.exitCode, 0, r.detail);

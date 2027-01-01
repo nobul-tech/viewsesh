@@ -140,11 +140,22 @@ function parseChecksums(text: string): Map<string, string> {
   }
   return map;
 }
-async function checkGate(s: RunCtx, pubMs: number, slug: string, cur: string, next: string, flag = false) {
+/**
+ * REQ-BLD-133's security fast track for a candidate younger than 30 days: admitted when an advisory of the repository `slug`
+ * names a patched version above `cur` and at or below `next`. The repository list is read as REQ-BLD-278's read of it (every
+ * page, REQ-BLD-271's retries, once per run); a failed read admits nothing, is reported in `s.errors` naming the pin, the
+ * endpoint and the status (exit 1) and stops every fast track of `pin` in this run (REQ-BLD-278, REQ-HRN-071).
+ */
+async function checkGate(s: RunCtx, pin: string, pubMs: number, slug: string, cur: string, next: string, flag = false) {
   if (flag) return { ok: true, adv: 'nodejs-index-security' as string | undefined };
   if (s.nowMs >= pubMs + AGE_MS) return { ok: true, adv: undefined as string | undefined };
-  const res = await httpGet(`${GH}/repos/${slug}/security-advisories`, s.ctx);
-  for (const adv of res.ok && Array.isArray(res.data) ? res.data : []) {
+  if (s.advBlocked.has(pin)) return { ok: false, adv: undefined as string | undefined };
+  const list = await advRead(s, `${GH}/repos/${slug}/security-advisories`);
+  if (list.failure !== undefined) {
+    advFailed(s, pin, list.failure);
+    return { ok: false, adv: undefined as string | undefined };
+  }
+  for (const adv of list.items) {
     if (!isObj(adv) || adv.withdrawn_at || adv.state === 'withdrawn' || !Array.isArray(adv.vulnerabilities)) continue;
     for (const v of adv.vulnerabilities) {
       const p = isObj(v) ? (str(v.first_patched_version) ?? str(v.patched_versions)) : undefined;
@@ -408,8 +419,8 @@ async function evalZizmor(s: RunCtx) {
       const times = urls.map((u) => (isObj(u) ? parseMs(str(u.upload_time_iso_8601)) : undefined)).filter((n): n is number => n !== undefined);
       if (times.length === 0) continue;
       const pubMs = Math.max(c.pubMs, ...times);
-      let gate = await checkGate(s, pubMs, repo, curTag.replace(/^v/, ''), c.ver);
-      if (!gate.ok && cmpVer(cliVer, curVer) > 0) gate = await checkGate(s, pubMs, 'zizmorcore/zizmor', curVer, cliVer);
+      let gate = await checkGate(s, 'zizmor', pubMs, repo, curTag.replace(/^v/, ''), c.ver);
+      if (!gate.ok && cmpVer(cliVer, curVer) > 0) gate = await checkGate(s, 'zizmor', pubMs, 'zizmorcore/zizmor', curVer, cliVer);
       if (!gate.ok) continue;
       if (s.nowMs < pubMs + AGE_MS) {
         // REQ-BLD-278: the Action counts under its <owner>/<repo> at its release tag's version, the CLI under zizmorcore/zizmor and zizmor.
@@ -526,6 +537,20 @@ async function readPages(ctx: FetchCtx, firstUrl: string): Promise<{ items: unkn
 /** The GHSA identifier as a summary line prints it: the validated form as is, anything else in rejected-value form in a code span. */
 const idOf = (id: unknown): string => (typeof id === 'string' && GHSA_RE.test(id) ? id : spanOf(id));
 const ADV_RERUN = 'Rerun pins.yml once the GitHub API recovers or the advisory range reader in tools/ci/src/dependency-gate.ts is corrected.';
+/** REQ-BLD-278: one read of each advisory list per run, shared by the fast-track admission and the cover check. */
+function advRead(s: RunCtx, url: string): Promise<AdvRead> {
+  let pending = s.advReads.get(url);
+  if (pending === undefined) {
+    pending = readPages(s.ctx, url);
+    s.advReads.set(url, pending);
+  }
+  return pending;
+}
+/** REQ-BLD-278: a failed advisory read stops every fast track of `pin` in this run and is reported naming the endpoint and status (exit 1). */
+function advFailed(s: RunCtx, pin: string, failure: string): void {
+  s.advBlocked.add(pin);
+  fail(s, pin, 'advisory-block', `advisories page ${failure}; no candidate of ${pin} is fast-tracked in this run (REQ-BLD-278)`, ADV_RERUN);
+}
 /**
  * REQ-BLD-278: whether a candidate younger than 30 days may be fast-tracked. It reads REQ-BLD-277's sources for the pin (its own
  * repository list, given as `<owner>/<repo>` or as the items already read, and the reviewed global lists of `globals`) and returns
@@ -543,14 +568,7 @@ async function fastTrackBlock(
 ): Promise<string | undefined> {
   const BLOCKED = 'an advisory read failed or a counted advisory entry could not be read, so no candidate of this pin is fast-tracked in this run';
   if (s.advBlocked.has(pin)) return BLOCKED;
-  const read = (url: string): Promise<AdvRead> => {
-    let pending = s.advReads.get(url);
-    if (pending === undefined) {
-      pending = readPages(s.ctx, url);
-      s.advReads.set(url, pending);
-    }
-    return pending;
-  };
+  const read = (url: string): Promise<AdvRead> => advRead(s, url);
   const names = [...(typeof repo === 'string' ? [repo] : [CQL_REPO]), ...globals.map(([, affects]) => affects), ...keys];
   const lists: Array<Promise<AdvRead>> = [
     typeof repo === 'string' ? read(`${GH}/repos/${repo}/security-advisories`) : Promise.resolve({ items: repo }),
@@ -560,8 +578,7 @@ async function fastTrackBlock(
   for (const pending of lists) {
     const list = await pending;
     if (list.failure !== undefined) {
-      s.advBlocked.add(pin);
-      fail(s, pin, 'advisory-block', `advisories page ${list.failure}; no candidate of ${pin} is fast-tracked in this run (REQ-BLD-278)`, ADV_RERUN);
+      advFailed(s, pin, list.failure);
       return BLOCKED;
     }
     found.push(...advisoryFindings(list.items, names, version));
@@ -595,7 +612,7 @@ async function fastTrackGate(
   keys: string[],
   flag = false,
 ) {
-  const gate = await checkGate(s, pubMs, slug, cur, next, flag);
+  const gate = await checkGate(s, pin, pubMs, slug, cur, next, flag);
   if (!gate.ok || s.nowMs >= pubMs + AGE_MS) return gate;
   const blocked = await fastTrackBlock(s, pin, next, slug, globals, keys);
   if (blocked === undefined) return gate;
