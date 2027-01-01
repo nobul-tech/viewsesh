@@ -2042,6 +2042,34 @@ function isValidReservedRangeEnd(textRaw: string, idx: number, endToken: string,
   return allowedStarts.has(m[1]);
 }
 
+// #477: after a full REQ-<AREA>-<NNN> (or its range end), bare three-digit numbers that continue the same comma or
+// `and` list resolve to IDs of that area. A sentence end, a semicolon, an intervening word or the block end closes
+// the list; one-, two- and four-digit numbers never resolve.
+const REQ_ANCHOR_RANGE_TAIL_RE = /^`?(?:\s+[Tt][Oo]\s+|\s*(?:[\u2013-]|\.\.)\s*)`?(?:REQ-[A-Z]+-)?\d+`?(?![A-Za-z0-9_])/;
+const REQ_CONTINUATION_RE = /^`?(?:\s*,\s*(?:and\s+)?|\s+and\s+)`?(\d{3})(?![A-Za-z0-9_])`?/;
+const REQ_CONTINUATION_RANGE_TAIL_RE = /^(?:\s+[Tt][Oo]\s+|\s*(?:[\u2013-]|\.\.)\s*)`?\d+(?![A-Za-z0-9_])`?/;
+
+/** Bare continuation numbers after the full requirement ID at `idx`, as resolved IDs with their text offsets. */
+function findReqContinuations(textRaw: string, idx: number, token: string): Array<{ id: string; offset: number; length: number }> {
+  const area = token.slice(0, token.lastIndexOf('-'));
+  let pos = idx + token.length;
+  const rangeTail = REQ_ANCHOR_RANGE_TAIL_RE.exec(textRaw.slice(pos));
+  if (rangeTail !== null) pos += rangeTail[0].length;
+  const out: Array<{ id: string; offset: number; length: number }> = [];
+  for (;;) {
+    const rest = textRaw.slice(pos);
+    const m = REQ_CONTINUATION_RE.exec(rest);
+    if (m === null) break;
+    const num = m[1];
+    out.push({ id: `${area}-${num}`, offset: pos + m[0].lastIndexOf(num), length: num.length });
+    pos += m[0].length;
+    // A continuation may itself start a range (`170` to `199`); the list goes on after its end.
+    const contRange = REQ_CONTINUATION_RANGE_TAIL_RE.exec(textRaw.slice(pos));
+    if (contRange !== null) pos += contRange[0].length;
+  }
+  return out;
+}
+
 type BlockScanPolicy = {
   file: string;
   checkNonexistent: boolean;
@@ -2123,14 +2151,24 @@ function scanTextForIdsRfiShorthand(
 
     // 3. REQ-GOV-087: Requirement IDs (REQ-<AREA>-<NNN>) and bounded interior range checks (<= 200 span)
     const emittedSupersededReqs = new Set<string>();
+    const anchors: Array<{ token: string; idx: number; len: number; continuation: boolean }> = [];
+    const seenContinuationOffsets = new Set<number>();
     for (const m of textRaw.matchAll(REQ_ID_RE)) {
-      const token = m[0];
       const idx = m.index ?? 0;
+      anchors.push({ token: m[0], idx, len: m[0].length, continuation: false });
+      for (const c of findReqContinuations(textRaw, idx, m[0])) {
+        if (seenContinuationOffsets.has(c.offset)) continue;
+        seenContinuationOffsets.add(c.offset);
+        anchors.push({ token: c.id, idx: c.offset, len: c.length, continuation: true });
+      }
+    }
+    for (const { token, idx, len, continuation } of anchors) {
       const line = offsetToLine(lineOffsetsRaw, idx);
+      if (continuation && emittedSupersededReqs.has(`${line}:${token}`)) continue;
       const meta = registry.reqsById.get(token);
       if (meta === undefined) {
         if (policy.checkNonexistent) {
-          const tail = textRaw.slice(idx + token.length);
+          const tail = textRaw.slice(idx + len);
           const isValidReservedStart = registry.reservedReqRangeStarts.has(token) && RESERVED_RANGE_TAIL_RE.test(tail);
           const isValidReservedEnd = isValidReservedRangeEnd(textRaw, idx, token, registry);
           if (!isValidReservedStart && !isValidReservedEnd) {
@@ -2140,13 +2178,13 @@ function scanTextForIdsRfiShorthand(
               severity: 'error',
               rule: 'nonexistent-id',
               token,
-              found: `cites undefined requirement identifier ${token}.`,
+              found: `cites undefined requirement identifier ${token}${continuation ? ` (written as list continuation "${token.slice(-3)}")` : ''}.`,
               fix: `Document author replaces ${token} with a defined requirement ID from rfcs/ (or pairs a reserved range start with range syntax).`,
               retest,
             });
           }
         }
-      } else if (meta.superseded && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
+      } else if (meta.superseded && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + len)) {
         const succs = meta.activeSuccessors;
         const succText = succs.length > 0 ? `active successor ${succs.join(', ')}` : 'its active replacement';
         const reasonText =
@@ -2162,7 +2200,7 @@ function scanTextForIdsRfiShorthand(
           severity: 'error',
           rule: 'superseded-req',
           token,
-          found: `cites superseded requirement ${token} (${reasonText}).`,
+          found: `cites superseded requirement ${token} (${continuation ? `written as list continuation "${token.slice(-3)}"; ` : ''}${reasonText}).`,
           fix: `Document author replaces ${token} with ${succText} (or uses explicit lineage syntax).`,
           retest,
         });

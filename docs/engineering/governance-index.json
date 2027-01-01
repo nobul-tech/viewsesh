@@ -17951,7 +17951,10 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-117"
+        "REQ-BLD-117",
+        "REQ-BLD-118",
+        "REQ-BLD-124",
+        "REQ-BLD-125"
       ]
     },
     "REQ-BLD-066": {
@@ -19571,7 +19574,9 @@
       ],
       "rfc": "0008",
       "superseded_by": [
-        "REQ-BLD-120"
+        "REQ-BLD-120",
+        "REQ-BLD-121",
+        "REQ-BLD-127"
       ]
     },
     "REQ-BLD-097": {

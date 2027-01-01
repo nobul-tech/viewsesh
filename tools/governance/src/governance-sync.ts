@@ -1000,12 +1000,22 @@ function extractIssueRefs(text: string): string[] {
   return uniqueSorted(found);
 }
 
+const SUPERSEDED_CONTINUATION_RE = /^`?(?:\s*,\s*(?:and\s+)?|\s+and\s+)`?(\d{3})(?![A-Za-z0-9_])`?/;
+
 function extractSupersededByReqs(reqText: string, selfId: string): string[] {
   const m = /^Superseded by\b([^.(\n]*)/i.exec(reqText.trim());
   const clause = m ? m[1] : '';
   const found: string[] = [];
   for (const hit of clause.matchAll(REQ_ID_GLOBAL_RE)) {
     if (hit[0] !== selfId) found.push(hit[0]);
+    // #477: bare three-digit numbers continuing the comma or `and` list resolve to IDs of the same area.
+    const area = hit[0].slice(0, hit[0].lastIndexOf('-'));
+    let rest = clause.slice((hit.index ?? 0) + hit[0].length);
+    for (let c = SUPERSEDED_CONTINUATION_RE.exec(rest); c !== null; c = SUPERSEDED_CONTINUATION_RE.exec(rest)) {
+      const id = `${area}-${c[1]}`;
+      if (id !== selfId) found.push(id);
+      rest = rest.slice(c[0].length);
+    }
   }
   return uniqueSorted(found);
 }
