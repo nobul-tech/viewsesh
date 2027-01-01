@@ -1030,4 +1030,4 @@ None.
   `tools/features/src/features-check.ts` and
   `tools/repo-check/src/workflows.ts`.
 - S5: `docs/decisions.md` (`D2f16-044`, `D2f16-048`) and issue `#528` at
-  `ab530f45` (2026-12-31).
+  `d3833396` (2026-12-31).

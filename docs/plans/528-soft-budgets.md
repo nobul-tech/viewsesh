@@ -10,8 +10,9 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
-v1.0 (2026-12-31): first version, written with the requirement rows and the
-first review round.
+v1.1 (2026-12-31): names the owner of the sequence and records the second
+review round's deferred findings. v1.0 (2026-12-31): first version, written
+with the requirement rows and the first review round.
 
 ## Where the work stands
 
@@ -28,6 +29,10 @@ first review round.
 
 ## Sequence
 
+Owner: the agent the session commander assigns to the code of
+[#528][528]; it carries every step below and the citation sweep, and
+reports to the session commander.
+
 1. **Failing tests.** Requirement-named tests for the six rows, committed
    before the code, with a pre-implementation review (`REQ-PRC-134`).
 2. **Generators.** `tools/agent-sync/src/sync.ts`: replace the hard
@@ -36,7 +41,9 @@ first review round.
    cap soft (`REQ-HRN-296`). `tools/governance/src/governance-sync.ts`:
    turn the two `rfc-summary.md` cap diagnostics into warnings and write
    the `overflows` array (`REQ-GOV-077`, `REQ-GOV-078`). One shared helper
-   reads the carried `Since` value and resolves `HEAD`.
+   reads the carried `Since` value and resolves `HEAD`. Commit the
+   regenerated `docs/engineering/governance-index.json` and
+   `docs/engineering/context-profiles.md` in the same pull request.
 3. **Existing tests.** Adjust the tests that assert the old failures, each
    listed under `## Test changes` in the pull request (`REQ-BLD-045`): in
    `tools/agent-sync/test/sync.test.ts` the budget cases named for
@@ -110,10 +117,26 @@ From `0005-agent-harness-review-v1.36-2027-01-01-03-56.md`:
 - `R1-REC-05`: name who reads the overflow record and when a standing row
   is reviewed.
 
+From `0005-agent-harness-review-v1.36-2027-01-01-04-32.md`:
+
+- `R2-RISK-01`: the tests pin what a run writes for a row whose `Since` is
+  `none` once `HEAD` names a commit.
+- `R2-REC-02`: "Context profiles" says what the brief names stays
+  selected up to the bound; the next edit of that sentence cites
+  `REQ-HRN-173`, whose report-the-gap action applies above the bound.
+- Sources: the pull request replaces the branch commit cited in row `S10`
+  of RFC-0005, and in source `S5` of RFC-0040, with a commit on `main`, and
+  `REF-0005-12` gains a dated vendor figure for the context window.
+
 From `0040-governance-lifecycle-review-v1.12-2027-01-01-03-56.md`:
 
-- `R1-RISK-02`, remaining part: the form of the `HEAD` lookup joins the
-  hardening list of RFC-0040 "Security and privacy" with the code.
+- `R1-RISK-02`, remaining part: the `HEAD` lookup reads only the checkout
+  whose top level is the root, with inherited `GIT_*` variables removed,
+  and gives `none` when the root is not the top level of a checkout or git
+  cannot be run. Tests cover a root nested in another checkout, a root
+  outside any checkout and an inherited `GIT_DIR`. The form of the lookup
+  joins the hardening list of RFC-0040 "Security and privacy" with the
+  code.
 - `R1-RISK-03`: the environment proof of `since` in a real checkout, a
   linked worktree included.
 - `R1-RISK-06`: the order in [Sequence](#sequence) and the rollback above
