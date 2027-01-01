@@ -6,7 +6,7 @@ description: "Use when preparing, opening, editing or squash-merging a viewsesh 
 
 # Pull request shipping
 
-Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
+Ship one pull request (`D65ce-023`, `D0ea4-001`) under
 [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md).
 
 ## Steps
@@ -32,7 +32,8 @@ Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
 4. **Record verdicts.** List `- <path>: pass`/`fixed` in `## Doc review`,
    paste compliance blocks in `## Compliance review`, record code review before
    opening (`REQ-DLV-003`–`007`, `D65ce-022`).
-5. **Pre-flight.** Run
+5. **Pre-flight.** Run `git fetch origin main` (if it moved, update the
+   branch per `D2f16-040` if needed, rerun step 2), then
    `npm run pr:preflight -- --body-file <scratch>/pr-body.md --title "<title>"`
    (`--network` on dep edits; `--edit` on unchanged title; `REQ-DLV-009`,
    `013`, `015`). Checks `## AI assistance` and local attestation JSON. Fix
@@ -70,5 +71,4 @@ Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
 ## Completion criteria
 
 - Merged, `attest check-commit` exits 0, post-merge `ci.yml` is green, and the
-  worktree is retired
-  ([DoD](../../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)).
+  worktree is retired (RFC-0016 definition of done).
