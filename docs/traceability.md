@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 88 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 168 | 112 | 56 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 168 | 117 | 51 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -169,6 +169,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-271 | 0008 | `tools/ci/test/pin-bump.test.ts` |
 | REQ-BLD-272 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-273 | 0008 | `tools/ci/test/pin-bump.test.ts` |
+| REQ-BLD-274 | 0008 | `tools/ci/test/dependency-gate-advisories.test.ts` |
+| REQ-BLD-275 | 0008 | `tools/ci/test/dependency-gate-advisories.test.ts`, `tools/ci/test/dependency-gate.test.ts` |
+| REQ-BLD-276 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
+| REQ-BLD-277 | 0008 | `tools/ci/test/dependency-gate-advisories.test.ts` |
+| REQ-BLD-278 | 0008 | `tools/ci/test/pin-bump.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -1140,11 +1145,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-234 | 0008 |
 | REQ-BLD-242 | 0008 |
 | REQ-BLD-243 | 0008 |
-| REQ-BLD-274 | 0008 |
-| REQ-BLD-275 | 0008 |
-| REQ-BLD-276 | 0008 |
-| REQ-BLD-277 | 0008 |
-| REQ-BLD-278 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |

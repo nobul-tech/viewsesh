@@ -22919,12 +22919,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/ci/test/dependency-gate.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -22965,12 +22961,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/tool-pins.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -23974,8 +23966,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/dependency-gate-advisories.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -24033,8 +24029,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/dependency-gate-advisories.test.ts",
+            "tools/ci/test/dependency-gate.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -24091,8 +24092,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/tool-pins.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -24144,8 +24149,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/dependency-gate-advisories.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
         }
       },
       "features": [
@@ -24197,8 +24207,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/ci/test/pin-bump.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [

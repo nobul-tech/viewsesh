@@ -1,0 +1,3789 @@
+{
+  "provenance": {
+    "source": "Unauthenticated public responses of the GitHub REST API (repository security advisories and reviewed global advisories) and of the OSV API (api.osv.dev). Only response bodies and the Link response header are kept; no request headers, tokens, cookies, rate-limit or request-id headers.",
+    "recorded_from": "2027-01-01T01:14:00Z",
+    "recorded_to": "2027-01-01T01:14:32Z",
+    "scrubbed_to": {
+      "github": [
+        "[].ghsa_id",
+        "[].cve_id",
+        "[].type",
+        "[].severity",
+        "[].state",
+        "[].published_at",
+        "[].withdrawn_at",
+        "[].vulnerabilities[].package.ecosystem",
+        "[].vulnerabilities[].package.name",
+        "[].vulnerabilities[].vulnerable_version_range",
+        "[].vulnerabilities[].patched_versions",
+        "[].vulnerabilities[].first_patched_version",
+        "the Link response header"
+      ],
+      "osv": [
+        "vulns[].id",
+        "vulns[].aliases",
+        "vulns[].withdrawn",
+        "vulns[].database_specific.severity",
+        "vulns[].affected[].package",
+        "vulns[].affected[].ranges[].type",
+        "vulns[].affected[].ranges[].events"
+      ]
+    },
+    "note": "A field is kept only where upstream sent it: repository advisories carry state and patched_versions, reviewed global advisories carry type and first_patched_version.",
+    "rerecord": "Rerun each page's unauthenticated curl command (no token, no Authorization header; -q skips any curlrc), following a Link rel=\"next\" URL when one is sent, keep only the scrubbed_to fields, then rerun the (recorded) tests, whose hand-checked values name what a changed upstream list moves."
+  },
+  "responses": {
+    "global:actions:actions/checkout": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=actions&affects=actions%2Fcheckout&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=actions&affects=actions%2Fcheckout&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:19Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "global:actions:github/codeql-action": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=actions&affects=github%2Fcodeql-action&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=actions&affects=github%2Fcodeql-action&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:16Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-vqf5-2xx6-9wfm",
+              "cve_id": "CVE-2025-24362",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2025-01-24T18:44:55Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "actions",
+                    "name": "github/codeql-action"
+                  },
+                  "vulnerable_version_range": ">= 3.26.11, <= 3.28.2",
+                  "first_patched_version": "3.28.3"
+                },
+                {
+                  "package": {
+                    "ecosystem": "actions",
+                    "name": "github/codeql-action"
+                  },
+                  "vulnerable_version_range": ">= 2.26.11, < 3.0.0",
+                  "first_patched_version": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "global:actions:zizmorcore/zizmor-action": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=actions&affects=zizmorcore%2Fzizmor-action&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=actions&affects=zizmorcore%2Fzizmor-action&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:17Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "global:go:github.com/cli/cli": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Fcli%2Fcli&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Fcli%2Fcli&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:26Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-crc3-h8v6-qh57",
+              "cve_id": "CVE-2026-45803",
+              "type": "reviewed",
+              "severity": "low",
+              "published_at": "2026-05-19T19:37:01Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "< 2.92.0",
+                  "first_patched_version": "2.92.0"
+                },
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli"
+                  },
+                  "vulnerable_version_range": ">= 1.6.0, <= 1.14.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-2m9h-r57g-45pj",
+              "cve_id": "CVE-2024-54132",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2024-12-04T15:32:45Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "< 2.63.1",
+                  "first_patched_version": "2.63.1"
+                },
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli"
+                  },
+                  "vulnerable_version_range": "<= 1.14.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-p2h2-3vg9-4p87",
+              "cve_id": "CVE-2024-52308",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2024-11-14T17:39:01Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= 2.61.0",
+                  "first_patched_version": "2.62.0"
+                },
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli"
+                  },
+                  "vulnerable_version_range": "< 2.62.0",
+                  "first_patched_version": "2.62.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-fqfh-778m-2v32",
+              "cve_id": null,
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2022-02-11T23:41:11Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli"
+                  },
+                  "vulnerable_version_range": "< 1.2.1",
+                  "first_patched_version": "1.2.1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "global:go:github.com/cli/cli/v2": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Fcli%2Fcli%2Fv2&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Fcli%2Fcli%2Fv2&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:27Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-8cg3-r6g9-fpg2",
+              "cve_id": "CVE-2026-59831",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2026-11-24T22:26:25Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= 2.10.0, < 2.96.0",
+                  "first_patched_version": "2.96.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-mm27-mwq9-fr5g",
+              "cve_id": "CVE-2026-64655",
+              "type": "reviewed",
+              "severity": "low",
+              "published_at": "2026-10-15T18:08:20Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "< 2.97.0",
+                  "first_patched_version": "2.97.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-4fjg-2h4q-fwg3",
+              "cve_id": "CVE-2026-64653",
+              "type": "reviewed",
+              "severity": "low",
+              "published_at": "2026-10-15T18:07:14Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "< 2.97.0",
+                  "first_patched_version": "2.97.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-cg6r-mpgc-h9mm",
+              "cve_id": "CVE-2026-64652",
+              "type": "reviewed",
+              "severity": "low",
+              "published_at": "2026-10-15T18:05:19Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "< 2.97.0",
+                  "first_patched_version": "2.97.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-8xvp-7hj6-mcj9",
+              "cve_id": "CVE-2026-48501",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-05-29T15:30:13Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= 2.92.0",
+                  "first_patched_version": "2.93.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-crc3-h8v6-qh57",
+              "cve_id": "CVE-2026-45803",
+              "type": "reviewed",
+              "severity": "low",
+              "published_at": "2026-05-19T19:37:01Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "< 2.92.0",
+                  "first_patched_version": "2.92.0"
+                },
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli"
+                  },
+                  "vulnerable_version_range": ">= 1.6.0, <= 1.14.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-fgw4-v983-mgp8",
+              "cve_id": "CVE-2025-25204",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2025-02-14T17:19:14Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= 2.49.0, < 2.67.0",
+                  "first_patched_version": "2.67.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-2m9h-r57g-45pj",
+              "cve_id": "CVE-2024-54132",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2024-12-04T15:32:45Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "< 2.63.1",
+                  "first_patched_version": "2.63.1"
+                },
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli"
+                  },
+                  "vulnerable_version_range": "<= 1.14.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-jwcm-9g39-pmcw",
+              "cve_id": "CVE-2024-53858",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2024-11-27T21:43:05Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= 2.62.0",
+                  "first_patched_version": "2.63.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-p2h2-3vg9-4p87",
+              "cve_id": "CVE-2024-52308",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2024-11-14T17:39:01Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= 2.61.0",
+                  "first_patched_version": "2.62.0"
+                },
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli"
+                  },
+                  "vulnerable_version_range": "< 2.62.0",
+                  "first_patched_version": "2.62.0"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "global:go:github.com/cli/cli/v3": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Fcli%2Fcli%2Fv3&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Fcli%2Fcli%2Fv3&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:28Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "global:go:github.com/rhysd/actionlint": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Frhysd%2Factionlint&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Frhysd%2Factionlint&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:30Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "global:go:github.com/rhysd/actionlint/v2": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Frhysd%2Factionlint%2Fv2&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=go&affects=github.com%2Frhysd%2Factionlint%2Fv2&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:31Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "global:npm:@xmldom/xmldom": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=npm&affects=%40xmldom%2Fxmldom&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=npm&affects=%40xmldom%2Fxmldom&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:24Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-c7q8-3ch8-vqpv",
+              "cve_id": "CVE-2026-83616",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:03:28Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-jxjr-3g7g-3944",
+              "cve_id": "CVE-2026-83617",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:03:17Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-27p8-2357-5qqv",
+              "cve_id": "CVE-2026-83608",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:02:51Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-3px3-54cx-rmw9",
+              "cve_id": "CVE-2026-83609",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:02:33Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-vr34-hp96-76pp",
+              "cve_id": "CVE-2026-83618",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:02:25Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.10, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6h8r-xr42-gp59",
+              "cve_id": "CVE-2026-83611",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2026-09-08T21:02:13Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-8344-3jmq-59r6",
+              "cve_id": "CVE-2026-83613",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:01:31Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-x4fp-j954-r2f4",
+              "cve_id": "CVE-2026-83619",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:01:09Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-965w-775f-mr7g",
+              "cve_id": "CVE-2026-83615",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:00:52Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.1.5, <= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-93r5-fhx6-vmg9",
+              "cve_id": "CVE-2026-83614",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T21:00:41Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.3.0, <= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6mj3-qw4j-hgrw",
+              "cve_id": "CVE-2026-83612",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T20:59:54Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0-beta.1, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-g53g-w8rj-fmg7",
+              "cve_id": "CVE-2026-83606",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T20:31:50Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0-beta.9, <= 0.9.10",
+                  "first_patched_version": "0.9.11"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-w2rr-34g9-rvrj",
+              "cve_id": "CVE-2026-83607",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T20:31:08Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.10",
+                  "first_patched_version": "0.9.11"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.13",
+                  "first_patched_version": "0.8.14"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-4w3w-2rp5-g8jm",
+              "cve_id": "CVE-2026-83605",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-09-08T20:30:51Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.10",
+                  "first_patched_version": "0.9.11"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.13",
+                  "first_patched_version": "0.8.14"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6gmq-8vp8-gcm6",
+              "cve_id": "CVE-2026-83610",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2026-09-02T15:18:20Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "first_patched_version": "0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "first_patched_version": "0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-2v35-w6hq-6mfw",
+              "cve_id": "CVE-2026-41673",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-04-22T20:23:57Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "first_patched_version": "0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "first_patched_version": "0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-f6ww-3ggp-fr8h",
+              "cve_id": "CVE-2026-41674",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-04-22T20:19:12Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "first_patched_version": "0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "first_patched_version": "0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-x6wf-f3px-wcqx",
+              "cve_id": "CVE-2026-41675",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-04-22T20:17:58Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "first_patched_version": "0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "first_patched_version": "0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-j759-j44w-7fr8",
+              "cve_id": "CVE-2026-41672",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-04-22T20:16:07Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "first_patched_version": "0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "first_patched_version": "0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-wh4c-j3r5-mjhp",
+              "cve_id": "CVE-2026-34601",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-04-01T00:19:06Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.12",
+                  "first_patched_version": "0.8.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.9",
+                  "first_patched_version": "0.9.9"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-crh6-fp67-6883",
+              "cve_id": "CVE-2022-39353",
+              "type": "reviewed",
+              "severity": "critical",
+              "published_at": "2022-11-01T17:29:11Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.7.7",
+                  "first_patched_version": "0.7.7"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.8.0, < 0.8.4",
+                  "first_patched_version": "0.8.4"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0-beta.1, < 0.9.0-beta.4",
+                  "first_patched_version": "0.9.0-beta.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-9pgh-qqpf-7wqj",
+              "cve_id": "CVE-2022-37616",
+              "type": "reviewed",
+              "severity": "critical",
+              "published_at": "2022-10-11T20:42:57Z",
+              "withdrawn_at": "2022-11-08T19:35:06Z",
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "= 0.9.0-beta.1",
+                  "first_patched_version": "0.9.0-beta.2"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.8.0, < 0.8.3",
+                  "first_patched_version": "0.8.3"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.7.6",
+                  "first_patched_version": "0.7.6"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-5fg8-2547-mr8q",
+              "cve_id": "CVE-2021-32796",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2021-08-03T16:57:05Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "first_patched_version": null
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.7.0",
+                  "first_patched_version": "0.7.0"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "global:npm:npm": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=npm&affects=npm&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=npm&affects=npm&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:20Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-3966-f6p6-2qr9",
+              "cve_id": "CVE-2026-0775",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-01-23T06:31:24Z",
+              "withdrawn_at": "2026-02-06T22:28:42Z",
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "<= 11.8.0",
+                  "first_patched_version": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-hj9c-8jmm-8c52",
+              "cve_id": "CVE-2022-29244",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2022-06-02T15:37:27Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": ">= 7.9.0, < 8.11.0",
+                  "first_patched_version": "8.11.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-ph34-pc88-72gc",
+              "cve_id": "CVE-2018-7408",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2022-05-13T01:53:21Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "< 5.7.1",
+                  "first_patched_version": "5.7.1"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-v3jv-wrf4-5845",
+              "cve_id": "CVE-2013-4116",
+              "type": "reviewed",
+              "severity": "low",
+              "published_at": "2020-09-01T16:03:34Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "< 1.3.3",
+                  "first_patched_version": "1.3.3"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-93f3-23rq-pjfp",
+              "cve_id": "CVE-2020-15095",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2020-07-07T18:56:16Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "< 6.14.6",
+                  "first_patched_version": "6.14.6"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-4328-8hgf-7wjr",
+              "cve_id": "CVE-2019-16777",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2019-12-13T15:39:32Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "< 6.13.4",
+                  "first_patched_version": "6.13.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-x8qc-rrcw-4r46",
+              "cve_id": "CVE-2019-16776",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2019-12-13T15:39:26Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "< 6.13.3",
+                  "first_patched_version": "6.13.3"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-m6cx-g6qm-p2cx",
+              "cve_id": "CVE-2019-16775",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2019-12-13T15:39:19Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "< 6.13.3",
+                  "first_patched_version": "6.13.3"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-m5h6-hr3q-22h5",
+              "cve_id": "CVE-2016-3956",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2018-07-31T22:58:35Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "<= 2.15.0",
+                  "first_patched_version": "2.15.1"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": ">= 3.0.0, <= 3.8.2",
+                  "first_patched_version": "3.8.3"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "global:npm:ws": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=npm&affects=ws&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=npm&affects=ws&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:23Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-8862-65x6-997w",
+              "cve_id": "CVE-2026-162250",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-12-31T00:23:09Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 2.0.0, < 5.2.10",
+                  "first_patched_version": "5.2.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.9",
+                  "first_patched_version": "6.2.9"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.5.16",
+                  "first_patched_version": "7.5.16"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.23.4",
+                  "first_patched_version": "8.23.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-25qv-j4h4-x525",
+              "cve_id": "CVE-2026-162251",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-12-31T00:19:33Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 2.0.0, < 5.2.10",
+                  "first_patched_version": "5.2.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.9",
+                  "first_patched_version": "6.2.9"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.5.16",
+                  "first_patched_version": "7.5.16"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.23.4",
+                  "first_patched_version": "8.23.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-w7p6-25gg-jppr",
+              "cve_id": "CVE-2026-162252",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-12-30T21:17:40Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 5.0.0, < 5.2.9",
+                  "first_patched_version": "5.2.9"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.8",
+                  "first_patched_version": "6.2.8"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.5.15",
+                  "first_patched_version": "7.5.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.23.2",
+                  "first_patched_version": "8.23.2"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-rx28-c24h-x234",
+              "cve_id": "CVE-2026-162253",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-12-30T21:10:48Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": "< 5.2.9",
+                  "first_patched_version": "5.2.9"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.8",
+                  "first_patched_version": "6.2.8"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.5.15",
+                  "first_patched_version": "7.5.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.23.2",
+                  "first_patched_version": "8.23.2"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-37g9-w4hg-h9qr",
+              "cve_id": "CVE-2026-140009",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-12-01T18:12:48Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": "< 5.2.8",
+                  "first_patched_version": "5.2.8"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.7",
+                  "first_patched_version": "6.2.7"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.5.14",
+                  "first_patched_version": "7.5.14"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.23.0",
+                  "first_patched_version": "8.23.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-96hv-2xvq-fx4p",
+              "cve_id": "CVE-2026-48779",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-06-15T16:34:23Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 1.1.0, < 5.2.5",
+                  "first_patched_version": "5.2.5"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.4",
+                  "first_patched_version": "6.2.4"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.5.11",
+                  "first_patched_version": "7.5.11"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.21.0",
+                  "first_patched_version": "8.21.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-58qx-3vcg-4xpx",
+              "cve_id": "CVE-2026-45736",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2026-05-18T19:02:40Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.20.1",
+                  "first_patched_version": "8.20.1"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-3h5v-q93c-6h6q",
+              "cve_id": "CVE-2024-37890",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2024-06-17T19:09:10Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 2.1.0, < 5.2.4",
+                  "first_patched_version": "5.2.4"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.3",
+                  "first_patched_version": "6.2.3"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.5.10",
+                  "first_patched_version": "7.5.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0, < 8.17.1",
+                  "first_patched_version": "8.17.1"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6fc8-4gx4-v693",
+              "cve_id": "CVE-2021-32640",
+              "type": "reviewed",
+              "severity": "medium",
+              "published_at": "2021-05-28T19:19:03Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 7.0.0, < 7.4.6",
+                  "first_patched_version": "7.4.6"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 6.0.0, < 6.2.2",
+                  "first_patched_version": "6.2.2"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 5.0.0, < 5.2.3",
+                  "first_patched_version": "5.2.3"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-5v72-xg48-5rpm",
+              "cve_id": null,
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2019-06-04T19:37:52Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 2.0.0, < 3.3.1",
+                  "first_patched_version": "3.3.1"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 0.6.0, < 1.1.5",
+                  "first_patched_version": "1.1.5"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6663-c963-2gqg",
+              "cve_id": "CVE-2016-10542",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2019-02-18T23:58:35Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": "< 1.1.1",
+                  "first_patched_version": "1.1.1"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-2mhh-w6q8-5hxw",
+              "cve_id": "CVE-2016-10518",
+              "type": "reviewed",
+              "severity": "low",
+              "published_at": "2019-02-18T23:56:42Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": "< 1.0.1",
+                  "first_patched_version": "1.0.1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "global:pip:zizmor": {
+      "pages": [
+        {
+          "url": "https://api.github.com/advisories?type=reviewed&ecosystem=pip&affects=zizmor&per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/advisories?type=reviewed&ecosystem=pip&affects=zizmor&per_page=100'",
+          "recorded_at": "2027-01-01T01:14:21Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-f42p-wjw5-97qh",
+              "cve_id": "CVE-2026-102289",
+              "type": "reviewed",
+              "severity": "high",
+              "published_at": "2026-11-09T21:56:25Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "pip",
+                    "name": "zizmor"
+                  },
+                  "vulnerable_version_range": "= 1.27.0",
+                  "first_patched_version": "1.28.0"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "repo:actions/checkout": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/actions/checkout/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/actions/checkout/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:10Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "repo:cli/cli": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/cli/cli/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/cli/cli/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:02Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-4946-22jg-pg7m",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-11-25T22:53:46Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= v2.97.0, <= v2.105.0",
+                  "patched_versions": "v2.106.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-jxhj-jfw3-9f2v",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-12-16T21:47:15Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.107.0",
+                  "patched_versions": "v2.108.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-3j6c-526c-w465",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-11-25T22:55:57Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.105.0",
+                  "patched_versions": "v2.106.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-pm92-hqc9-6v6p",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-12-16T21:47:26Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.105.0",
+                  "patched_versions": "v2.108.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-5v78-vjjq-j2fj",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-11-25T22:55:35Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.105.0",
+                  "patched_versions": "v2.106.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-45h6-2fh4-pr93",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-11-25T22:53:11Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.105.0",
+                  "patched_versions": "v2.106.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-mjfw-qpmw-c8p9",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-11-25T22:56:41Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.105.0",
+                  "patched_versions": "v2.106.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-q2rq-2r2v-2jm5",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-11-25T22:56:16Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= v2.90.0, <= v2.105.0",
+                  "patched_versions": "v2.106.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-4mq3-hpgx-9cx8",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-09-30T02:43:18Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= v2.68.0, <= v2.101.0",
+                  "patched_versions": "v2.102.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-wjmr-j3rp-mh2g",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-09-30T02:43:47Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= v2.51.0, <= v2.101.0",
+                  "patched_versions": "v2.102.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-39wj-f2f4-978v",
+              "cve_id": null,
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2026-09-30T02:42:49Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.101.0",
+                  "patched_versions": "v2.102.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-mrhx-xw2w-4289",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-11-25T22:54:55Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= v2.10.0",
+                  "patched_versions": "v2.106.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-qcwj-mr2r-2cx7",
+              "cve_id": null,
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-09-30T02:43:31Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= v2.90.0, <= v2.101.0",
+                  "patched_versions": "v2.102.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-vfhh-p7hm-pxfh",
+              "cve_id": "CVE-2026-72924",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-08-20T22:24:36Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">=v2.28.0",
+                  "patched_versions": "v2.98.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-4fjg-2h4q-fwg3",
+              "cve_id": "CVE-2026-64653",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-07-31T02:10:49Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<=v2.96.0",
+                  "patched_versions": "v2.97.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-3m3g-3wcr-px46",
+              "cve_id": "CVE-2026-64654",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2026-07-31T02:10:36Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.96.0",
+                  "patched_versions": "v2.97.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-cg6r-mpgc-h9mm",
+              "cve_id": "CVE-2026-64652",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-07-31T02:11:07Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.96.0",
+                  "patched_versions": "v2.97.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-mm27-mwq9-fr5g",
+              "cve_id": "CVE-2026-64655",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-07-31T02:11:23Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<=2.96.0",
+                  "patched_versions": "v2.97.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-8cg3-r6g9-fpg2",
+              "cve_id": "CVE-2026-59831",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2026-07-02T21:35:42Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": ">= v2.10.0",
+                  "patched_versions": "v2.96.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-8xvp-7hj6-mcj9",
+              "cve_id": "CVE-2026-48501",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-05-27T18:32:27Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= v2.92.0",
+                  "patched_versions": "v2.93.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-crc3-h8v6-qh57",
+              "cve_id": "CVE-2026-45803",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2026-05-13T15:20:46Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "gh"
+                  },
+                  "vulnerable_version_range": "> v1.6.0",
+                  "patched_versions": "v2.92.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-fgw4-v983-mgp8",
+              "cve_id": "CVE-2025-25204",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2025-02-14T16:12:40Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "gh"
+                  },
+                  "vulnerable_version_range": ">= v2.49.0",
+                  "patched_versions": "v2.67.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-2m9h-r57g-45pj",
+              "cve_id": "CVE-2024-54132",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2024-12-03T23:34:08Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= 2.63.0",
+                  "patched_versions": "2.63.1"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-p2h2-3vg9-4p87",
+              "cve_id": "CVE-2024-52308",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2024-11-14T16:13:24Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "",
+                    "name": "gh"
+                  },
+                  "vulnerable_version_range": "<= 2.61.0",
+                  "patched_versions": "2.62.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-jwcm-9g39-pmcw",
+              "cve_id": "CVE-2024-53858",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2024-11-27T21:14:00Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "go",
+                    "name": "github.com/cli/cli/v2"
+                  },
+                  "vulnerable_version_range": "<= 2.62.0",
+                  "patched_versions": "2.63.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-fqfh-778m-2v32",
+              "cve_id": "",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2020-11-11T15:38:55Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "",
+                    "name": "gh"
+                  },
+                  "vulnerable_version_range": "< 1.2.1",
+                  "patched_versions": "1.2.1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "repo:github/codeql-action": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/github/codeql-action/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/github/codeql-action/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:00Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-r4rr-x8p7-qv2x",
+              "cve_id": null,
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-12-14T18:09:37Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "actions",
+                    "name": "github/codeql-action"
+                  },
+                  "vulnerable_version_range": ">= 4.0.0 and < 4.39.7",
+                  "patched_versions": "4.39.7"
+                },
+                {
+                  "package": {
+                    "ecosystem": "actions",
+                    "name": "github/codeql-action"
+                  },
+                  "vulnerable_version_range": "< 3.39.7",
+                  "patched_versions": "3.39.7"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-vqf5-2xx6-9wfm",
+              "cve_id": "CVE-2025-24362",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2025-01-24T15:55:51Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "actions",
+                    "name": "github/codeql-action"
+                  },
+                  "vulnerable_version_range": ">= 3.26.11 and <= 3.28.2, or >= 2.26.11 and < 3",
+                  "patched_versions": "3.28.3"
+                },
+                {
+                  "package": {
+                    "ecosystem": "",
+                    "name": "CodeQL CLI"
+                  },
+                  "vulnerable_version_range": ">= 2.9.2",
+                  "patched_versions": "2.20.3"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-g36v-2xff-pv5m",
+              "cve_id": "CVE-2021-32638",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2021-05-25T16:48:59Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "codeql runner",
+                    "name": "CodeQL runner"
+                  },
+                  "vulnerable_version_range": "< codeql-bundle-20210304",
+                  "patched_versions": "codeql-bundle-20210304"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "repo:nodejs/node": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/nodejs/node/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/nodejs/node/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:07Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "repo:npm/cli": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/npm/cli/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/npm/cli/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:06Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-hj9c-8jmm-8c52",
+              "cve_id": "CVE-2022-29244",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2022-06-01T03:59:28Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": ">=7.9.0, < 8.11.0",
+                  "patched_versions": "8.11.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-93f3-23rq-pjfp",
+              "cve_id": "CVE-2020-15095",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2020-07-07T17:26:18Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "< 6.14.6",
+                  "patched_versions": "6.14.6"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-4328-8hgf-7wjr",
+              "cve_id": "CVE-2019-16777",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2019-12-12T01:19:01Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "<6.13.4",
+                  "patched_versions": "6.13.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-m6cx-g6qm-p2cx",
+              "cve_id": "CVE-2019-16775",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2019-12-12T01:16:46Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "<6.13.3",
+                  "patched_versions": "6.13.3"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-x8qc-rrcw-4r46",
+              "cve_id": "CVE-2019-16776",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2019-12-12T01:17:25Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "npm"
+                  },
+                  "vulnerable_version_range": "<6.13.3",
+                  "patched_versions": "6.13.3"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "repo:python/cpython": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/python/cpython/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/python/cpython/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:09Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "repo:rhysd/actionlint": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/rhysd/actionlint/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/rhysd/actionlint/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:11Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "repo:websockets/ws": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/websockets/ws/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/websockets/ws/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:13Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-8862-65x6-997w",
+              "cve_id": "CVE-2026-162250",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-12-18T17:11:59Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 2.0.0 < 5.2.10, >= 6.0.0 < 6.2.9, >= 7.0.0 < 7.5.16, >= 8.0.0 < 8.23.4",
+                  "patched_versions": "5.2.10, 6.2.9, 7.5.16, 8.23.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-25qv-j4h4-x525",
+              "cve_id": "CVE-2026-162251",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-12-18T17:11:20Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 2.0.0 < 5.2.10, >= 6.0.0 < 6.2.9, >= 7.0.0 < 7.5.16, >= 8.0.0 < 8.23.4",
+                  "patched_versions": "5.2.10, 6.2.9, 7.5.16, 8.23.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-w7p6-25gg-jppr",
+              "cve_id": "CVE-2026-162252",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-12-09T21:21:10Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 5.0.0 < 5.2.9, >= 6.0.0 < 6.2.8, >= 7.0.0 < 7.5.15, >= 8.0.0 < 8.23.2",
+                  "patched_versions": "5.2.9, 6.2.8, 7.5.15, 8.23.2"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-rx28-c24h-x234",
+              "cve_id": "CVE-2026-162253",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-12-09T21:20:24Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": "< 5.2.9, >= 6.0.0 < 6.2.8, >= 7.0.0 < 7.5.15, >= 8.0.0 < 8.23.2",
+                  "patched_versions": "5.2.9, 6.2.8, 7.5.15, 8.23.2"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-37g9-w4hg-h9qr",
+              "cve_id": "CVE-2026-140009",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-11-12T21:51:58Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": "< 5.2.8, >= 6.0.0 < 6.2.7, >= 7.0.0 < 7.5.14, >= 8.0.0 < 8.23.0",
+                  "patched_versions": "5.2.8, 6.2.7, 7.5.14, 8.23.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-96hv-2xvq-fx4p",
+              "cve_id": "CVE-2026-48779",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-05-22T18:05:36Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 1.1.0 < 5.2.5, >= 6.0.0 < 6.2.4, >= 7.0.0 < 7.5.11, >= 8.0.0 < 8.21.0",
+                  "patched_versions": "5.2.5, 6.2.4, 7.5.11, 8.21.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-58qx-3vcg-4xpx",
+              "cve_id": "CVE-2026-45736",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2026-05-12T17:22:10Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 8.0.0 < 8.20.1",
+                  "patched_versions": "8.20.1"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-3h5v-q93c-6h6q",
+              "cve_id": "CVE-2024-37890",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2024-06-16T16:28:36Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 2.1.0 < 5.2.4, >= 6.0.0 < 6.2.3, >= 7.0.0 < 7.5.10, >= 8.0.0 < 8.17.1",
+                  "patched_versions": "5.2.4, 6.2.3, 7.5.10, 8.17.1"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6fc8-4gx4-v693",
+              "cve_id": "CVE-2021-32640",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2021-05-25T17:57:57Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "ws"
+                  },
+                  "vulnerable_version_range": ">= 5.0.0 < 5.2.3, >= 6.0.0 < 6.2.2, >= 7.0.0 < 7.4.6 ",
+                  "patched_versions": "5.2.3, 6.2.2, 7.4.6"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "repo:xmldom/xmldom": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/xmldom/xmldom/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/xmldom/xmldom/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:15Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-jxjr-3g7g-3944",
+              "cve_id": "CVE-2026-83617",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:14Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-vr34-hp96-76pp",
+              "cve_id": "CVE-2026-83618",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:14Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.10, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6h8r-xr42-gp59",
+              "cve_id": "CVE-2026-83611",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:16Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-3px3-54cx-rmw9",
+              "cve_id": "CVE-2026-83609",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:15Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-27p8-2357-5qqv",
+              "cve_id": "CVE-2026-83608",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:12Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-93r5-fhx6-vmg9",
+              "cve_id": "CVE-2026-83614",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:11Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.3.0, <= 0.6.0",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-8344-3jmq-59r6",
+              "cve_id": "CVE-2026-83613",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:08Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-x4fp-j954-r2f4",
+              "cve_id": "CVE-2026-83619",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:10Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-g53g-w8rj-fmg7",
+              "cve_id": "CVE-2026-83606",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-12T19:51:36Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0-beta.9, <= 0.9.10",
+                  "patched_versions": "0.9.11"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6gmq-8vp8-gcm6",
+              "cve_id": "CVE-2026-83610",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:13Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-965w-775f-mr7g",
+              "cve_id": "CVE-2026-83615",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:08Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.1.5, <= 0.6.0",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-c7q8-3ch8-vqpv",
+              "cve_id": "CVE-2026-83616",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:12Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.14",
+                  "patched_versions": "~0.8.15"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-4w3w-2rp5-g8jm",
+              "cve_id": "CVE-2026-83605",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-12T19:51:36Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.10",
+                  "patched_versions": "0.9.11"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.13",
+                  "patched_versions": "0.8.14"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": ""
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-w2rr-34g9-rvrj",
+              "cve_id": "CVE-2026-83607",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-12T19:51:35Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, <= 0.9.10",
+                  "patched_versions": "0.9.11"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.7.0, <= 0.8.13",
+                  "patched_versions": "0.8.14"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": ""
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-6mj3-qw4j-hgrw",
+              "cve_id": "CVE-2026-83612",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-08-21T22:50:09Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0-beta.1, <= 0.9.11",
+                  "patched_versions": "~0.9.12"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-x6wf-f3px-wcqx",
+              "cve_id": "CVE-2026-41675",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-04-18T11:39:20Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "patched_versions": "~0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "patched_versions": "~0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "*",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-f6ww-3ggp-fr8h",
+              "cve_id": "CVE-2026-41674",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-04-18T11:39:21Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "patched_versions": "~0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "patched_versions": "~0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "*",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-2v35-w6hq-6mfw",
+              "cve_id": "CVE-2026-41673",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-04-18T11:39:22Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "patched_versions": "~0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "patched_versions": "~0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "*",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-j759-j44w-7fr8",
+              "cve_id": "CVE-2026-41672",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-04-18T11:39:08Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.13",
+                  "patched_versions": "~0.8.13"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.10",
+                  "patched_versions": "~0.9.10"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "*",
+                  "patched_versions": null
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-wh4c-j3r5-mjhp",
+              "cve_id": "CVE-2026-34601",
+              "severity": "high",
+              "state": "published",
+              "published_at": "2026-03-29T20:03:08Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "*",
+                  "patched_versions": ""
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "< 0.8.12",
+                  "patched_versions": "~0.8.12"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.9.0, < 0.9.9",
+                  "patched_versions": "~0.9.9"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-crh6-fp67-6883",
+              "cve_id": "CVE-2022-39353",
+              "severity": "critical",
+              "state": "published",
+              "published_at": "2022-10-29T22:03:00Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "*",
+                  "patched_versions": ""
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "<0.7.7",
+                  "patched_versions": "~0.7.7"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">=0.8.0, <0.8.4",
+                  "patched_versions": "~0.8.4"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">=0.9.0-beta.1, <0.9.0-beta.4",
+                  "patched_versions": ">=0.9.0-beta.4"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-9pgh-qqpf-7wqj",
+              "cve_id": "CVE-2022-37616",
+              "severity": "low",
+              "state": "published",
+              "published_at": "2022-10-11T05:51:38Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "= 0.9.0-beta.1",
+                  "patched_versions": ">=0.9.0-beta.2"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": ""
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": "<0.7.6",
+                  "patched_versions": "~0.7.6"
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "@xmldom/xmldom"
+                  },
+                  "vulnerable_version_range": ">= 0.8.0, < 0.8.3",
+                  "patched_versions": "~0.8.3"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-5fg8-2547-mr8q",
+              "cve_id": "CVE-2021-32796",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2021-07-27T20:32:34Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.6.0",
+                  "patched_versions": "@xmldom/xmldom@>=0.7.0"
+                }
+              ]
+            },
+            {
+              "ghsa_id": "GHSA-h6q6-9hqw-rwfv",
+              "cve_id": "CVE-2021-21366",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2021-03-09T03:38:04Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "xmldom"
+                  },
+                  "vulnerable_version_range": "<= 0.4.0",
+                  "patched_versions": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "repo:zizmorcore/zizmor-action": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/zizmorcore/zizmor-action/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/zizmorcore/zizmor-action/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:03Z",
+          "link": null,
+          "body": []
+        }
+      ]
+    },
+    "repo:zizmorcore/zizmor": {
+      "pages": [
+        {
+          "url": "https://api.github.com/repos/zizmorcore/zizmor/security-advisories?per_page=100",
+          "command": "curl -q -sS -H 'Accept: application/vnd.github+json' -H 'User-Agent: viewsesh-recorder' -D <headers-file> 'https://api.github.com/repos/zizmorcore/zizmor/security-advisories?per_page=100'",
+          "recorded_at": "2027-01-01T01:14:04Z",
+          "link": null,
+          "body": [
+            {
+              "ghsa_id": "GHSA-f42p-wjw5-97qh",
+              "cve_id": "CVE-2026-102289",
+              "severity": "medium",
+              "state": "published",
+              "published_at": "2026-07-21T22:17:49Z",
+              "withdrawn_at": null,
+              "vulnerabilities": [
+                {
+                  "package": {
+                    "ecosystem": "pip",
+                    "name": "zizmor"
+                  },
+                  "vulnerable_version_range": "=1.27.0",
+                  "patched_versions": "1.28.0"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "osv": {
+    "npm:ws@8.23.0": {
+      "url": "https://api.osv.dev/v1/query",
+      "request": {
+        "package": {
+          "name": "ws",
+          "ecosystem": "npm"
+        },
+        "version": "8.23.0"
+      },
+      "command": "curl -q -sS -H 'Content-Type: application/json' -H 'User-Agent: viewsesh-recorder' -d '{\"package\":{\"name\":\"ws\",\"ecosystem\":\"npm\"},\"version\":\"8.23.0\"}' 'https://api.osv.dev/v1/query'",
+      "recorded_at": "2027-01-01T01:14:32Z",
+      "body": {
+        "vulns": [
+          {
+            "id": "GHSA-25qv-j4h4-x525",
+            "aliases": ["CVE-2026-162251"],
+            "database_specific": {
+              "severity": "HIGH"
+            },
+            "affected": [
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "2.0.0"
+                      },
+                      {
+                        "fixed": "5.2.10"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "6.0.0"
+                      },
+                      {
+                        "fixed": "6.2.9"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "7.0.0"
+                      },
+                      {
+                        "fixed": "7.5.16"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "8.0.0"
+                      },
+                      {
+                        "fixed": "8.23.4"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "GHSA-8862-65x6-997w",
+            "aliases": ["CVE-2026-162250"],
+            "database_specific": {
+              "severity": "HIGH"
+            },
+            "affected": [
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "2.0.0"
+                      },
+                      {
+                        "fixed": "5.2.10"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "6.0.0"
+                      },
+                      {
+                        "fixed": "6.2.9"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "7.0.0"
+                      },
+                      {
+                        "fixed": "7.5.16"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "8.0.0"
+                      },
+                      {
+                        "fixed": "8.23.4"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "GHSA-rx28-c24h-x234",
+            "aliases": ["CVE-2026-162253"],
+            "database_specific": {
+              "severity": "HIGH"
+            },
+            "affected": [
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "0"
+                      },
+                      {
+                        "fixed": "5.2.9"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "6.0.0"
+                      },
+                      {
+                        "fixed": "6.2.8"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "7.0.0"
+                      },
+                      {
+                        "fixed": "7.5.15"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "8.0.0"
+                      },
+                      {
+                        "fixed": "8.23.2"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "GHSA-w7p6-25gg-jppr",
+            "aliases": ["CVE-2026-162252"],
+            "database_specific": {
+              "severity": "HIGH"
+            },
+            "affected": [
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "5.0.0"
+                      },
+                      {
+                        "fixed": "5.2.9"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "6.0.0"
+                      },
+                      {
+                        "fixed": "6.2.8"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "7.0.0"
+                      },
+                      {
+                        "fixed": "7.5.15"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "package": {
+                  "name": "ws",
+                  "ecosystem": "npm"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "8.0.0"
+                      },
+                      {
+                        "fixed": "8.23.2"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

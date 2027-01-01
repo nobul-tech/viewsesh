@@ -2106,3 +2106,250 @@ test('REQ-BLD-273 pin-bump fast-tracks a 10-day-old v4.39.7 above the pinned v4.
   assert.equal(ops.length, 1, r.detail);
   assert.ok(ops[0].body.includes('GHSA-r4rr-x8p7-qv2x'), ops[0].body);
 });
+
+// RFC-0008 REQ-BLD-278 (TC-0008-118; D2f16-014, D40ff-008): ci:pin-bump fast-tracks a candidate younger than 30 days only when no
+// counted advisory entry of REQ-BLD-277 covers it. advisories.recorded.json (P15) holds unauthenticated recordings of the public
+// advisory lists REQ-BLD-277 reads (the repository list and GitHub's reviewed global list), scrubbed to identifiers, ratings, states,
+// dates and vulnerabilities[] entries with their ranges; its provenance block gives each curl command, the recording time and how
+// to re-record. Release feeds, and each advisory a test builds itself, are synthetic and say so.
+type AdvEntry = { package: { ecosystem: string; name: string }; vulnerable_version_range?: unknown; patched_versions?: unknown };
+type RecAdvisory = Record<string, unknown> & { vulnerabilities: AdvEntry[] };
+type AdvRecorded = { responses: Record<string, { pages: Array<{ body: RecAdvisory[] }> }> };
+const ADV_RECORDED = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'advisories.recorded.json'), 'utf8')) as AdvRecorded;
+/** A copy of the recorded advisory list of source `key`, all its pages. */
+const recordedAdvisories = (key: string): RecAdvisory[] => {
+  const entry = ADV_RECORDED.responses[key];
+  if (!entry) throw new Error(`advisories.recorded.json has no ${key}`);
+  return structuredClone(entry.pages.flatMap((p) => p.body));
+};
+/**
+ * An advisory source: `repo:<owner>/<repo>` for /repos/<owner>/<repo>/security-advisories and `global:<ecosystem>:<affects>` for
+ * /advisories. A request is matched by what it asks for, so page size and parameter order are the implementation's choice.
+ */
+type AdvSource = unknown[] | RouteSpec;
+type AdvSources = Record<string, AdvSource>;
+type AdvCall = { key: string; url: string; type: string | null };
+const [CQL_REPO_SOURCE, CQL_GLOBAL_SOURCE] = ['repo:github/codeql-action', 'global:actions:github/codeql-action'];
+const cqlAdvRecorded = (): AdvSources => ({
+  [CQL_REPO_SOURCE]: recordedAdvisories(CQL_REPO_SOURCE),
+  [CQL_GLOBAL_SOURCE]: recordedAdvisories(CQL_GLOBAL_SOURCE),
+});
+/** A fetch that answers advisory reads from `sources` (a source no test names answers an empty list) and sends every other request to `inner`. */
+function advisoryFetch(inner: typeof globalThis.fetch, sources: AdvSources, log: AdvCall[]): typeof globalThis.fetch {
+  const counts = new Map<string, number>();
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const u = new URL(url);
+    const repo = u.origin === 'https://api.github.com' ? /^\/repos\/([^/]+\/[^/]+)\/security-advisories$/.exec(u.pathname) : null;
+    const key = repo
+      ? `repo:${repo[1]}`
+      : u.origin === 'https://api.github.com' && u.pathname === '/advisories'
+        ? `global:${u.searchParams.get('ecosystem') ?? ''}:${u.searchParams.get('affects') ?? ''}`
+        : undefined;
+    if (key === undefined) return inner(input, init);
+    log.push({ key, url, type: u.searchParams.get('type') });
+    const n = counts.get(key) ?? 0;
+    counts.set(key, n + 1);
+    const src: AdvSource = Object.hasOwn(sources, key) ? sources[key] : [];
+    const hit: Route = typeof src === 'function' ? src(n) : Array.isArray(src) ? { body: (u.searchParams.get('page') ?? '1') === '1' ? src : [] } : src;
+    return new Response(JSON.stringify(hit.body), { status: hit.status ?? 200, headers: hit.headers });
+  }) as typeof globalThis.fetch;
+}
+/**
+ * Runs pin-bump over `routes` and the advisory `sources` (App secrets set unless `secrets` is false). With `github`, pull requests
+ * go through the default writer against fakeGitHub; otherwise they are recorded in `opened`.
+ */
+async function runAdv(root: string, routes: Record<string, RouteSpec>, sources: AdvSources, opts: { secrets?: boolean; github?: FakeGitHubState } = {}) {
+  const { fetch: rec, calls } = recordingFetch(routes);
+  const adv: AdvCall[] = [];
+  const advised = advisoryFetch(rec, sources, adv);
+  const opened: PinBumpPrOp[] = [];
+  const env = opts.secrets === false ? {} : { VIEWSESH_APP_ID: '123', VIEWSESH_APP_PRIVATE_KEY: 'KEY' };
+  const res = await runPinBump(
+    { root, repo: 'nobul-tech/viewsesh', env },
+    {
+      fetch: opts.github ? fakeGitHub(advised, opts.github) : advised,
+      now: () => NOW,
+      sleep: async () => {},
+      mintToken: async () => 'ghs_tok',
+      ...(opts.github
+        ? {}
+        : {
+            openOrUpdatePr: async (op: PinBumpPrOp): Promise<PrResult> => {
+              opened.push(op);
+              return { url: `https://example.invalid/pr/${opened.length}`, action: 'created' };
+            },
+          }),
+    },
+  );
+  const detail = `exit ${res.exitCode}\nerrors: ${JSON.stringify(res.errors)}\nsummary:\n${res.summaryMarkdown}\nrequests:\n${calls.join('\n')}\nadvisory requests:\n${adv.map((c) => c.url).join('\n')}`;
+  /** The change of the pull request opened for `pin`, or undefined. */
+  const pr = (pin: string): PinBumpPrOp['change'] | undefined => opened.find((op) => op.change.pin === pin)?.change;
+  const asked = (key: string): AdvCall[] => adv.filter((c) => c.key === key);
+  return { res, calls, adv, opened, detail, pr, asked };
+}
+/** The CodeQL tag a pull request change moves actions.codeql to, or undefined when no such pull request was opened. */
+const prTag = (change: PinBumpPrOp['change'] | undefined): string | undefined => (change ? codeqlPin(change.files).tag : undefined);
+const FIVE_DAYS_OLD = '2027-02-10T06:23:00Z';
+/** Synthetic: v4.39.8, five days old by both its Action Release and its bundle Release. */
+const V4_39_8 = (): CqlRelease => cqlRelease('v4.39.8', sha40('codeql-v4.39.8'), FIVE_DAYS_OLD, '2.27.8', '2.27.7', FIVE_DAYS_OLD);
+const GHSA_R4RR = 'GHSA-r4rr-x8p7-qv2x';
+/** The recorded github/codeql-action entries of GHSA-r4rr-x8p7-qv2x as [range, patched_versions] (S27), hand-checked by the tests. */
+const r4rrEntries = (): Array<[unknown, unknown]> =>
+  (recordedAdvisories(CQL_REPO_SOURCE).find((a) => a.ghsa_id === GHSA_R4RR)?.vulnerabilities ?? []).map((v) => [
+    v.vulnerable_version_range,
+    v.patched_versions,
+  ]);
+const R4RR_ENTRIES = [
+  ['>= 4.0.0 and < 4.39.7', '4.39.7'],
+  ['< 3.39.7', '3.39.7'],
+];
+/** True when a job-summary line names `version` and `ghsaId` and lists the candidate as `waiting`. */
+const waitingWith = (md: string, version: string, ghsaId: string): boolean => summaryLines(md, version, ghsaId).some((l) => /\bwaiting\b/i.test(l));
+
+test('REQ-BLD-278 pin-bump fast-tracks a 10-day-old v4.39.7 above the pinned v4.39.3 under the recorded GHSA-r4rr-x8p7-qv2x, which no counted entry covers, after reading the repository advisories and the reviewed global advisories for actions and github/codeql-action', async (t) => {
+  assert.deepEqual(r4rrEntries(), R4RR_ENTRIES);
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([V4_39_7(YOUNG_10), V4_39_3()]), cqlAdvRecorded());
+  assert.equal(r.res.exitCode, 0, r.detail);
+  assert.equal(prTag(r.pr('codeql')), 'v4.39.7', r.detail);
+  // Ranges are read and requests sent as REQ-BLD-277 has them: both sources, the global one with type=reviewed.
+  assert.ok(r.asked(CQL_REPO_SOURCE).length >= 1, r.detail);
+  assert.ok(r.asked(CQL_GLOBAL_SOURCE).length >= 1, r.detail);
+  assert.ok(
+    r.asked(CQL_GLOBAL_SOURCE).every((c) => c.type === 'reviewed'),
+    r.detail,
+  );
+});
+
+test('REQ-BLD-278 pin-bump lists a 5-day-old v4.39.8 that GHSA-aaaa-bbbb-cccc covers with = 4.39.8 as waiting with that identifier, fast-tracks the 10-day-old v4.39.7 in the run pull request and exits 0', async (t) => {
+  // Synthetic beside the recording: a second advisory whose only entry covers 4.39.8.
+  const covering = cqlAdvisory(GHSA_ID, [advEntry('4.39.9', { vulnerable_version_range: '= 4.39.8' })]);
+  const sources = { ...cqlAdvRecorded(), [CQL_REPO_SOURCE]: [...recordedAdvisories(CQL_REPO_SOURCE), covering] };
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([V4_39_8(), V4_39_7(YOUNG_10), V4_39_3()]), sources);
+  assert.equal(r.res.exitCode, 0, r.detail);
+  assert.equal(r.opened.filter((op) => op.change.pin === 'codeql').length, 1, r.detail);
+  assert.equal(prTag(r.pr('codeql')), 'v4.39.7', r.detail);
+  assert.equal(waitingWith(r.res.summaryMarkdown, '4.39.8', GHSA_ID), true, r.detail);
+});
+
+test('REQ-BLD-278 pin-bump still proposes a 40-day-old v4.39.5 that the recorded GHSA-r4rr-x8p7-qv2x covers, leaving a candidate eligible by age to the gate', async (t) => {
+  // The recorded range >= 4.0.0 and < 4.39.7 holds 4.39.5.
+  assert.deepEqual(r4rrEntries(), R4RR_ENTRIES);
+  const aged = V4_39_5({ published: FORTY_DAYS_OLD, bundlePublished: FORTY_FIVE_DAYS_OLD });
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([aged, V4_39_3()]), cqlAdvRecorded());
+  assert.equal(r.res.exitCode, 0, r.detail);
+  assert.equal(prTag(r.pr('codeql')), 'v4.39.5', r.detail);
+});
+
+test('REQ-BLD-278 pin-bump lists a 10-day-old gh 2.107.0 that a counted entry covers as waiting with its GHSA identifier and opens no gh pull request, while the same candidate is fast-tracked when no entry covers it', async (t) => {
+  const root = makeFixtureRepo(t);
+  const young = makeCliRelease('gh', '2.107.0', GH_ASSETS, TEN_DAYS_OLD);
+  const routes = cqlRoutes([V4_39_3()], {
+    'https://api.github.com/repos/cli/cli/releases?per_page=30': { body: [young.release] },
+    [young.sumUrl]: { body: young.sumText },
+  });
+  // Synthetic cli/cli repository advisories in the upstream shape: one that 2.107.0 fixes, and one whose entry, filed under the
+  // pin's key gh, covers 2.107.0.
+  const ghAdvisory = (ghsaId: string, name: string, range: string, patched: string | null): Record<string, unknown> => ({
+    ghsa_id: ghsaId,
+    cve_id: null,
+    severity: 'high',
+    state: 'published',
+    published_at: '2027-02-06T00:00:00Z',
+    withdrawn_at: null,
+    vulnerabilities: [{ package: { ecosystem: 'go', name }, vulnerable_version_range: range, patched_versions: patched }],
+  });
+  const fix = ghAdvisory('GHSA-dddd-eeee-ffff', 'github.com/cli/cli/v2', '<= v2.106.0', 'v2.107.0');
+  const covering = ghAdvisory(GHSA_ID, 'gh', '= 2.107.0', null);
+
+  const uncovered = await runAdv(root, routes, { 'repo:cli/cli': [fix] });
+  assert.equal(uncovered.res.exitCode, 0, uncovered.detail);
+  assert.equal(uncovered.pr('gh')?.to, '2.107.0', uncovered.detail);
+  assert.equal(uncovered.pr('gh')?.securityFix, true, uncovered.detail);
+
+  const covered = await runAdv(root, routes, { 'repo:cli/cli': [fix, covering] });
+  assert.equal(covered.res.exitCode, 0, covered.detail);
+  assert.equal(covered.pr('gh'), undefined, covered.detail);
+  assert.ok(
+    summaryLines(covered.res.summaryMarkdown, '2.107.0', GHSA_ID).some((l) => /\bgh\b/.test(l) && /\bwaiting\b/i.test(l)),
+    covered.detail,
+  );
+});
+
+test('REQ-BLD-278 pin-bump fast-tracks no CodeQL candidate, lists the 10-day-old v4.39.7 as waiting, names the pin, the endpoint and HTTP 500 in the job summary and exits 1 after the summary when the reviewed global advisories request returns HTTP 500 on all four attempts, while gh still gets its pull request', async (t) => {
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([V4_39_7(YOUNG_10), V4_39_3()]), { ...cqlAdvRecorded(), [CQL_GLOBAL_SOURCE]: httpStatus(500) });
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.equal(r.pr('codeql'), undefined, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.7'), true, r.detail);
+  assert.ok(summaryLines(r.res.summaryMarkdown, 'codeql', 'https://api.github.com/advisories', '500').length >= 1, r.detail);
+  assert.equal(r.asked(CQL_GLOBAL_SOURCE).length, 4, r.detail);
+  assert.equal(r.pr('gh')?.to, '2.107.0', r.detail);
+});
+
+test('REQ-BLD-278 pin-bump fast-tracks no CodeQL candidate, lists the 10-day-old v4.39.7 as waiting, names the pin, the endpoint and HTTP 404 in the job summary and exits 1 after one request when the repository advisories request returns HTTP 404, while gh still gets its pull request', async (t) => {
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([V4_39_7(YOUNG_10), V4_39_3()]), { ...cqlAdvRecorded(), [CQL_REPO_SOURCE]: httpStatus(404) });
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.equal(r.pr('codeql'), undefined, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.7'), true, r.detail);
+  assert.ok(
+    summaryLines(r.res.summaryMarkdown, 'codeql', 'https://api.github.com/repos/github/codeql-action/security-advisories', '404').length >= 1,
+    r.detail,
+  );
+  assert.equal(r.asked(CQL_REPO_SOURCE).length, 1, r.detail);
+  assert.equal(r.pr('gh')?.to, '2.107.0', r.detail);
+});
+
+test('REQ-BLD-278 pin-bump fast-tracks no CodeQL candidate, lists the 10-day-old v4.39.7 as waiting, names the pin and the identifier in the job summary and exits 1 after the summary when a counted entry reads >= 4.0.0 and < 4.40.0.1, while gh still gets its pull request', async (t) => {
+  // Synthetic beside the recording: a counted entry whose range has a four-part bound, which REQ-BLD-277's reading cannot take.
+  const unreadable = cqlAdvisory(GHSA_ID, [advEntry('4.40.1', { vulnerable_version_range: '>= 4.0.0 and < 4.40.0.1' })]);
+  const sources = { ...cqlAdvRecorded(), [CQL_REPO_SOURCE]: [...recordedAdvisories(CQL_REPO_SOURCE), unreadable] };
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([V4_39_7(YOUNG_10), V4_39_3()]), sources);
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.equal(r.pr('codeql'), undefined, r.detail);
+  assert.equal(listsWaiting(r.res.summaryMarkdown, '4.39.7'), true, r.detail);
+  assert.ok(summaryLines(r.res.summaryMarkdown, 'codeql', GHSA_ID).length >= 1, r.detail);
+  assert.equal(r.pr('gh')?.to, '2.107.0', r.detail);
+});
+
+test('REQ-BLD-278 pin-bump moves an open fast-track CodeQL pull request for v4.39.7 down to the 40-day-old v4.39.4 and exits 1 after the summary when a later run gets HTTP 500 from the reviewed global advisories request on all four attempts', async (t) => {
+  const root = makeFixtureRepo(t);
+  const state = fakeGitHubState();
+  const releases = [V4_39_7(YOUNG_10), V4_39_4(), V4_39_3()];
+  // First run: the recorded advisory fast-tracks the 10-day-old v4.39.7, opening the CodeQL pull request.
+  const first = await runAdv(root, cqlRoutes(releases), cqlAdvRecorded(), { github: state });
+  assert.equal(first.res.exitCode, 0, first.detail);
+  const firstCql = first.res.openedPrs.filter((p) => p.pin === 'codeql');
+  assert.deepEqual(
+    firstCql.map((p) => p.action),
+    ['created'],
+    first.detail,
+  );
+  const number = state.prs.get(firstCql[0].branch);
+  assert.ok(number !== undefined, JSON.stringify([...state.prs]));
+  assert.ok(state.pulls.get(number)?.title.includes('v4.39.7'), JSON.stringify(state.pulls.get(number)));
+
+  // Second run: the failure is REQ-BLD-278's alone, outside REQ-BLD-273's exception for an open pull request (REF-0008-30), so the
+  // run moves that pull request to its first candidate eligible by age.
+  const second = await runAdv(root, cqlRoutes(releases), { ...cqlAdvRecorded(), [CQL_GLOBAL_SOURCE]: httpStatus(500) }, { github: state });
+  assert.equal(second.res.exitCode, 1, second.detail);
+  assert.deepEqual(
+    second.res.openedPrs.filter((p) => p.pin === 'codeql').map((p) => p.action),
+    ['updated'],
+    second.detail,
+  );
+  assert.ok(state.updated.includes(number), `${JSON.stringify(state.updated)}\n${second.detail}`);
+  const title = state.pulls.get(number)?.title ?? '';
+  assert.ok(title.includes('v4.39.4') && !title.includes('v4.39.7'), `${title}\n${second.detail}`);
+  assert.ok(summaryLines(second.res.summaryMarkdown, 'codeql', 'https://api.github.com/advisories', '500').length >= 1, second.detail);
+});
+
+test('REQ-BLD-278 pin-bump with App secrets unset still exits 1 after the summary and still prints the pending list when the reviewed global advisories request returns HTTP 500 on all four attempts', async (t) => {
+  const sources = { ...cqlAdvRecorded(), [CQL_GLOBAL_SOURCE]: httpStatus(500) };
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([V4_39_7(YOUNG_10), V4_39_3()]), sources, { secrets: false });
+  assert.equal(r.res.exitCode, 1, r.detail);
+  assert.equal(r.res.inactive, true, r.detail);
+  assert.equal(r.opened.length, 0, r.detail);
+  assert.match(r.res.summaryMarkdown, /pending/i, r.detail);
+  assert.ok(summaryLines(r.res.summaryMarkdown, 'gh', '2.107.0').length >= 1, r.detail);
+  assert.ok(summaryLines(r.res.summaryMarkdown, 'codeql', 'https://api.github.com/advisories', '500').length >= 1, r.detail);
+});
