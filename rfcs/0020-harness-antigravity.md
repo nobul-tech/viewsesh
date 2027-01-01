@@ -26,8 +26,10 @@ Versions:
   and `REQ-HRN-281` citations of the tool restrictions and `subagents`
   delivery to their successors `REQ-HRN-188` and `REQ-HRN-189`, a
   citation cleanup (`D1062-001`) and one sentence brought in line with
-  `REQ-HRN-187` in each of those two places, and archives `v1.1` in
-  `-history.md` (`REQ-GOV-016`). All 10 `REQ-HAG-*` rows stay unchanged.
+  `REQ-HRN-187` in each of those two places, reclassifies `subagents`
+  enforcement from `blocks` to `advises`, with the write-enabled lists
+  pending qualification (`#544`), and archives `v1.1` in `-history.md`
+  (`REQ-GOV-016`). All 10 `REQ-HAG-*` rows stay unchanged.
 
 - v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
   replaces the undefined `#274` requirement placeholder and unregistered

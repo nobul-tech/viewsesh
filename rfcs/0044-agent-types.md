@@ -30,8 +30,9 @@ Versions:
   which the RFC-0005 and RFC-0041 amendments superseded by `REQ-HRN-186` to
   `189` and `REQ-ISS-018`; `REQ-HRN-294` in place of superseded
   `REQ-HRN-254` in `REF-0044-04`; and the `REF-0044-03` sentence on how
-  its rows bind, now past acceptance. Archives `v1.1` in the history
-  supplement.
+  its rows bind, now past acceptance. Drops the `REF-0044-04` residual row
+  on superseded `REQ-ISS-016`, which RFC-0041 v1.11 resolved with its
+  `Superseded by` row. Archives `v1.1` in the history supplement.
 - v1.3 (2027-01-01, session 2f16, `#475`) applies two rulings and Round 3
   findings `R3-RISK-01`, `02`, `06`, `07`, `R3-REC-04` and `13`:
   Antigravity definitions list a base set of eight tools plus the entry's

@@ -330,7 +330,6 @@ Residual risks, proofs still owed and retests:
 | Matcher after `#545` closes: a later `agy` release can add a file-reading tool, and no step sets that release's tools against the `credential-guard` matcher | `#546` | The next amendment of RFC-0044 | Apply the Round 3 finding there |
 | Cursor agent CLI 2.x settings load: whether `.claude/settings.json`, with its hooks and denies, still loads beside a project `.grok/` directory stays unobserved until the discovery check of `#495`, which records the question, runs | `#546` | The next amendment of RFC-0044 | Apply the Round 3 finding there |
 | Recovery state: each recovery above reverts behavior a `REQ-AGT` row requires, so `npm run check` fails until a superseding row and its test changes land with the revert | `#546` | The next amendment of RFC-0044 | Apply the Round 3 finding there |
-| Superseded `REQ-ISS-016` (now `REQ-ISS-018`): whether the RFC-0041 amendment gives it a `Superseded by` fresh row, as the four `REQ-HRN` rows get, is unstated | `#546` | The next amendment of RFC-0044 | Apply the Round 3 finding there |
 
 A recovery above reverts generator behavior that a `REQ-AGT` row requires.
 After it, that row's requirement-named tests fail as written and the

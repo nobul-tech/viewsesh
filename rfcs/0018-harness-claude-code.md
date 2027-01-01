@@ -23,9 +23,10 @@ Versions:
 
 - v1.5 (2027-01-01, session 2f16, `#475`) moves the `REQ-HRN-281`
   citation of the Claude Code `subagents` delivery to its successor
-  `REQ-HRN-189`, a citation cleanup (`D1062-001`) and one sentence brought
-  in line with `REQ-HRN-187`, and archives `v1.2` in `-history.md`
-  (`REQ-GOV-016`). All 7 `REQ-HCC-*` rows stay unchanged.
+  `REQ-HRN-189`, a citation cleanup (`D1062-001`), brings the Delivery,
+  Enforcement and Verified bullets of `subagents` in line with
+  `REQ-HRN-187` and RFC-0044 `REQ-AGT-005`, and archives `v1.2` in
+  `-history.md` (`REQ-GOV-016`). All 7 `REQ-HCC-*` rows stay unchanged.
 
 - v1.4 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`, zero
   normative changes; all 7 `REQ-HCC-*` rows stay unchanged. In "Artifact

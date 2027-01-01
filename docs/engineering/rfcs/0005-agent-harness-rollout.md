@@ -306,6 +306,6 @@ Still needed for v1.25 (tracked across Phases 7 to 11):
 
 Still needed for v1.36:
 
-- `#528`: `docs/plans/528-soft-budgets.md` holds the order (failing tests,
-  generators, then citations) and the remaining citations of superseded
-  `REQ-HRN-254`.
+- `#528`: `docs/plans/completed/528-soft-budgets.md` holds the order
+  (failing tests, generators, then citations) and the remaining citations of
+  superseded `REQ-HRN-254`.

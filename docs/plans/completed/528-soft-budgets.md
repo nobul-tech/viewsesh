@@ -4,9 +4,9 @@ This plan carries [#528][528] from reviewed requirement rows to working
 generators: an over-budget context profile, or a generated summary over its
 size cap, becomes a recorded overflow that blocks nothing, and only a
 profile total over the context-window bound fails. The ruling is `D2f16-048`
-in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
-`296` in [RFC-0005](../../rfcs/0005-agent-harness.md) and `REQ-GOV-077` to
-`079` in [RFC-0040](../../rfcs/0040-governance-lifecycle.md). Move this
+in [decisions.md](../../decisions.md); the requirements are `REQ-HRN-294` to
+`296` in [RFC-0005](../../../rfcs/0005-agent-harness.md) and `REQ-GOV-077` to
+`079` in [RFC-0040](../../../rfcs/0040-governance-lifecycle.md). Move this
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
@@ -99,7 +99,7 @@ carries steps 5 to 7 and reports to the session commander.
    non-generated Markdown file not yet reviewed, `F-GOV-005` to `passing`
    once `REQ-GOV-079` is proved, a `docs/progress.md` entry, then
    `npm run pr:preflight` and a pull request that closes [#528][528] through
-   [`pr-ship`](../../agents/skills/pr-ship/SKILL.md). The body carries
+   [`pr-ship`](../../../agents/skills/pr-ship/SKILL.md). The body carries
    `## Decision rollout` (`docs/decisions.md` changed), `## Test changes`,
    the pre-implementation verdict in `## Evidence`, and
    `## Environment evidence` for the `agents/` and generated harness paths.

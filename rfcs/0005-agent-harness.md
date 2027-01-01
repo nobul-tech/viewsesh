@@ -21,9 +21,9 @@ superseded_by: []
 
 Versions:
 
-- v1.38 (2027-01-01, session 2f16, `#475`) supersedes four rows whose
-  clauses rows of Proposed RFC-0044 narrow; each successor carries the
-  surviving clauses: `REQ-HRN-179` by `REQ-HRN-186` (Antigravity `tools`
+- v1.38 (2027-01-01, session 2f16, `#475`) supersedes four rows that
+  Proposed RFC-0044 rows narrow; each successor carries the surviving
+  clauses: `REQ-HRN-179` by `REQ-HRN-186` (Antigravity `tools`
   literal, `REQ-AGT-003`), `REQ-HRN-183` by `REQ-HRN-187` (OpenCode
   generation deferred to `#431`, `REQ-AGT-001`; the role list becomes the
   roster and the prompt citation `REQ-HRN-187`), `REQ-HRN-271` by
@@ -31,12 +31,13 @@ Versions:
   `REQ-HRN-281` by `REQ-HRN-189` (`model: inherit` on Claude Code and
   Cursor, `REQ-AGT-005`), leaving out of `186` and `189` the read-only
   clauses `REQ-HRN-183` narrowed; moves citations in `REQ-HRN-283` and
-  Design to the successors (`D1062-001`); adds `.grok/agents/` and
-  `.opencode/agents/` to "Layout"; points "Antigravity subagents" to
-  `REF-0044-02`, its table moved to `REF-0005-09`; records the rollback gap
-  for the two directories; updates `TC-0005-04`, `27`, `33`, `41`, `51`
-  and `55`; and archives `v1.35` in `0005-agent-harness-history.md`
-  (`REQ-GOV-016`).
+  Design to the successors (`D1062-001`); moves RFC-0041 citations of
+  superseded `REQ-ISS-016` to `REQ-ISS-018` (`D1062-001`); adds
+  `.grok/agents/` and `.opencode/agents/` to "Layout"; points "Antigravity
+  subagents" to `REF-0044-02`, its table moved to `REF-0005-09`; records the
+  rollback gap for the two directories; updates `TC-0005-04`, `27`, `33`,
+  `41`, `51` and `55`; and archives `v1.35` in
+  `0005-agent-harness-history.md` (`REQ-GOV-016`).
 
 - v1.37 (2027-01-01, `#528`, `D2f16-048`) adds to "Context profiles" who
   reads the overflow record and when a standing row is reviewed, and to
@@ -1655,10 +1656,11 @@ RFC-0044 forbids the keys a read-only definition needs, and on
 Antigravity step 1 leaves a `tools` list that lacks names that row requires.
 After those steps alone the Cursor agent CLI 2.x, which reads
 `.grok/agents/` ahead of `.claude/agents/`, and OpenCode still launch a
-writable reviewer. Trigger: the rollback pull request, whose superseding
-requirement also supersedes those clauses of `REQ-AGT-003` for the affected
-roles, after a commander decision amending `D2f16-002` and `D2f16-046`, and
-extends steps 1 and 2 to both directories.
+writable reviewer. Trigger: any rollback under the steps above. Action:
+after a commander decision amending `D2f16-002` and `D2f16-046`, the
+rollback pull request's superseding requirement also supersedes those
+clauses of `REQ-AGT-003` for the affected roles and extends steps 1 and 2 to
+both directories.
 
 Residual risk (T16, unconfined subagent writes): owner session commander.
 The write-scope check does not see git-ignored paths (`.scratch/`,
