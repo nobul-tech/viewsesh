@@ -1468,6 +1468,43 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-038": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-038",
+      "linked_issues": [],
+      "linked_requirements": [],
+      "rationale": "Markdown, HTML and JSON can be linted, parsed and checked by tools, while plain text hides its structure from them, so plain `.txt` stays for output such as logs that fits no structured format. Accepting the existing research data copies for now keeps that record intact without a conversion in this change.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-039": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-039",
+      "linked_issues": [
+        "#533"
+      ],
+      "linked_requirements": [],
+      "rationale": "The linter checks every changed Markdown file by script, so research notes stay checked without the cost of an agent review run, and collected material should stay as it was found. The authoring agent's own review keeps the writing check where the prose is written, and turning off only line length for recorded data keeps it checked Markdown without hand-editing recorded text.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-040": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-040",
+      "linked_issues": [
+        "#264"
+      ],
+      "linked_requirements": [],
+      "rationale": "Rewriting a branch that a pull request or another branch depends on breaks review history and stacked work, while a private branch can be replayed cheaply into a clean history. Squash-merging leaves one commit on `main` either way, and the test-file check covers the one known way a merge commit misleads the test-integrity check until `#264` is fixed.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-041": {
       "active": true,
       "by": "commander",
@@ -1478,6 +1515,19 @@
       ],
       "linked_requirements": [],
       "rationale": "The gate reads the committed reports and accepts only a round in which every reviewed RFC passed with all five passes, so a review closed by ruling could not pass it without another full round, which the round limits rule out. Counting the ruled closure as that pass lets the gate and the ruling rule agree, while the record still shows what was reviewed and what was ruled.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-044": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-044",
+      "linked_issues": [
+        "#528"
+      ],
+      "linked_requirements": [],
+      "rationale": "The research summary stood at 7,998 of its 8,000 characters, so the next research note would have failed the generator check, though an index file a few characters over its cap harms nothing. Treating these caps like the profile budgets keeps pressure on size through tracking and tightening without stopping work or raising caps.",
       "superseded_by": null,
       "supersedes_back": []
     },
