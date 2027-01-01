@@ -165,12 +165,20 @@ the row claims no CI wiring; `npm run check` is its only caller until the
 `[example] [environment]`: case P8 exercises `npm run ci:doc-review` in the
 `pr.yml` run of a real pull request, whose run is its evidence.
 
-Residual risk: cases N8, N9, N10, N39, N41 and N53 describe reviewer,
-author and calling-session actions. Their evidence today is the persisted
-report of the round in which they occur, and no requirement-named test runs
-them, so
-`npm run trace -- --check` lists `REQ-GOV-034` as untested and `F-GOV-002`
-stays `failing`. The session commander owns the gap. The trigger is any
-change that would set `F-GOV-002` to `passing`: that change first adds an
-`RFC-0014` evaluation case or a temporary-repository command-line test for
-each of the six cases.
+Residual risk: cases N8, N9, N10, N41 and N53 describe reviewer, author and
+calling-session actions. Their evidence today is the persisted report of the
+round in which they occur, and no requirement-named test runs them, so
+`F-GOV-002` stays `failing`. The session commander owns the gap. The trigger
+is any change that would set `F-GOV-002` to `passing`: that change first adds
+an `RFC-0014` evaluation case or a temporary-repository command-line test for
+each of the five cases.
+
+`tools/repo-check/test/decision-commitment.test.ts` runs cases P10, N39 and
+N40 of `REQ-GOV-034` in temporary repositories: `check:refs` exits `1`
+naming a cited decision ID that `docs/decisions.md` lacks and exits `0` once
+the row is there, and for N39 `git show <pinned-sha>:docs/decisions.md`
+lacks an ID that the working tree holds, the check the `rfc-reviewer` Pass 0
+instructions name. The test reads those instructions and runs no reviewer,
+so the blocking `COR` of N39 keeps the persisted round report as its
+evidence until an `RFC-0014` evaluation case runs Pass 0, under the same
+owner and trigger.
