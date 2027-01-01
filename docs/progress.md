@@ -13,7 +13,13 @@ reference-check archives, a repo-wide citation sweep clears every blocking
 CI `guard` job. Made GitHub-hosted macOS runners best effort and added a
 pull-based local macOS check for
 [#473](https://github.com/nobul-tech/viewsesh/issues/473) in PR `#507` (squash
-`9458d6f9`) under `D1062-009`, `D1062-010` and `D2f16-013`.
+`9458d6f9`) under `D1062-009`, `D1062-010` and `D2f16-013`. Later merges
+closed [#426](https://github.com/nobul-tech/viewsesh/issues/426) (`#540`),
+[#264](https://github.com/nobul-tech/viewsesh/issues/264) (`#537`),
+[#482](https://github.com/nobul-tech/viewsesh/issues/482) and
+[#499](https://github.com/nobul-tech/viewsesh/issues/499) (`#534`), designed
+the `#474` runners in Proposed RFC-0043 (`#514`) and recorded the session's
+rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
 
 - **Done:**
   - [#485](https://github.com/nobul-tech/viewsesh/pull/485) (squash
@@ -50,6 +56,14 @@ pull-based local macOS check for
     [#521](https://github.com/nobul-tech/viewsesh/pull/521) (squash
     `ad0f0126`) records `D2f16-029`, which disposes of the rest of the retired
     `#357` ledger data.
+  - [#525](https://github.com/nobul-tech/viewsesh/issues/525) plan in
+    [#527](https://github.com/nobul-tech/viewsesh/pull/527) (squash
+    `1de87291`): records, in [decisions.md](decisions.md) v1.87, the ruling
+    that each RFC may queue accepted, unapplied review findings in one held
+    file (now carried by `D2f16-035`) and `D2f16-032`, which removes
+    `docs/engineering/201-recovery.csv` once its RFC citations are queued,
+    and adds the rollout plan
+    [525-held-findings.md](plans/525-held-findings.md).
   - [#529](https://github.com/nobul-tech/viewsesh/pull/529) (squash `526ec0d7`):
     records `D2f16-033` to `D2f16-037` in
     [decisions.md](decisions.md) v1.88: any agent may delete a local branch
@@ -62,10 +76,10 @@ pull-based local macOS check for
     blocking findings and three on non-blocking ones; and review briefs pin
     the issue text and the commit of `main`, with a loop restart only for a
     scope addition the writer agrees reaches 25%.
-    [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
-    by `#426`) makes the `agents:sync` budget check record overflows instead
-    of failing, and [#531](https://github.com/nobul-tech/viewsesh/issues/531)
-    (v0.0; blocked by `#426`) writes the loop rules into the RFC process.
+    [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0) makes
+    the `agents:sync` budget check record overflows instead of failing, and
+    [#531](https://github.com/nobul-tech/viewsesh/issues/531) (v0.0) writes
+    the loop rules into the RFC process.
   - [#475](https://github.com/nobul-tech/viewsesh/issues/475) input in
     [#532](https://github.com/nobul-tech/viewsesh/pull/532) (squash
     `cdb2e438`): research note
@@ -75,56 +89,67 @@ pull-based local macOS check for
     the control, short of the 50 percent bar; the commander chose to ship
     them with `#475`.
   - [#482](https://github.com/nobul-tech/viewsesh/issues/482) in
-    [#534](https://github.com/nobul-tech/viewsesh/pull/534) (open, held for
-    review before merge): `ci:dependency-gate` and `ci:pin-bump` look up the
-    CodeQL bundle Release only at `releases/tags/codeql-bundle-v<X.Y.Z>`
+    [#534](https://github.com/nobul-tech/viewsesh/pull/534) (squash
+    `174e6548`): `ci:dependency-gate` and `ci:pin-bump` look up the CodeQL
+    bundle Release only at `releases/tags/codeql-bundle-v<X.Y.Z>`
     (`REQ-BLD-270`), `ci:pin-bump` reports every unresolvable CodeQL candidate
     and moves the Action with `.github/tool-pins.json` in one pull request
     (`REQ-BLD-271`, `REQ-BLD-273`), and Dependabot leaves `github/codeql-action*`
     alone (`REQ-BLD-272`).
   - [#499](https://github.com/nobul-tech/viewsesh/issues/499) in
     [#534](https://github.com/nobul-tech/viewsesh/pull/534) with `#482`
-    (open, held for review before merge): RFC-0008 v1.44 moves its non-normative
-    text and, under `D2f16-030`, seven named design blocks into its reference
+    (squash `174e6548`): RFC-0008 v1.44 moves its non-normative text and,
+    under `D2f16-030`, seven named design blocks into its reference
     supplement as `REF-0008-13` to `28` with no requirement row changed,
     leaving about 44,000 characters of `rfc-reviewer` room for `#426`;
     `rfc-reviewer` returned `VERDICT: pass` in Round 4.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) in
-    [#540](https://github.com/nobul-tech/viewsesh/pull/540) (open, held for
-    review before merge): durable review records under
-    `docs/engineering/reviews/` with the shared `RRR-TEMPLATE.md`,
-    `check:review` and `audit:reviews`, write access for the generated
-    reviewer agent types and the `REPORT:` field of the `## RFC review`
-    gate. Six `rfc-reviewer` reports per RFC are committed; the findings
-    left at the fifth-round ceiling were ruled under `D2f16-026`, the last
-    round is closed by ruling under `D2f16-041`, and `#524` tracks five
-    accepted observations.
+    [#540](https://github.com/nobul-tech/viewsesh/pull/540) (squash
+    `410b444a`): durable review records under `docs/engineering/reviews/`
+    with the shared `RRR-TEMPLATE.md`, `check:review` and `audit:reviews`,
+    write access for the generated reviewer agent types and the `REPORT:`
+    field of the `## RFC review` gate. Six `rfc-reviewer` reports per RFC are
+    committed; the findings left at the fifth-round ceiling were ruled under
+    `D2f16-026`, the last round is closed by ruling under `D2f16-041`, and
+    `#524` tracks five accepted observations.
   - [#264](https://github.com/nobul-tech/viewsesh/issues/264) in
-    [#537](https://github.com/nobul-tech/viewsesh/pull/537) (squash SHA once
-    merged): `ci:test-integrity` no longer reports a test, a title or an
+    [#537](https://github.com/nobul-tech/viewsesh/pull/537) (squash
+    `d326307a`): `ci:test-integrity` no longer reports a test, a title or an
     assertion count as changed when the change reached the branch only
     through a merge of `main`, and prints each skipped item on stdout with
     its reason; changes the branch made itself, before, inside or after the
     merge, are still reported, except an edit `main` made identically, so an
     open pull request can merge `main` in.
   - [#528](https://github.com/nobul-tech/viewsesh/issues/528), one part, in
-    [#543](https://github.com/nobul-tech/viewsesh/pull/543)
-    (open, held for review before merge): the `REQ-GOV-093` environment test
-    drops two assertions that required more than 50,000 characters of profile
-    room, a floor no requirement row names, so a profile within its budget
-    passes `npm run check` (`D2f16-034`). The rest of `#528` stays open.
-  - [#542](https://github.com/nobul-tech/viewsesh/pull/542) (squash SHA once
-    merged): records `D2f16-038` to `D2f16-040` and `D2f16-044` in
+    [#543](https://github.com/nobul-tech/viewsesh/pull/543) (squash
+    `1a70db9d`): the `REQ-GOV-093` environment test drops two assertions that
+    required more than 50,000 characters of profile room, a floor no
+    requirement row names, so a profile within its budget passes
+    `npm run check` (`D2f16-034`). The rest of `#528` stays open.
+  - [#542](https://github.com/nobul-tech/viewsesh/pull/542) (squash
+    `2a06319b`): records `D2f16-038` to `D2f16-040` and `D2f16-044` in
     [decisions.md](decisions.md) v1.92: Markdown, HTML or JSON over plain
     `.txt` (noted in the root and `docs/` guides), research Markdown linted
     without agent verdicts, replaying private branches while merging `main`
     into open ones, and soft limits for the size caps on generated summary
     and index files.
-    [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0; blocked
-    by `#426`) makes budget and summary cap overflows non-blocking, and
+    [#528](https://github.com/nobul-tech/viewsesh/issues/528) (v0.0) makes
+    budget and summary cap overflows non-blocking, and
     [#533](https://github.com/nobul-tech/viewsesh/issues/533) (v0.0) carries
     out the research lint rule.
+  - [#515](https://github.com/nobul-tech/viewsesh/pull/515) (squash
+    `6890cae8`), [#538](https://github.com/nobul-tech/viewsesh/pull/538)
+    (squash `e7df09c3`) and
+    [#539](https://github.com/nobul-tech/viewsesh/pull/539) (squash
+    `26c98ccd`): automated updates move `@tanstack/react-virtual` to
+    3.14.31, `playwright` to 1.65.2 and `codeql-action` to v4.39.7 with
+    CodeQL bundle 2.27.7.
 - **Next:**
+  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
+    governance lifecycle): close its remaining acceptance criteria, now that
+    `#485` closed [#454](https://github.com/nobul-tech/viewsesh/issues/454).
+    Sub-issue `#477` below is one of them; the `F-GOV-001` and `F-GOV-004`
+    trackers moved to `#518`.
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
     continuations such as `REQ-BLD-043, 044`, which currently hide
@@ -134,36 +159,28 @@ pull-based local macOS check for
     first runner job waits on
     [#486](https://github.com/nobul-tech/viewsesh/issues/486), which raises
     fork pull-request workflow approval to all outside contributors.
+  - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0):
+    report a failed or stale local macOS check run through `harness:status`
+    or `session-context`.
+  - [#483](https://github.com/nobul-tech/viewsesh/issues/483) (v0.0): one
+    setup command the maintainer authenticates once, with an HTML guide for
+    any step it cannot run, creates the check's account and loads its
+    LaunchDaemon by the `REF-0008-06` runbook (`D2f16-013`); one run is then
+    recorded as `REQ-BLD-240` environment evidence.
+  - [#484](https://github.com/nobul-tech/viewsesh/issues/484) (v0.0): map
+    the local macOS check and its account into the `RFC-0004` threat table
+    and record the residual risks of sharing the maintainer's Mac.
+  - [#488](https://github.com/nobul-tech/viewsesh/issues/488) (v0.0): settle
+    the RFC-0008 local macOS check notes the `#473` review left below
+    finding level, each by a reviewed amendment or a recorded reason.
+  - [#525](https://github.com/nobul-tech/viewsesh/issues/525) (v0.0): roll
+    out per-RFC held files that queue accepted, unapplied review findings
+    (`D2f16-035` in [decisions.md](decisions.md) v1.88; plan
+    [525-held-findings.md](plans/525-held-findings.md)).
 - **Blocked:**
-  - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (unified
-    governance lifecycle) stays open after
-    [#454](https://github.com/nobul-tech/viewsesh/issues/454) was closed by
-    `#485`: its remaining acceptance criteria, including the bare-number
-    continuations of `#477`, close first. The `F-GOV-001` and `F-GOV-004`
-    trackers moved to `#518`.
-  - [#478](https://github.com/nobul-tech/viewsesh/issues/478) (v0.0; blocked
-    by `#473`): report a failed or stale local macOS check run through
-    `harness:status` or `session-context`.
-  - [#483](https://github.com/nobul-tech/viewsesh/issues/483) (v0.0; blocked
-    by `#473`): one setup command the maintainer authenticates once, with an
-    HTML guide for any step it cannot run, creates the check's account and
-    loads its LaunchDaemon by the `REF-0008-06` runbook (`D2f16-013`); one
-    run is then recorded as `REQ-BLD-240` environment evidence.
-  - [#484](https://github.com/nobul-tech/viewsesh/issues/484) (v0.0; blocked
-    by `#473`): map the local macOS check and its account into the
-    `RFC-0004` threat table and record the residual risks of sharing the
-    maintainer's Mac.
-  - [#488](https://github.com/nobul-tech/viewsesh/issues/488) (v0.0; blocked
-    by `#473`): settle the RFC-0008 local macOS check notes the `#473`
-    review left below finding level, each by a reviewed amendment or a
-    recorded reason.
-  - [#525](https://github.com/nobul-tech/viewsesh/issues/525) (v0.0;
-    blocked by `#426`): roll out per-RFC held files that queue accepted,
-    unapplied review findings (`D2f16-035` in [decisions.md](decisions.md)
-    v1.88; plan [525-held-findings.md](plans/525-held-findings.md)).
-    [#526](https://github.com/nobul-tech/viewsesh/issues/526) (v0.0;
-    blocked by `#525`) then removes `docs/engineering/201-recovery.csv`
-    under `D2f16-032`.
+  - [#526](https://github.com/nobul-tech/viewsesh/issues/526) (v0.0; blocked
+    by `#525`): remove `docs/engineering/201-recovery.csv` under `D2f16-032`
+    once the held files of `#525` can queue its RFC citation cleanup.
 
 ## 2026-12-28: session 84a0dba7 (Antigravity, 1062)
 
