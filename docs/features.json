@@ -67,9 +67,7 @@
         "REQ-GOV-064",
         "REQ-GOV-065",
         "REQ-GOV-070",
-        "REQ-GOV-071",
         "REQ-GOV-072",
-        "REQ-GOV-073",
         "REQ-GOV-074",
         "REQ-GOV-075",
         "REQ-GOV-076",
@@ -82,7 +80,6 @@
         "REQ-GOV-090",
         "REQ-GOV-091",
         "REQ-GOV-092",
-        "REQ-GOV-093",
         "REQ-GOV-094"
       ],
       "status": "passing",
@@ -117,6 +114,14 @@
       "status": "failing",
       "tests": [],
       "note": "Accepted RFC-0040 (D1062-002, #424, v0.1): opt-in normalized SHA-256 upstream content fingerprinting in governance-index.json with advisory suspect-link notices in audit:refs. Tracked in #518 (moved from #424); the work itself stays v0.1."
+    },
+    {
+      "id": "F-GOV-005",
+      "title": "Soft rfc-summary.md caps and the overflows record in governance-index.json (RFC-0040)",
+      "requirements": ["REQ-GOV-077", "REQ-GOV-078", "REQ-GOV-079"],
+      "status": "failing",
+      "tests": [],
+      "note": "Accepted RFC-0040 successor rows for the RFC summary, the governance index and the decision-index profiles (D2f16-048): a summary over its cap is reported and recorded and blocks nothing. Specified only; governance:sync still fails on an over-cap summary until #528 lands the tests and code."
     },
     {
       "id": "F-HRN-179",
@@ -575,10 +580,18 @@
     {
       "id": "F-HRN-250",
       "title": "Context profiles and generated docs/engineering/context-profiles.md (RFC-0005)",
-      "requirements": ["REQ-HRN-250", "REQ-HRN-251", "REQ-HRN-252", "REQ-HRN-253", "REQ-HRN-254"],
+      "requirements": ["REQ-HRN-250", "REQ-HRN-251", "REQ-HRN-252", "REQ-HRN-253"],
       "status": "failing",
       "note": "The full layer measurements and snapshot evidence for REQ-HRN-253 remain open (#383). The temporary 405,000-character session-commander setting preserves the reading list (Df9cf-051). The generator still checks profile budgets. D2432-003 makes reading measurements planning-only and preserves physical limits (#258, #354).",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
+      "id": "F-HRN-294",
+      "title": "Soft context-profile budgets, the context-window bound and the overflow record (RFC-0005)",
+      "requirements": ["REQ-HRN-294", "REQ-HRN-295", "REQ-HRN-296"],
+      "status": "failing",
+      "tests": [],
+      "note": "Accepted RFC-0005 successor rows for the profile budget check (D2f16-048): a profile over its budget or a research summary over its cap is reported and recorded and blocks nothing, and only a total over the context-window bound fails. Specified only; agents:sync still fails on an over-budget profile until #528 lands the tests and code."
     },
     {
       "id": "F-HRN-255",

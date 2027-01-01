@@ -8,7 +8,7 @@ rfcs:
   - "rfcs/0000-rfc-process.md"
   - "rfcs/0008-repository-build-release.md#Traceability"
   - "rfcs/0040-governance-lifecycle.md#Summary"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-125", "D7141-157", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-013", "D8326-014", "D8326-016", "D8326-024", "D8efc-001", "D8efc-002", "D2ffd-001", "D2ffd-002", "D2ffd-004", "D1062-001", "D1062-002", "D1062-006"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-125", "D7141-157", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-014", "D8326-016", "D8326-024", "D8efc-001", "D8efc-002", "D2ffd-001", "D2ffd-002", "D2ffd-004", "D1062-001", "D1062-002", "D1062-006", "D2f16-048"]
 principles: ["P12", "P17", "P19", "P20", "P25"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -27,8 +27,8 @@ invariants:
     rule: "Define each requirement ID in exactly one requirement table across the repository."
     check: REQ-BLD-038
   - id: RFC-4
-    rule: "Maintain strict inline YAML frontmatter (REQ-GOV-060), sole H1 title, Versions: block, and ## Summary heading compiled by npm run governance:sync into docs/engineering/rfc-summary.md and docs/engineering/rfc-index.json (REQ-GOV-071)."
-    check: REQ-GOV-071
+    rule: "Maintain strict inline YAML frontmatter (REQ-GOV-060), sole H1 title, Versions: block, and ## Summary heading compiled by npm run governance:sync into docs/engineering/rfc-summary.md and docs/engineering/rfc-index.json (REQ-GOV-077)."
+    check: REQ-GOV-077
   - id: RFC-5
     rule: "Name the mission and changes in each new RFC version entry, retain at most the latest three inline `Versions:` entries, and archive older entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing archive pointer (REQ-GOV-016, D8326-004)."
     check: review
@@ -64,7 +64,7 @@ Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for replacements
 [RRR-TEMPLATE.md](../../docs/engineering/reviews/RRR-TEMPLATE.md) with
 `check:review` and `audit:reviews` (`D8efc-002`, `D1062-001`), and
 [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
-`trace` (`REQ-BLD-037`–`042`). Keep RFCs inside `REQ-HRN-254` budgets
+`trace` (`REQ-BLD-037`–`042`). Keep RFCs inside `REQ-HRN-294` soft budgets
 (`600k` `rfc-writer`, `360k` `code-agent`, `D8326-003`), move bulky
 non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
 (`D8326-004`) and slice via `npm run rfc`
@@ -76,11 +76,11 @@ non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   RFI/superseded-ID cleanups (`D1062-001`).
 - `RFC-2` (`REQ-BLD-039`), `RFC-3` (`REQ-BLD-038`): Pick unique IDs in the
   RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
-- `RFC-4` (`REQ-GOV-071`): Keep strict YAML frontmatter (`REQ-GOV-060`), sole
+- `RFC-4` (`REQ-GOV-077`): Keep strict YAML frontmatter (`REQ-GOV-060`), sole
   `# RFC-<NNNN>: <title>`, `Versions:` and `## Summary`; keep descriptions
   `<= 250` chars within
   [summary limits](../../rfcs/0040-governance-lifecycle.md#requirements)
-  (`REQ-GOV-071`, `D2ffd-004`, `D8326-013`).
+  (`REQ-GOV-077`, `D2ffd-004`, `D2f16-048`).
 - `RFC-5` (`review`): Name mission/changes in `Versions:`; keep `<= 3` inline
   entries, archiving older verbatim in `-history.md` with one pointer
   (`REQ-GOV-016`, `D8326-004`).
