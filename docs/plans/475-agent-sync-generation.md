@@ -8,6 +8,10 @@ write-permission and review-record work of [#426][426], now merged.
 Move this file to `docs/plans/completed/` once [#475][475] closes
 (`REQ-PRC-100`, `D65ce-045`).
 
+v1.9 (2027-01-01): records the third review round of RFC-0044 v1.2 (no
+blocking finding left, 22 non-blocking ones open), the tracking issues
+[#544][544] and [#545][545], what the next session starts from and the
+`## Test changes` line the first pull request owes.
 v1.8 (2026-12-31): adds "Next steps after the RFC-0044 review" (open
 review findings, failing tests by requirement, generator changes by file,
 the first pull request under either answer on existing agent types) and
@@ -225,22 +229,59 @@ and its owner's report has been checked against git.
 
 ## Next steps after the RFC-0044 review
 
-Status on 2026-12-31: Proposed [RFC-0044](../../rfcs/0044-agent-types.md)
-(v1.1, `REQ-AGT-001` to `010`) has had two review rounds, both reports
-committed under `docs/engineering/reviews/rfcs/`. Round 2 closed 30 of the
-33 Round 1 findings and left four blocking ones open. Nothing below starts
-until the review passes.
+Status on 2027-01-01: Proposed [RFC-0044](../../rfcs/0044-agent-types.md)
+(v1.2, `REQ-AGT-001` to `010`) has had three review rounds, all three
+reports committed under `docs/engineering/reviews/rfcs/`. Round 3 found
+every earlier finding closed, the disposition ledger complete and no
+objection or correction. Its verdict block still reads `fail`, because it
+raised 22 new non-blocking findings (8 risks, 14 recommendations) and the
+block counts them as unresolved feedback. Nothing below starts until the
+session commander rules on how the review closes.
 
 ### Finish the review
 
-- Round 3 answers `R1-OBJ-01` (the `rfc-writer` hand-off and `research`
-  named as a launch argument pass every check), `R2-COR-01` (RFC-0005 text
-  the missing Antigravity `tools` key overrides), `R2-COR-02` (which check
-  fails for `REQ-AGT-004`, `009` and `010`) and `R2-COR-03` (what
-  `antigravityVerified` holds before a launch passes), plus the five
-  non-blocking findings the reviewer marked as better fixed now.
-- Round 3 is the last round for non-blocking findings (`D2f16-036`); those
-  still open after it go to the held file of RFC-0044 or to an issue.
+- Round 3 was the last round for non-blocking findings (`D2f16-036`), so
+  the 22 cause no further full round. Each one is applied to the RFC,
+  held for its next revision or sent to an issue, with a ledger row; the
+  Round 3 report lists them as `R3-RISK-01` to `08` and `R3-REC-01` to
+  `14`. No held file exists yet, because its rules are not on `main`.
+- Three of them touch what the first pull request does and are worth
+  settling before tests are written: whether a failed first Antigravity
+  launch holds the generator pull request from merging (`R3-RISK-01`);
+  which fixture trees and `.gitattributes` fixtures fail once the roster
+  is required (`R3-RISK-06`); and which active RFC text cites the four
+  `REQ-HRN` IDs the RFC-0005 amendment supersedes (`R3-RISK-07`).
+- Any edit to RFC-0044 after Round 3 needs a ruling on its review: a
+  verification-only check of the applied changes is the suggested form.
+- Still waiting on the commander: which agent types count as existing
+  under `D2f16-021` (both answers are planned below).
+
+### What the next session starts from
+
+- Branch `feature/M2f16-040-agent-sync`, local only, with RFC-0044 v1.2,
+  its two supplements, the three review reports and the decision rows
+  `D2f16-001` to `D2f16-004`, `D2f16-021`, `D2f16-022` and `D2f16-045`.
+  It is replayed onto `main` before anything else (`main` has moved).
+- [#544][544] is the open Task issue for the `REQ-AGT-004` feature: a
+  generated Antigravity definition is qualified by a live launch, the
+  result and the `agy` version are recorded there, and the launch is
+  repeated on each `agy` release. It stays open after [#475][475] closes.
+- [#545][545] owns the `credential-guard` matcher gap: once Antigravity
+  definitions omit `tools`, a file-reading tool outside the matcher passes
+  unguarded, so the issue lists a launched agent's tools against the
+  matcher and widens it.
+- The settings-load question for a project `.grok/` directory is not yet
+  on [#495][495]; RFC-0044 has the session commander add it there before
+  the first `.grok/` file is generated.
+- `REQ-AGT-010` now also bars a plain `rfc-writer` type name in the
+  `rfc-reviewer` prompt and skill, so that test passes only once the
+  pass-worker type and `rfc-writer` have roster entries; [#475][475]
+  stays open until then.
+- `## Test changes` owed by the first pull request:
+  `tools/governance/test/frontmatter-codemod.test.ts` raises its expected
+  RFC count from 43 to 44 because RFC-0044 is new; the entry names the
+  requirement that test carries. The count rises again with each agent
+  RFC.
 
 ### Failing tests, by requirement
 
@@ -260,7 +301,9 @@ its requirement ID and failing by assertion before any generator change:
 | `REQ-AGT-010` | The `rfc-reviewer` prompt and skill hold a dispatch reference |
 
 `REQ-AGT-004` is proved by one recorded Antigravity launch, not by a unit
-test; its feature stays `failing` until that launch passes. The change
+test; its feature stays `failing`, mapped to [#544][544], until that
+launch passes. The first launch runs on the generator pull request's
+branch before it merges. The change
 claims more than one requirement, so an independent reviewer audits the
 committed tests before implementation (`REQ-PRC-134`).
 
@@ -285,8 +328,9 @@ committed tests before implementation (`REQ-PRC-134`).
 
 The first pull request carries RFC-0044 with its supplements and review
 reports, the decision rows, the failing tests, the generator changes above
-applied to the five types generated today, and a `failing` feature for
-`REQ-AGT-001` to `010` mapped to [#475][475] (`D2f16-022`). Which further
+applied to the five types generated today, and two `failing` features
+(`D2f16-022`): one for `REQ-AGT-001` to `003` and `005` to `010` mapped to
+[#475][475], and one for `REQ-AGT-004` mapped to [#544][544]. Which further
 agent types it generates waits on the commander's answer to one question:
 which types count as existing under `D2f16-021`. Today `rfc-writer` has a
 prompt and a profile, `hook-writer` a prompt, a profile and a skill, and
@@ -326,6 +370,12 @@ before the first pull request opens.
 - 2026-12-31: RFC-0044 proposed and reviewed twice (both `fail`; 33
   findings in Round 1, 20 open after Round 2, four of them blocking);
   `D2f16-045` recorded. The review continues at Round 3.
+- 2027-01-01: RFC-0044 v1.2 answers Round 2; Round 3 leaves no blocking
+  finding and 22 non-blocking ones, and its report is committed.
+  [#544][544] and [#545][545] filed. After the v1.2 commit the
+  `rfc-writer` profile has 46,942 characters of room, `rfc-reviewer`
+  2,944, `code-agent` 9,329, `session-commander` 67,127 and the `rfcs`
+  area 55,878.
 
 ## Verification per harness
 
@@ -343,6 +393,8 @@ pull request.
 [495]: https://github.com/nobul-tech/viewsesh/issues/495
 [497]: https://github.com/nobul-tech/viewsesh/issues/497
 [498]: https://github.com/nobul-tech/viewsesh/issues/498
+[544]: https://github.com/nobul-tech/viewsesh/issues/544
+[545]: https://github.com/nobul-tech/viewsesh/issues/545
 [522]: https://github.com/nobul-tech/viewsesh/issues/522
 [525]: https://github.com/nobul-tech/viewsesh/issues/525
 [528]: https://github.com/nobul-tech/viewsesh/issues/528
