@@ -1001,6 +1001,8 @@ function extractIssueRefs(text: string): string[] {
 }
 
 const SUPERSEDED_CONTINUATION_RE = /^`?(?:\s*,\s*(?:and\s+)?|\s+and\s+)`?(\d{3})(?![A-Za-z0-9_])`?/;
+// A range tail (`to 019`, `–019`, `-019`, `` `to` `019` ``) after a full ID or a continuation; the list goes on after it.
+const SUPERSEDED_RANGE_TAIL_RE = /^`?(?:\s+[Tt][Oo]\s+|\s*(?:[\u2013-]|\.\.)\s*)`?(?:(REQ-[A-Z]+)-)?\d+`?(?![A-Za-z0-9_])/;
 
 function extractSupersededByReqs(reqText: string, selfId: string): string[] {
   const m = /^Superseded by\b([^.(\n]*)/i.exec(reqText.trim());
@@ -1008,13 +1010,23 @@ function extractSupersededByReqs(reqText: string, selfId: string): string[] {
   const found: string[] = [];
   for (const hit of clause.matchAll(REQ_ID_GLOBAL_RE)) {
     if (hit[0] !== selfId) found.push(hit[0]);
-    // #477: bare three-digit numbers continuing the comma or `and` list resolve to IDs of the same area.
-    const area = hit[0].slice(0, hit[0].lastIndexOf('-'));
+    // #477: bare three-digit numbers continuing the comma or `and` list resolve to IDs of the same area. Range tails
+    // are stepped over (their interiors and ends are not listed); a tail that carries its own `REQ-<AREA>-` end hands
+    // the following numbers to that area, as doc-refs does.
+    let area = hit[0].slice(0, hit[0].lastIndexOf('-'));
     let rest = clause.slice((hit.index ?? 0) + hit[0].length);
+    const stepOverRange = (): void => {
+      const tail = SUPERSEDED_RANGE_TAIL_RE.exec(rest);
+      if (tail === null) return;
+      if (tail[1] !== undefined) area = tail[1];
+      rest = rest.slice(tail[0].length);
+    };
+    stepOverRange();
     for (let c = SUPERSEDED_CONTINUATION_RE.exec(rest); c !== null; c = SUPERSEDED_CONTINUATION_RE.exec(rest)) {
       const id = `${area}-${c[1]}`;
       if (id !== selfId) found.push(id);
       rest = rest.slice(c[0].length);
+      stepOverRange();
     }
   }
   return uniqueSorted(found);
