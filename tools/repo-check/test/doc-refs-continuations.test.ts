@@ -461,6 +461,226 @@ test('REQ-GOV-085 check-refs-allow waiver naming a resolved continuation ID supp
 });
 
 // ============================================================================
+// REQ-GOV-087: continuation ranges, cross-area range ends and hyphenated counts (#477 review)
+// ============================================================================
+
+function blockingTokensOn(res: DocRefsResult, file: string, line: number): string[] {
+  return res.envelope.findings
+    .filter((f) => f.file === file && f.line === line && f.severity === 'error')
+    .map((f) => f.token)
+    .sort();
+}
+
+// The superseded interior and end of REQ-BLD-218 to 222 in the synthetic registry, with their recorded successors.
+const BLD_218_TO_222: ReadonlyArray<readonly [string, string]> = [
+  ['REQ-BLD-220', 'REQ-BLD-200'],
+  ['REQ-BLD-221', 'REQ-BLD-201'],
+  ['REQ-BLD-222', 'REQ-BLD-202'],
+];
+
+test('REQ-GOV-087 checks the interior and end of a range that starts with a bare continuation for superseded IDs, as a full-ID range does, in to, en dash, hyphen, .., backticked, and-led, after-range, chained, other-area and wrapped forms', (t: TestContext) => {
+  const forms: ReadonlyArray<{ label: string; text: string; want: ReadonlyArray<readonly [string, string]> }> = [
+    { label: 'to', text: 'Cites REQ-BLD-043, 218 to 222 here.', want: BLD_218_TO_222 },
+    { label: 'en dash', text: 'Cites REQ-BLD-043, 218\u2013222 here.', want: BLD_218_TO_222 },
+    { label: 'spaced en dash', text: 'Cites REQ-BLD-043, 218 \u2013 222 here.', want: BLD_218_TO_222 },
+    { label: 'hyphen', text: 'Cites REQ-BLD-043, 218-222 here.', want: BLD_218_TO_222 },
+    { label: 'dots', text: 'Cites REQ-BLD-043, 218..222 here.', want: BLD_218_TO_222 },
+    { label: 'backticked en dash', text: 'Cites `REQ-BLD-043`, `218`\u2013`222` here.', want: BLD_218_TO_222 },
+    { label: 'backticked to', text: 'Cites `REQ-BLD-043`, `218` to `222` here.', want: BLD_218_TO_222 },
+    { label: 'and-led', text: 'Cites REQ-BLD-043 and 218 to 222 here.', want: BLD_218_TO_222 },
+    { label: 'after a full-ID range end', text: 'Cites REQ-BLD-008 to 013, 218 to 222 here.', want: BLD_218_TO_222 },
+    { label: 'second range in a chain', text: 'Cites REQ-BLD-043, 200 to 205, 218 to 222 here.', want: BLD_218_TO_222 },
+    { label: 'superseded end only', text: 'Cites REQ-BLD-043, 210 to 220 here.', want: [['REQ-BLD-220', 'REQ-BLD-200']] },
+    // Dedup: the later bare 221 and the range interior 221 on the same line raise one finding, as for full-ID ranges.
+    { label: 'dedup with a later continuation', text: 'Cites REQ-BLD-043, 218 to 222, 221 here.', want: BLD_218_TO_222 },
+    { label: 'other area', text: 'Cites REQ-HRN-081, 171 to 264 here.', want: [['REQ-HRN-264', 'REQ-HRN-081']] },
+  ];
+  const docs: Tree = {};
+  forms.forEach((f, i) => {
+    docs[`docs/cont-range/form-${i}.md`] = `# Continuation range ${i}\n\n${f.text}\n`;
+  });
+  const wrapped = '# Wrapped continuation range\n\nThe list keeps REQ-BLD-043,\n218 to 222 in one paragraph.\n';
+  docs['docs/cont-range/wrapped.md'] = wrapped;
+  const sanityFile = 'docs/cont-range/sanity.md';
+  docs[sanityFile] = '# Full-ID range sanity\n\nCites REQ-BLD-218 to 222 here.\n\nCites REQ-HRN-171 to 264 here.\n';
+  const root = fixtureRepo(t, makeTree(docs));
+
+  // Full-ID sanity (passes today): the same ranges written with a full start ID flag exactly these interior and end IDs.
+  const sanity = runDocRefs({ root, files: [sanityFile] });
+  assert.deepEqual(
+    blockingTokensOn(sanity, sanityFile, 3),
+    ['REQ-BLD-220', 'REQ-BLD-221', 'REQ-BLD-222'],
+    `full-ID range sanity; got ${describeFindings(sanity)}`,
+  );
+  assert.deepEqual(blockingTokensOn(sanity, sanityFile, 5), ['REQ-HRN-264'], `full-ID other-area range sanity; got ${describeFindings(sanity)}`);
+
+  forms.forEach((f, i) => {
+    const file = `docs/cont-range/form-${i}.md`;
+    const res = runDocRefs({ root, files: [file] });
+    assert.equal(res.exitCode, 1, `${f.label} (${f.text}) must exit 1; findings=${describeFindings(res)}`);
+    assert.deepEqual(
+      blockingTokensOn(res, file, 3),
+      f.want.map(([token]) => token).sort(),
+      `${f.label} (${f.text}) must flag exactly the superseded interior and end, once each; got ${describeFindings(res)}`,
+    );
+    for (const [token, successor] of f.want) {
+      assertBlockingFinding(res, { file, line: 3, rule: 'superseded-req', token, successor, label: `${f.label} ${token}` });
+    }
+  });
+
+  // The findings sit on the line that carries the continuation range start (line 4), not the anchor line.
+  const wrappedFile = 'docs/cont-range/wrapped.md';
+  const wrappedRes = runDocRefs({ root, files: [wrappedFile] });
+  const wrappedLine = lineOf(wrapped, '218 to 222 in one paragraph');
+  assert.deepEqual(
+    blockingTokensOn(wrappedRes, wrappedFile, wrappedLine),
+    ['REQ-BLD-220', 'REQ-BLD-221', 'REQ-BLD-222'],
+    `a continuation range wrapped onto the next prose line; got ${describeFindings(wrappedRes)}`,
+  );
+});
+
+test('REQ-GOV-087 keeps all-active, undefined-end, over-200-span and lineage-exempt full ranges clean while a continuation range after a lineage head still blocks', (t: TestContext) => {
+  const negatives: Tree = {
+    'docs/cont-range-neg/all-active.md': '# All active\n\nCites REQ-BLD-043, 200 to 219 here.\n',
+    // Superseded-only, as for full-ID ranges: an undefined interior or end number (014) stays unflagged.
+    'docs/cont-range-neg/undefined-end.md': '# Undefined end\n\nCites REQ-BLD-043, 010 to 014 here.\n',
+    // A span over 200 skips the interior check, as for full-ID ranges (220 to 239 stay unflagged).
+    'docs/cont-range-neg/wide-span.md': '# Wide span\n\nCites REQ-BLD-043, 009 to 239 here.\n',
+    'docs/cont-range-neg/lineage-full-range.md': '# Lineage full range\n\nThis rule replaces REQ-BLD-220 to 222 outright.\n',
+    'docs/cont-range-neg/full-all-active.md': '# Full all active\n\nCites REQ-BLD-200 to 219 here.\n',
+    'docs/cont-range-neg/full-undefined-end.md': '# Full undefined end\n\nCites REQ-BLD-010 to 014 here.\n',
+    'docs/cont-range-neg/full-wide-span.md': '# Full wide span\n\nCites REQ-BLD-009 to 239 here.\n',
+  };
+  const lineageFile = 'docs/cont-range-neg/lineage-head.md';
+  const root = fixtureRepo(t, makeTree({ ...negatives, [lineageFile]: '# Lineage head\n\nThis rule replaces REQ-BLD-044, 218 to 222 outright.\n' }));
+
+  // Negative controls (pass before and after the fix).
+  for (const file of Object.keys(negatives)) {
+    assertClean(runDocRefs({ root, files: [file] }), file);
+  }
+
+  // The lineage keyword exempts only the head ID right after it; the continuation range after it takes the checks.
+  const res = runDocRefs({ root, files: [lineageFile] });
+  assert.ok(
+    !res.envelope.findings.some((f) => f.token === 'REQ-BLD-044' && f.severity === 'error'),
+    `the lineage head REQ-BLD-044 stays exempt; got ${describeFindings(res)}`,
+  );
+  assert.equal(res.exitCode, 1, `a continuation range after a lineage head must block; findings=${describeFindings(res)}`);
+  assert.deepEqual(
+    blockingTokensOn(res, lineageFile, 3),
+    ['REQ-BLD-220', 'REQ-BLD-221', 'REQ-BLD-222'],
+    `continuation range after lineage head; got ${describeFindings(res)}`,
+  );
+  for (const [token, successor] of BLD_218_TO_222) {
+    assertBlockingFinding(res, { file: lineageFile, line: 3, rule: 'superseded-req', token, successor, label: `lineage head ${token}` });
+  }
+});
+
+test('REQ-GOV-087 resolves continuations after a range end that carries its own area to the end ID area, not the first ID area', (t: TestContext) => {
+  const sanityFile = 'docs/cross-area/sanity.md';
+  const forms: ReadonlyArray<{ label: string; text: string; token: string; successor: string; wrong: string }> = [
+    { label: 'BLD to HRN', text: 'Cites REQ-BLD-008 to REQ-HRN-263, 264 here.', token: 'REQ-HRN-264', successor: 'REQ-HRN-081', wrong: 'REQ-BLD-264' },
+    {
+      label: 'backticked BLD to HRN',
+      text: 'Cites `REQ-BLD-008` to `REQ-HRN-263`, `264` here.',
+      token: 'REQ-HRN-264',
+      successor: 'REQ-HRN-081',
+      wrong: 'REQ-BLD-264',
+    },
+    { label: 'HRN to BLD', text: 'Cites REQ-HRN-081 to REQ-BLD-013, 088 here.', token: 'REQ-BLD-088', successor: 'REQ-BLD-131', wrong: 'REQ-HRN-088' },
+    {
+      label: 'HRN en dash BLD with and',
+      text: 'Cites REQ-HRN-081\u2013REQ-BLD-013 and 088 here.',
+      token: 'REQ-BLD-088',
+      successor: 'REQ-BLD-131',
+      wrong: 'REQ-HRN-088',
+    },
+  ];
+  const docs: Tree = { [sanityFile]: '# Sanity\n\nCites REQ-HRN-264, REQ-BLD-264, REQ-BLD-088 and REQ-HRN-088 in full.\n' };
+  forms.forEach((f, i) => {
+    docs[`docs/cross-area/form-${i}.md`] = `# Cross-area range ${i}\n\n${f.text}\n`;
+  });
+  const root = fixtureRepo(t, makeTree(docs));
+
+  // Full-ID sanity (passes today): the end-area IDs are superseded and the first-ID-area IDs are undefined.
+  const sanity = runDocRefs({ root, files: [sanityFile] });
+  for (const [rule, token] of [
+    ['superseded-req', 'REQ-HRN-264'],
+    ['nonexistent-id', 'REQ-BLD-264'],
+    ['superseded-req', 'REQ-BLD-088'],
+    ['nonexistent-id', 'REQ-HRN-088'],
+  ] as const) {
+    assert.ok(
+      sanity.envelope.findings.some((f) => f.rule === rule && f.token === token),
+      `registry sanity: expected ${rule} ${token}; got ${describeFindings(sanity)}`,
+    );
+  }
+
+  forms.forEach((f, i) => {
+    const file = `docs/cross-area/form-${i}.md`;
+    const res = runDocRefs({ root, files: [file] });
+    assert.ok(
+      !res.envelope.findings.some((x) => x.token === f.wrong),
+      `${f.label} (${f.text}) must not resolve the continuation to the first ID's area (${f.wrong}); got ${describeFindings(res)}`,
+    );
+    assert.equal(res.exitCode, 1, `${f.label} (${f.text}) must exit 1; findings=${describeFindings(res)}`);
+    assert.deepEqual(blockingTokensOn(res, file, 3), [f.token], `${f.label} (${f.text}); got ${describeFindings(res)}`);
+    assertBlockingFinding(res, { file, line: 3, rule: 'superseded-req', token: f.token, successor: f.successor, label: f.label });
+  });
+});
+
+test('REQ-GOV-087 reads a three-digit number followed by a hyphen and a letter (300-second) as a count, not a continuation, while 500 ms and hyphen-digit ranges still resolve', (t: TestContext) => {
+  const sanityFile = 'docs/hyphen-counts/sanity.md';
+  const counts: Tree = {
+    'docs/hyphen-counts/comma.md': '# Comma\n\nThe probe in REQ-BLD-043, 300-second timeouts stays fixed.\n',
+    'docs/hyphen-counts/and-superseded.md': '# And superseded\n\nCites REQ-BLD-043 and 220-series runs.\n',
+    'docs/hyphen-counts/after-range.md': '# After range\n\nCites REQ-BLD-008 to 013, 300-second runs.\n',
+    'docs/hyphen-counts/chain.md': '# Chain\n\nCites REQ-BLD-043, 128 and 250-item batches.\n',
+  };
+  const msFile = 'docs/hyphen-counts/ms.md';
+  const hyphenRangeFile = 'docs/hyphen-counts/hyphen-range.md';
+  const root = fixtureRepo(
+    t,
+    makeTree({
+      ...counts,
+      [sanityFile]: '# Sanity\n\nCites REQ-BLD-300, REQ-BLD-220 and REQ-BLD-250 in full.\n',
+      [msFile]: '# Milliseconds\n\nThe budget in REQ-BLD-043, 500 ms stays fixed.\n',
+      [hyphenRangeFile]: '# Hyphen range\n\nCites REQ-BLD-043, 220-222 here.\n',
+    }),
+  );
+
+  // Full-ID sanity (passes today): each number written as a full ID blocks in this registry.
+  const sanity = runDocRefs({ root, files: [sanityFile] });
+  for (const [rule, token] of [
+    ['nonexistent-id', 'REQ-BLD-300'],
+    ['superseded-req', 'REQ-BLD-220'],
+    ['nonexistent-id', 'REQ-BLD-250'],
+  ] as const) {
+    assert.ok(
+      sanity.envelope.findings.some((f) => f.rule === rule && f.token === token),
+      `registry sanity: expected ${rule} ${token}; got ${describeFindings(sanity)}`,
+    );
+  }
+
+  // Positive controls (pass today): a space-separated count still resolves, and a hyphen followed by a digit is a range.
+  const ms = runDocRefs({ root, files: [msFile] });
+  assertBlockingFinding(ms, { file: msFile, line: 3, rule: 'nonexistent-id', token: 'REQ-BLD-500', label: '500 ms' });
+  const hyphenRange = runDocRefs({ root, files: [hyphenRangeFile] });
+  assertBlockingFinding(hyphenRange, {
+    file: hyphenRangeFile,
+    line: 3,
+    rule: 'superseded-req',
+    token: 'REQ-BLD-220',
+    successor: 'REQ-BLD-200',
+    label: 'hyphen-digit range start',
+  });
+
+  for (const file of Object.keys(counts)) {
+    assertClean(runDocRefs({ root, files: [file] }), `${file}: a hyphen-letter suffix marks a count`);
+  }
+});
+
+// ============================================================================
 // REQ-GOV-087 [property]: seeded continuation inputs (REQ-BLD-236)
 // ============================================================================
 
@@ -468,7 +688,7 @@ const DEFAULT_CONTINUATION_PROP_SEED = 47_702_087;
 const PROP_CASES = 120;
 
 type Expect = { rule: 'superseded-req' | 'nonexistent-id'; token: string; successor?: string };
-type PropClass = 'comma' | 'and' | 'range' | 'range-edge' | 'chain' | 'oxford' | 'multi' | 'boundary' | 'malformed';
+type PropClass = 'comma' | 'and' | 'range' | 'range-edge' | 'chain' | 'oxford' | 'multi' | 'boundary' | 'malformed' | 'continuation-range';
 type PropCase = { cls: PropClass; text: string; expect: Expect[] };
 
 // Cases cycle through every class, so any replay seed covers all of them.
@@ -481,6 +701,8 @@ const BLD_ANY: readonly number[] = [...BLD_ACTIVE, ...BLD_FLAGGED];
 // 239 (superseded) and its undefined neighbour 240, the top undefined number 289 and 290 past it, and the active
 // anchor-range edges 200 and 219. 001 stays out: it is the reserved range-start token of the fixture's ranges table.
 const BLD_BOUNDARY: readonly number[] = [0, 999, 7, 8, 239, 240, 289, 290, 200, 219];
+// The widest range span whose interior takes the superseded check (RFC-0040 REQ-GOV-087 bounded interior checks).
+const REQ_RANGE_SPAN_LIMIT = 200;
 
 function pick<T>(rand: () => number, items: readonly T[]): T {
   return items[Math.floor(rand() * items.length)];
@@ -570,6 +792,27 @@ function genCase(rand: () => number, cls: PropClass): PropCase {
       else cite = `${anchor}, ${cont(BLD_ACTIVE)} and ${q(String(n))} releases`;
       break;
     }
+    case 'continuation-range': {
+      // A bare continuation that starts a range: the start takes the full checks, and the interior and end take the
+      // superseded-only check a full-ID range gets (span <= 200, same area); undefined interior numbers stay clean.
+      const joiner = rand() < 0.25 ? ' and ' : ', ';
+      const start = pick(
+        rand,
+        BLD_ANY.filter((x) => !taken.has(x) && x <= 280),
+      );
+      taken.add(start);
+      expect.push(...expectFor(start));
+      const end = start + 1 + Math.floor(rand() * Math.min(REQ_RANGE_SPAN_LIMIT, 290 - start));
+      for (let k = start + 1; k <= end; k += 1) {
+        const succ = BLD_SUPERSEDED.get(k);
+        if (succ !== undefined) expect.push({ rule: 'superseded-req', token: `REQ-BLD-${pad3(k)}`, successor: `REQ-BLD-${pad3(succ)}` });
+      }
+      const sep = pick(rand, [' to ', '\u2013', ' \u2013 ', '-', '..'] as const);
+      cite = `${anchor}${joiner}${q(pad3(start))}${sep}${q(pad3(end))}`;
+      // Half the lines go on after the range end with a continuation outside the range (no dedup overlap).
+      if (rand() < 0.5) cite += `, ${cont(BLD_ANY.filter((x) => x < start || x > end))}`;
+      break;
+    }
     default:
       throw new Error(`unknown property class ${String(cls)}`);
   }
@@ -631,6 +874,62 @@ test('REQ-GOV-087 property: >= 100 seeded continuation citations across comma, a
       got.length,
       c.expect.length,
       `case ${i} (${c.text}) expected ${JSON.stringify(c.expect)}; got ${JSON.stringify(got.map((f) => [f.rule, f.token]))} ${seedHint(seed)}`,
+    );
+    for (const e of c.expect) {
+      const hit = got.find((f) => f.rule === e.rule && f.token === e.token);
+      assert.ok(hit !== undefined, `case ${i} (${c.text}) expected ${e.rule} ${e.token} ${seedHint(seed)}`);
+      if (e.successor !== undefined) assert.ok(hit.fix.includes(e.successor), `case ${i} Fix must name ${e.successor}; got ${hit.fix} ${seedHint(seed)}`);
+      assert.equal(hit.retest, `npm run check:refs -- ${file}`, `case ${i} Retest ${seedHint(seed)}`);
+    }
+  });
+});
+
+test('REQ-GOV-087 property: >= 100 seeded continuation-range citations flag the start by the full checks and exactly the superseded interior and end IDs with successor-naming Fix and Retest', (t: TestContext) => {
+  assertPropSeedContract(DEFAULT_CONTINUATION_PROP_SEED);
+  const seed = resolvePropSeed(DEFAULT_CONTINUATION_PROP_SEED);
+  t.diagnostic(`REQ-GOV-087 continuation-range property ${seedHint(seed)}`);
+  const rand = createPrng(seed);
+
+  const cases: PropCase[] = Array.from({ length: PROP_CASES }, () => genCase(rand, 'continuation-range'));
+  assert.ok(cases.length >= 100, 'property suite must generate at least 100 inputs (REQ-BLD-236)');
+  const interiorFlagged = (c: PropCase): boolean => {
+    const startToken = /, `?(\d{3})|and `?(\d{3})/.exec(c.text);
+    const start = startToken === null ? '' : `REQ-BLD-${startToken[1] ?? startToken[2]}`;
+    return c.expect.some((e) => e.rule === 'superseded-req' && e.token !== start);
+  };
+  assert.ok(
+    cases.some(interiorFlagged) && cases.some((c) => c.expect.length === 0) && cases.some((c) => c.expect.some((e) => e.rule === 'nonexistent-id')),
+    `generator must cover superseded interiors, clean ranges and nonexistent starts ${seedHint(seed)}`,
+  );
+
+  const file = 'docs/generated/continuation-ranges.md';
+  const sanityFile = 'docs/generated/continuation-range-sanity.md';
+  const lines = ['# Generated continuation ranges', ''];
+  const caseLine: number[] = [];
+  for (const c of cases) {
+    caseLine.push(lines.length + 1);
+    lines.push(c.text, '');
+  }
+  const root = fixtureRepo(t, makeTree({ [file]: lines.join('\n'), [sanityFile]: '# Full-ID range sanity\n\nCites REQ-BLD-210 to 225 here.\n' }));
+
+  // Full-ID sanity (passes today): a full-ID range flags its superseded interior and end, 220 to 225.
+  const sanity = runDocRefs({ root, files: [sanityFile] });
+  assert.deepEqual(
+    blockingTokensOn(sanity, sanityFile, 3),
+    [220, 221, 222, 223, 224, 225].map((n) => `REQ-BLD-${pad3(n)}`),
+    `full-ID range sanity; got ${describeFindings(sanity)}`,
+  );
+
+  const res = runDocRefs({ root, files: [file] });
+  const expectedCount = cases.reduce((n, c) => n + c.expect.length, 0);
+  assert.equal(res.exitCode, expectedCount > 0 ? 1 : 0, `exit status ${seedHint(seed)}`);
+  cases.forEach((c, i) => {
+    const line = caseLine[i];
+    const got = res.envelope.findings.filter((f) => f.line === line && f.severity === 'error');
+    assert.deepEqual(
+      got.map((f) => `${f.rule} ${f.token}`).sort(),
+      c.expect.map((e) => `${e.rule} ${e.token}`).sort(),
+      `case ${i} (${c.text}) ${seedHint(seed)}`,
     );
     for (const e of c.expect) {
       const hit = got.find((f) => f.rule === e.rule && f.token === e.token);

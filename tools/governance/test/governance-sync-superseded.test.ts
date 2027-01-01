@@ -275,6 +275,56 @@ test('REQ-GOV-078 resolves bare three-digit continuation successors in the leadi
   assert.deepEqual(idx.requirements['REQ-ALP-042']?.superseded_by, ['REQ-ALP-031'], 'a continuation naming the row itself is excluded');
 });
 
+test('REQ-GOV-078 steps over range ends in the leading Superseded by clause so continuations after a range keep their successors (to, en dash, hyphen, backticked and continuation-started ranges)', (t) => {
+  const actives = ['002', '003', '005', '017', '018', '019', '024', '025', '031'];
+  const root = seedSupersededRepo(t, 'viewsesh-gov078-range-', [
+    ...actives.map((n) => ({ id: `REQ-ALP-${n}`, text: `Active successor ${n} (\`D1000-002\`). [example]` })),
+    { id: 'REQ-ALP-049', text: 'Superseded by REQ-ALP-017 to 019, REQ-ALP-024 (v1.11). Preserved body (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-050', text: 'Superseded by REQ-ALP-017 to 019, 024 (v1.11). Preserved body (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-051', text: 'Superseded by REQ-ALP-017\u2013019 and 025 (v1.11). Preserved body (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-052', text: 'Superseded by REQ-ALP-017-019, 031 (v1.11). Preserved body (`D1000-002`). [example]' },
+    // `..` stays out: the leading clause ends at the first period (tests above), so `017..019` ends the clause.
+    { id: 'REQ-ALP-053', text: 'Superseded by REQ-ALP-017 \u2013 019, 024 (v1.11). Preserved body (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-054', text: 'Superseded by `REQ-ALP-017` to `019`, `024` (v1.11). Preserved body (`D1000-002`). [example]' },
+    { id: 'REQ-ALP-055', text: 'Superseded by REQ-ALP-002, 017 to 019, 025 (v1.11). Preserved body (`D1000-002`). [example]' },
+    {
+      id: 'REQ-ALP-056',
+      text: 'Superseded by REQ-ALP-017 to 019. Preserved body citing REQ-ALP-003, 005 and 024 (`D1000-002`). [example]',
+    },
+  ]);
+
+  const res = runGovernanceSync({ root, check: false });
+  assert.equal(res.exitCode, 0, `governance:sync failed unexpectedly: ${res.stderr}`);
+  assert.ok(res.compiled !== null, 'expected compiled governance outputs');
+  const idx = JSON.parse(res.compiled.governanceIndexJson) as GovernanceIndexDoc;
+
+  // Full-ID sanity (passes today): a full ID after the range is a successor.
+  const sanity = idx.requirements['REQ-ALP-049']?.superseded_by ?? [];
+  assert.ok(sanity.includes('REQ-ALP-017') && sanity.includes('REQ-ALP-024'), `full-ID sanity; got ${JSON.stringify(sanity)}`);
+  // Negative control (passes today): continuations in the preserved body after the clause are not successors.
+  const body = idx.requirements['REQ-ALP-056']?.superseded_by ?? [];
+  assert.ok(body.includes('REQ-ALP-017'), `body control head; got ${JSON.stringify(body)}`);
+  for (const id of ['REQ-ALP-003', 'REQ-ALP-005', 'REQ-ALP-024']) {
+    assert.ok(!body.includes(id), `body continuation ${id} is not a successor; got ${JSON.stringify(body)}`);
+  }
+
+  const cases: ReadonlyArray<{ id: string; label: string; want: readonly string[] }> = [
+    { id: 'REQ-ALP-050', label: 'to', want: ['REQ-ALP-017', 'REQ-ALP-024'] },
+    { id: 'REQ-ALP-051', label: 'en dash and', want: ['REQ-ALP-017', 'REQ-ALP-025'] },
+    { id: 'REQ-ALP-052', label: 'hyphen', want: ['REQ-ALP-017', 'REQ-ALP-031'] },
+    { id: 'REQ-ALP-053', label: 'spaced en dash', want: ['REQ-ALP-017', 'REQ-ALP-024'] },
+    { id: 'REQ-ALP-054', label: 'backticked to', want: ['REQ-ALP-017', 'REQ-ALP-024'] },
+    { id: 'REQ-ALP-055', label: 'continuation-started range', want: ['REQ-ALP-002', 'REQ-ALP-017', 'REQ-ALP-025'] },
+  ];
+  for (const c of cases) {
+    const got = idx.requirements[c.id]?.superseded_by ?? [];
+    assert.equal(idx.requirements[c.id]?.active, false, `${c.id} is superseded`);
+    for (const want of c.want) {
+      assert.ok(got.includes(want), `${c.label} (${c.id}) must keep successor ${want} after the range; got ${JSON.stringify(got)}`);
+    }
+  }
+});
+
 test('REQ-GOV-078 committed governance-index.json records every continuation successor of multi-successor superseded rows (#477)', () => {
   const indexPath = path.resolve(import.meta.dirname, '..', '..', '..', 'docs', 'engineering', 'governance-index.json');
   const idx = JSON.parse(fs.readFileSync(indexPath, 'utf8')) as GovernanceIndexDoc;
