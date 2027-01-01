@@ -215,9 +215,13 @@ test('REQ-BLD-045 a rename and test edit that reached the branch only through a 
   assert.deepEqual(oldSkips, [], `expected no skip line under the old path: ${r.stdout}`);
 });
 
+/** A second test file, different from the suite, whose one passing test the branch retires. */
+const OTHER = 'REQ-DEMO-500 other file test';
+const OTHER_FILE = `${HDR}${[`test('${OTHER}', () => {`, "  assert.equal('a'.repeat(3), 'aaa');", "  assert.equal(['x', 'y'].join('-'), 'x-y');", '  assert.ok(Number.isInteger(7));', '});'].join('\n')}\n`;
+
 test('REQ-BLD-045 a rename onto the path of a test file deleted earlier on the branch reports the deleted file tests once and not the moved ones', (t) => {
-  const other = 'REQ-DEMO-500 other file test';
-  const otherFile = `${HDR}${[`test('${other}', () => {`, "  assert.equal('a'.repeat(3), 'aaa');", "  assert.equal(['x', 'y'].join('-'), 'x-y');", '  assert.ok(Number.isInteger(7));', '});'].join('\n')}\n`;
+  const other = OTHER;
+  const otherFile = OTHER_FILE;
   const repo = fixtureRepo(t, { 'package.json': PKG, [OLD]: suite(), [NEW]: otherFile, 'docs/note.txt': 'first\n' });
   const base = head(repo);
   newBranch(repo, 'feature/rename-onto-deleted-path');
@@ -232,6 +236,28 @@ test('REQ-BLD-045 a rename onto the path of a test file deleted earlier on the b
 
   const byNew = writeTempFile(t, 'freed.md', `## Test changes\n\n- \`${NEW}\`: retired the other suite and moved this one onto its path.\n`);
   assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byNew]), 'the retired suite listed by its path');
+});
+
+test('REQ-BLD-045 a test file the branch renamed twice and deleted is reported as removed, not skipped, when another file is renamed onto its last path', (t) => {
+  const MID = 'test/mid-suite.test.ts';
+  const TARGET = 'test/target.test.ts';
+  const repo = fixtureRepo(t, { 'package.json': PKG, [OLD]: suite(), [NEW]: OTHER_FILE, 'docs/note.txt': 'first\n' });
+  const base = head(repo);
+  newBranch(repo, 'feature/earlier-occupant-of-target');
+  renameCommit(repo, NEW, MID, 'test: move the other suite to a middle path');
+  renameCommit(repo, MID, TARGET, 'test: move the other suite to the target path');
+  git(repo, ['rm', '-q', TARGET]);
+  commitAll(repo, 'test: delete the other suite');
+  const prHead = renameCommit(repo, OLD, TARGET, 'test: move the suite onto the target path');
+
+  const fail = runGate(['--repo', repo, '--base', base, '--head', prHead]);
+  assertViolation(fail, 'REQ-BLD-045', new RegExp(`${literal(OTHER)}.*was removed`));
+  assertReportedOnce(fail, OTHER);
+  for (const title of TITLES) assert.deepEqual(linesNaming(fail.stderr, title), [], `the moved test "${title}" was reported: ${fail.stderr}`);
+  assert.doesNotMatch(fail.stdout, /\bskipped\b/, `the branch's own removal was reported as a base-branch change: ${fail.stdout}`);
+
+  const byTarget = writeTempFile(t, 'target.md', `## Test changes\n\n- \`${TARGET}\`: retired the other suite and moved this one onto its path.\n`);
+  assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byTarget]), 'the retired suite listed by the target path');
 });
 
 test('REQ-BLD-045 a test file renamed to a name outside the test pattern reports each passing test as removed', (t) => {
