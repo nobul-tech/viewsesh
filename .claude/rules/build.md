@@ -61,7 +61,7 @@ tooling, also read `rfcs/0040-governance-lifecycle.md#Requirements`
 - `BLD-5` (`REQ-BLD-030`): Run CI checks through `package.json` scripts so
   local `npm run check` matches Linux PR jobs and post-merge platform runs,
   keep repository naming and inventory aligned with `REQ-BLD-220` to `225`,
-  `227` to `229`, and `234` (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and
+  `227`, `229`, `234` and `243` (`D2432-009`, `Df9cf-044`, `Df9cf-045`), and
   verify `viewsesh-update.json` in the canonical `files`-array schema
   (`REQ-BLD-230`).
 - `ISS-1` (`REQ-ISS-004`): Set `--type`, `--milestone`, a scoped title, and
