@@ -89,7 +89,8 @@ pull-based local macOS check for
     supplement as `REF-0008-13` to `28` with no requirement row changed,
     leaving about 44,000 characters of `rfc-reviewer` room for `#426`;
     `rfc-reviewer` returned `VERDICT: pass` in Round 4.
-  - [#528](https://github.com/nobul-tech/viewsesh/issues/528), one part
+  - [#528](https://github.com/nobul-tech/viewsesh/issues/528), one part, in
+    [#543](https://github.com/nobul-tech/viewsesh/pull/543)
     (open, held for review before merge): the `REQ-GOV-093` environment test
     drops two assertions that required more than 50,000 characters of profile
     room, a floor no requirement row names, so a profile within its budget
