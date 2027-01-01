@@ -1341,6 +1341,32 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-021": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-021",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "Per-agent RFCs let new agents arrive without amending a shared Accepted RFC each time, and keep each agent's tests and evaluations separate so new test work is easy to see. A master RFC keeps the template and the shared harness mechanics in one place that every checker and writer reads.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-022": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-022",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "A failing feature records work that is not yet proved, and the issue queue is where open work is tracked and assigned. Requiring an open Task issue for each keeps that work visible instead of only listed in a data file.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-023": {
       "active": true,
       "by": "session commander 2f16",
