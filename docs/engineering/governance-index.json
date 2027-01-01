@@ -1153,6 +1153,20 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-012": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-012",
+      "linked_issues": [],
+      "linked_requirements": [
+        "REQ-BLD-274",
+        "REQ-BLD-277"
+      ],
+      "rationale": "D7141-119 named one version (and D7141-093 named the setup Actions only until fixed releases ship), so read literally every routine or security re-pin, the CodeQL Action 4.39.7 fix for a high advisory included, would wait on a new commander decision. Carrying the exception forward keeps pins moving on the automated path while exact pins, the age rule, tool-evaluation records and advisory checks still guard each release.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-013": {
       "active": true,
       "by": "commander",
@@ -1170,6 +1184,23 @@
       "rationale": "A scheduled job running as the maintainer's user can reach their keychain and home files by path even with a scrubbed environment. A dedicated standard account with its own group keeps the maintainer's keychain, SSH keys and home out of the check's reach and holds nothing worth stealing, though world-readable files and the network stay reachable; a separate account from the runner host keeps runner registration credentials out of its reach.",
       "superseded_by": null,
       "supersedes_back": []
+    },
+    "D2f16-014": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-014",
+      "linked_issues": [],
+      "linked_requirements": [
+        "REQ-BLD-275",
+        "REQ-BLD-276",
+        "REQ-BLD-278"
+      ],
+      "rationale": "Exact-version approvals of the Electron Forge tree shut those packages out of the security fast track, so a high-severity `ws` fix had to wait 30 days while the approved version stayed exposed. Letting high- and critical-severity fixes through for every package, while keeping same-major, publisher, pinning and record checks, closes that gap without loosening the age rule for anything else. The other clause of superseded D65ce-069, moving exact-version approvals onto RFC-0004's current dependency rule, was already carried out, so only its version-scope clause carries forward here.",
+      "superseded_by": null,
+      "supersedes_back": [
+        "D65ce-069"
+      ]
     },
     "D2f16-015": {
       "active": true,
@@ -1518,6 +1549,34 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-042": {
+      "active": true,
+      "by": "session commander 2f16",
+      "date": "2026-12-31",
+      "id": "D2f16-042",
+      "linked_issues": [
+        "#502",
+        "#517"
+      ],
+      "linked_requirements": [],
+      "rationale": "Superseded rows are not in force and nothing is lost by the move, and moving non-normative text to supplements is the commander's stated remedy when a profile goes over its budget (D2f16-034). Without the move, the `#502` amendment of RFC-0008 would have grown the RFC by about 7,900 characters against the 2,000 its reviewer profile could take.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-043": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-043",
+      "linked_issues": [
+        "#502",
+        "#503"
+      ],
+      "linked_requirements": [],
+      "rationale": "Read literally, an upstream advisory that says \"version X and later\" would fail every future release of a tool, and a hold on fast-tracked fixes would slow exactly the security releases the fast track exists for. Recording these gaps with owners keeps the gate usable in v0.0 while the other-advisory rule stops the fast track from admitting a release that is still exposed.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-044": {
       "active": true,
       "by": "commander",
@@ -1862,7 +1921,6 @@
         "REQ-BLD-127",
         "REQ-BLD-128",
         "REQ-BLD-129",
-        "REQ-BLD-130",
         "REQ-BLD-131",
         "REQ-BLD-132",
         "REQ-BLD-133",
@@ -1873,10 +1931,7 @@
         "REQ-BLD-139",
         "REQ-BLD-181",
         "REQ-BLD-182",
-        "REQ-BLD-190",
-        "REQ-BLD-191",
         "REQ-BLD-193",
-        "REQ-BLD-194",
         "REQ-BLD-201",
         "REQ-BLD-203",
         "REQ-BLD-210",
@@ -1892,8 +1947,6 @@
         "REQ-BLD-226",
         "REQ-BLD-227",
         "REQ-BLD-230",
-        "REQ-BLD-231",
-        "REQ-BLD-232",
         "REQ-BLD-233",
         "REQ-BLD-234",
         "REQ-BLD-235",
@@ -1909,6 +1962,11 @@
         "REQ-BLD-271",
         "REQ-BLD-272",
         "REQ-BLD-273",
+        "REQ-BLD-274",
+        "REQ-BLD-275",
+        "REQ-BLD-276",
+        "REQ-BLD-277",
+        "REQ-BLD-278",
         "REQ-DLV-001",
         "REQ-DLV-002",
         "REQ-DLV-003",
@@ -2606,12 +2664,9 @@
       "id": "D65ce-018",
       "linked_issues": [],
       "linked_requirements": [
-        "REQ-BLD-190",
-        "REQ-BLD-191",
-        "REQ-BLD-194",
-        "REQ-BLD-231",
-        "REQ-BLD-232",
         "REQ-BLD-233",
+        "REQ-BLD-275",
+        "REQ-BLD-276",
         "REQ-SEC-199"
       ],
       "rationale": null,
@@ -3363,14 +3418,14 @@
       "supersedes_back": []
     },
     "D65ce-069": {
-      "active": true,
+      "active": false,
       "by": "session commander 65ce",
       "date": "2026-12-14",
       "id": "D65ce-069",
       "linked_issues": [],
       "linked_requirements": [],
       "rationale": null,
-      "superseded_by": null,
+      "superseded_by": "D2f16-014",
       "supersedes_back": []
     },
     "D65ce-070": {
@@ -4372,16 +4427,12 @@
       "id": "D7141-070",
       "linked_issues": [],
       "linked_requirements": [
-        "REQ-BLD-087",
         "REQ-BLD-094",
-        "REQ-BLD-130",
         "REQ-BLD-131",
         "REQ-BLD-133",
-        "REQ-BLD-190",
-        "REQ-BLD-194",
-        "REQ-BLD-231",
         "REQ-BLD-233",
         "REQ-BLD-273",
+        "REQ-BLD-275",
         "REQ-SEC-151",
         "REQ-SEC-166",
         "REQ-SEC-199"
@@ -4683,7 +4734,8 @@
       "id": "D7141-093",
       "linked_issues": [],
       "linked_requirements": [
-        "REQ-BLD-010"
+        "REQ-BLD-010",
+        "REQ-BLD-274"
       ],
       "rationale": null,
       "superseded_by": null,
@@ -5008,7 +5060,9 @@
       "date": "2026-12-09",
       "id": "D7141-119",
       "linked_issues": [],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-BLD-274"
+      ],
       "rationale": null,
       "superseded_by": null,
       "supersedes_back": []
@@ -5760,11 +5814,9 @@
       "linked_issues": [],
       "linked_requirements": [
         "REQ-BLD-129",
-        "REQ-BLD-130",
         "REQ-BLD-131",
         "REQ-BLD-132",
         "REQ-BLD-133",
-        "REQ-BLD-194",
         "REQ-BLD-233",
         "REQ-BLD-272",
         "REQ-BLD-273",
@@ -5783,8 +5835,6 @@
       "id": "D717a-014",
       "linked_issues": [],
       "linked_requirements": [
-        "REQ-BLD-130",
-        "REQ-BLD-194",
         "REQ-BLD-233",
         "REQ-SEC-166",
         "REQ-SEC-199"
@@ -7948,6 +7998,7 @@
     },
     "F-BLD-190": {
       "decisions": [
+        "D2f16-014",
         "D40ff-008",
         "D65ce-018",
         "D7141-070"
@@ -7955,14 +8006,15 @@
       "id": "F-BLD-190",
       "requirements": [
         "REQ-BLD-193",
-        "REQ-BLD-231",
-        "REQ-BLD-232"
+        "REQ-BLD-275",
+        "REQ-BLD-276"
       ],
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
       "tests": [
         "apps/desktop/test/forge-config.test.ts",
+        "tools/ci/test/dependency-gate-advisories.test.ts",
         "tools/ci/test/dependency-gate.test.ts",
         "tools/repo-check/test/tool-pins.test.ts"
       ]
@@ -8094,6 +8146,29 @@
       "status": "passing",
       "supersededBy": null,
       "tests": [
+        "tools/ci/test/dependency-gate.test.ts",
+        "tools/ci/test/pin-bump.test.ts"
+      ]
+    },
+    "F-BLD-274": {
+      "decisions": [
+        "D2f16-012",
+        "D2f16-014",
+        "D40ff-008",
+        "D7141-093",
+        "D7141-119"
+      ],
+      "id": "F-BLD-274",
+      "requirements": [
+        "REQ-BLD-274",
+        "REQ-BLD-277",
+        "REQ-BLD-278"
+      ],
+      "retiredReason": null,
+      "status": "passing",
+      "supersededBy": null,
+      "tests": [
+        "tools/ci/test/dependency-gate-advisories.test.ts",
         "tools/ci/test/dependency-gate.test.ts",
         "tools/ci/test/pin-bump.test.ts"
       ]
@@ -13499,7 +13574,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 125,
+          "line": 120,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13553,7 +13628,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 126,
+          "line": 121,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13607,7 +13682,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 127,
+          "line": 122,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13661,7 +13736,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 128,
+          "line": 123,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13717,7 +13792,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 129,
+          "line": 124,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13769,7 +13844,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 130,
+          "line": 125,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13827,7 +13902,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 131,
+          "line": 126,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13882,7 +13957,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 168,
+          "line": 163,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13937,7 +14012,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 169,
+          "line": 164,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -13995,7 +14070,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 170,
+          "line": 165,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14051,7 +14126,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 171,
+          "line": 166,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14102,7 +14177,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 172,
+          "line": 167,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14157,7 +14232,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 173,
+          "line": 168,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14208,7 +14283,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 174,
+          "line": 169,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -14263,7 +14338,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 175,
+          "line": 170,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17431,7 +17506,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 132,
+          "line": 127,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17485,7 +17560,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 133,
+          "line": 128,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17543,7 +17618,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 156,
+          "line": 151,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17596,7 +17671,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 157,
+          "line": 152,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17647,7 +17722,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 158,
+          "line": 153,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17700,7 +17775,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 159,
+          "line": 154,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17751,7 +17826,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 161,
+          "line": 156,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -17805,7 +17880,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 162,
+          "line": 157,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18097,9 +18172,7 @@
     },
     "REQ-BLD-087": {
       "active": false,
-      "decisions": [
-        "D7141-070"
-      ],
+      "decisions": [],
       "evidence": {
         "acceptance": {
           "accepted": true,
@@ -18118,13 +18191,11 @@
           "trackingIssues": []
         },
         "proof": {
-          "tagsRequired": [
-            "example"
-          ],
+          "tagsRequired": [],
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 176,
+          "line": 171,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18135,9 +18206,7 @@
       },
       "features": [],
       "id": "REQ-BLD-087",
-      "proof_tags": [
-        "example"
-      ],
+      "proof_tags": [],
       "rfc": "0008",
       "superseded_by": [
         "REQ-BLD-130"
@@ -18172,7 +18241,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 182,
+          "line": 178,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18330,7 +18399,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 186,
+          "line": 182,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18435,7 +18504,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 187,
+          "line": 183,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -18484,7 +18553,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 191,
+          "line": 188,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20132,12 +20201,7 @@
     },
     "REQ-BLD-130": {
       "active": false,
-      "decisions": [
-        "D40ff-008",
-        "D7141-070",
-        "D717a-013",
-        "D717a-014"
-      ],
+      "decisions": [],
       "evidence": {
         "acceptance": {
           "accepted": true,
@@ -20156,13 +20220,11 @@
           "trackingIssues": []
         },
         "proof": {
-          "tagsRequired": [
-            "example"
-          ],
+          "tagsRequired": [],
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 177,
+          "line": 172,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20173,9 +20235,7 @@
       },
       "features": [],
       "id": "REQ-BLD-130",
-      "proof_tags": [
-        "example"
-      ],
+      "proof_tags": [],
       "rfc": "0008",
       "superseded_by": [
         "REQ-BLD-194"
@@ -20219,7 +20279,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 183,
+          "line": 179,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20276,7 +20336,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 188,
+          "line": 184,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -20338,7 +20398,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 192,
+          "line": 189,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21156,11 +21216,7 @@
     },
     "REQ-BLD-190": {
       "active": false,
-      "decisions": [
-        "D40ff-008",
-        "D65ce-018",
-        "D7141-070"
-      ],
+      "decisions": [],
       "evidence": {
         "acceptance": {
           "accepted": true,
@@ -21179,13 +21235,11 @@
           "trackingIssues": []
         },
         "proof": {
-          "tagsRequired": [
-            "example"
-          ],
+          "tagsRequired": [],
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 180,
+          "line": 175,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21200,9 +21254,7 @@
       },
       "features": [],
       "id": "REQ-BLD-190",
-      "proof_tags": [
-        "example"
-      ],
+      "proof_tags": [],
       "rfc": "0008",
       "superseded_by": [
         "REQ-BLD-231"
@@ -21210,10 +21262,7 @@
     },
     "REQ-BLD-191": {
       "active": false,
-      "decisions": [
-        "D40ff-008",
-        "D65ce-018"
-      ],
+      "decisions": [],
       "evidence": {
         "acceptance": {
           "accepted": true,
@@ -21232,13 +21281,11 @@
           "trackingIssues": []
         },
         "proof": {
-          "tagsRequired": [
-            "example"
-          ],
+          "tagsRequired": [],
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 189,
+          "line": 185,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21253,9 +21300,7 @@
       },
       "features": [],
       "id": "REQ-BLD-191",
-      "proof_tags": [
-        "example"
-      ],
+      "proof_tags": [],
       "rfc": "0008",
       "superseded_by": [
         "REQ-BLD-232"
@@ -21346,7 +21391,8 @@
             "#186",
             "#290",
             "#292",
-            "#376"
+            "#376",
+            "#502"
           ]
         },
         "proof": {
@@ -21381,13 +21427,7 @@
     },
     "REQ-BLD-194": {
       "active": false,
-      "decisions": [
-        "D40ff-008",
-        "D65ce-018",
-        "D7141-070",
-        "D717a-013",
-        "D717a-014"
-      ],
+      "decisions": [],
       "evidence": {
         "acceptance": {
           "accepted": true,
@@ -21406,13 +21446,11 @@
           "trackingIssues": []
         },
         "proof": {
-          "tagsRequired": [
-            "example"
-          ],
+          "tagsRequired": [],
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 178,
+          "line": 173,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -21427,9 +21465,7 @@
       },
       "features": [],
       "id": "REQ-BLD-194",
-      "proof_tags": [
-        "example"
-      ],
+      "proof_tags": [],
       "rfc": "0008",
       "superseded_by": [
         "REQ-BLD-233"
@@ -22298,7 +22334,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 139,
+          "line": 134,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22353,7 +22389,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 140,
+          "line": 135,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22407,7 +22443,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 141,
+          "line": 136,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22462,7 +22498,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 142,
+          "line": 137,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22516,7 +22552,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 143,
+          "line": 138,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22570,7 +22606,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 144,
+          "line": 139,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22621,7 +22657,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 145,
+          "line": 140,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22675,7 +22711,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 147,
+          "line": 142,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22726,7 +22762,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 148,
+          "line": 143,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22781,7 +22817,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 150,
+          "line": 145,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -22856,12 +22892,8 @@
       "superseded_by": []
     },
     "REQ-BLD-231": {
-      "active": true,
-      "decisions": [
-        "D40ff-008",
-        "D65ce-018",
-        "D7141-070"
-      ],
+      "active": false,
+      "decisions": [],
       "evidence": {
         "acceptance": {
           "accepted": true,
@@ -22872,56 +22904,38 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-BLD-190"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#186",
-            "#290",
-            "#292",
-            "#376"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
-          "tagsRequired": [
-            "example"
-          ],
+          "tagsRequired": [],
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 181,
+          "line": 176,
           "rfc": "0008",
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/ci/test/dependency-gate.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-BLD-190"
-      ],
+      "features": [],
       "id": "REQ-BLD-231",
-      "proof_tags": [
-        "example"
-      ],
+      "proof_tags": [],
       "rfc": "0008",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-BLD-275"
+      ]
     },
     "REQ-BLD-232": {
-      "active": true,
-      "decisions": [
-        "D40ff-008",
-        "D65ce-018"
-      ],
+      "active": false,
+      "decisions": [],
       "evidence": {
         "acceptance": {
           "accepted": true,
@@ -22932,49 +22946,34 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [
-            "F-BLD-190"
-          ],
+          "featureIds": [],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#186",
-            "#290",
-            "#292",
-            "#376"
-          ]
+          "status": "not-applicable",
+          "trackingIssues": []
         },
         "proof": {
-          "tagsRequired": [
-            "example"
-          ],
+          "tagsRequired": [],
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 190,
+          "line": 186,
           "rfc": "0008",
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/repo-check/test/tool-pins.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
-      "features": [
-        "F-BLD-190"
-      ],
+      "features": [],
       "id": "REQ-BLD-232",
-      "proof_tags": [
-        "example"
-      ],
+      "proof_tags": [],
       "rfc": "0008",
-      "superseded_by": []
+      "superseded_by": [
+        "REQ-BLD-276"
+      ]
     },
     "REQ-BLD-233": {
       "active": true,
@@ -23015,7 +23014,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 179,
+          "line": 174,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -23075,7 +23074,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 146,
+          "line": 141,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -23554,7 +23553,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 160,
+          "line": 155,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -23612,7 +23611,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 149,
+          "line": 144,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -23725,7 +23724,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 184,
+          "line": 180,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -23784,7 +23783,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 185,
+          "line": 181,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -23905,7 +23904,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 193,
+          "line": 190,
           "rfc": "0008",
           "status": "Accepted"
         },
@@ -23922,6 +23921,309 @@
         "F-BLD-270"
       ],
       "id": "REQ-BLD-273",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-274": {
+      "active": true,
+      "decisions": [
+        "D2f16-012",
+        "D40ff-008",
+        "D7141-093",
+        "D7141-119"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "features:check"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-274"
+          ],
+          "hasPassingFeature": true
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#502",
+            "#503"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": true
+        },
+        "specification": {
+          "line": 191,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/ci/test/dependency-gate-advisories.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
+        }
+      },
+      "features": [
+        "F-BLD-274"
+      ],
+      "id": "REQ-BLD-274",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-275": {
+      "active": true,
+      "decisions": [
+        "D2f16-014",
+        "D40ff-008",
+        "D65ce-018",
+        "D7141-070"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-190"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#186",
+            "#290",
+            "#292",
+            "#376",
+            "#502"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 177,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/ci/test/dependency-gate-advisories.test.ts",
+            "tools/ci/test/dependency-gate.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
+        }
+      },
+      "features": [
+        "F-BLD-190"
+      ],
+      "id": "REQ-BLD-275",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-276": {
+      "active": true,
+      "decisions": [
+        "D2f16-014",
+        "D40ff-008",
+        "D65ce-018"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-190"
+          ],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#186",
+            "#290",
+            "#292",
+            "#376",
+            "#502"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 187,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/repo-check/test/tool-pins.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
+        }
+      },
+      "features": [
+        "F-BLD-190"
+      ],
+      "id": "REQ-BLD-276",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-277": {
+      "active": true,
+      "decisions": [
+        "D2f16-012",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "features:check"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-274"
+          ],
+          "hasPassingFeature": true
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#502",
+            "#503"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "property"
+          ],
+          "tagsSatisfied": true
+        },
+        "specification": {
+          "line": 192,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/ci/test/dependency-gate-advisories.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
+        }
+      },
+      "features": [
+        "F-BLD-274"
+      ],
+      "id": "REQ-BLD-277",
+      "proof_tags": [
+        "property"
+      ],
+      "rfc": "0008",
+      "superseded_by": []
+    },
+    "REQ-BLD-278": {
+      "active": true,
+      "decisions": [
+        "D2f16-014",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": true,
+          "date": "2026-12-09",
+          "decision": "D7141-107"
+        },
+        "execution": {
+          "verifiedBy": "features:check"
+        },
+        "implementation": {
+          "featureIds": [
+            "F-BLD-274"
+          ],
+          "hasPassingFeature": true
+        },
+        "operationalVerification": {
+          "status": "tracked",
+          "trackingIssues": [
+            "#502",
+            "#503"
+          ]
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": true
+        },
+        "specification": {
+          "line": 193,
+          "rfc": "0008",
+          "status": "Accepted"
+        },
+        "testExistence": {
+          "files": [
+            "tools/ci/test/pin-bump.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
+        }
+      },
+      "features": [
+        "F-BLD-274"
+      ],
+      "id": "REQ-BLD-278",
       "proof_tags": [
         "example"
       ],
@@ -84927,7 +85229,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 128,
+          "line": 134,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -84979,7 +85281,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 129,
+          "line": 135,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85027,7 +85329,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 132,
+          "line": 138,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85084,7 +85386,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 133,
+          "line": 139,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85138,7 +85440,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 134,
+          "line": 140,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85195,7 +85497,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 135,
+          "line": 141,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85245,7 +85547,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 136,
+          "line": 142,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85297,7 +85599,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 137,
+          "line": 143,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85347,7 +85649,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 138,
+          "line": 144,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85402,7 +85704,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 139,
+          "line": 145,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85457,7 +85759,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 140,
+          "line": 146,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85507,7 +85809,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 141,
+          "line": 147,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85557,7 +85859,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 143,
+          "line": 149,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85611,7 +85913,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 144,
+          "line": 150,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85679,7 +85981,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 142,
+          "line": 148,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85730,7 +86032,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 130,
+          "line": 136,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -85788,7 +86090,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 131,
+          "line": 137,
           "rfc": "0004",
           "status": "Accepted"
         },
@@ -125299,7 +125601,7 @@
       "rfc": "0004",
       "status": "Accepted",
       "superseded_requirements": 3,
-      "version": "1.35"
+      "version": "1.36"
     },
     "0005": {
       "active_requirements": 111,
@@ -125326,12 +125628,12 @@
       "version": "1.11"
     },
     "0008": {
-      "active_requirements": 165,
+      "active_requirements": 168,
       "file": "rfcs/0008-repository-build-release.md",
       "rfc": "0008",
       "status": "Accepted",
-      "superseded_requirements": 25,
-      "version": "1.44"
+      "superseded_requirements": 27,
+      "version": "1.45"
     },
     "0009": {
       "active_requirements": 42,

@@ -7,7 +7,8 @@
 ## REF-0008-01
 
 Historical and pending companion-document rollout records for v1.0 through
-v1.34, for v1.42, and the v1.43 CodeQL ownership record (referenced from
+v1.34, for v1.42 and v1.45, and the v1.43 CodeQL ownership record (referenced
+from
 [RFC-0008, "Changes other documents need"](../../../rfcs/0008-repository-build-release.md#changes-other-documents-need)):
 
 Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
@@ -194,7 +195,7 @@ D65ce-041): [RFC-0000](../../../rfcs/0000-rfc-process.md) v1.1 ("Proof tags"),
 Made by mission 65ce-27-wave-5f-6-forge in v1.27 (D65ce-018, D65ce-036):
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.26 (REQ-SEC-199 superseding
 REQ-SEC-166; T13 maps REQ-SEC-199 and the since-superseded REQ-BLD-190,
-191 and 194, now REQ-BLD-231 to 233), the
+191 and 194, now REQ-BLD-233, 275 and 276), the
 [Forge record](../tool-evaluations/electron-forge.md)
 v1.2 ("D65ce-018 install"), `agents/rules/build.md` and
 `agents/hard-rules.json` (`BLD-1` and `HR-7` check REQ-SEC-199), and
@@ -268,6 +269,21 @@ a recorded limit with its owner:
   proof's), so it stands here as a recorded limit beside follow-ups F1
   and F2 below; owner: the session commander, who files an issue when one
   of the three is taken up.
+
+Needed for v1.45 (#502, `D2f16-012`, `D2f16-014`; v0.0), in this order,
+each with its owner; tracker: #502 for the first two, and for the last two
+the daily `pins.yml` run and pull request #487:
+
+- The 19 citations under `tools/ci/` and `tools/repo-check/` of the two rows
+  that REQ-BLD-275 and 276 supersede are repointed in the commit that adds the
+  failing tests; owner: the author of the #502 pull request.
+- The recorded advisory responses file under `tools/ci/test/` lands with those
+  tests, which TC-0008-114, 115, 117 and 118 read; owner: the author of the #502
+  pull request.
+- The first move of the CodeQL Action pin off `v4.39.3`, by a `pin-bump` pull
+  request or by hand while the App's secrets are unset; owner: the maintainer.
+- Dependabot pull request #487 (`ws` 8.23.4) is rerun under the fast track of
+  REQ-BLD-275; owner: the maintainer.
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 

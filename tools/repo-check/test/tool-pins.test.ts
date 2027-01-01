@@ -1,4 +1,4 @@
-// Tests for single-source toolchain pins check (RFC-0008 REQ-BLD-132, REQ-BLD-232, D717a-013, D40ff-008, D65ce-018).
+// Tests for single-source toolchain pins check (RFC-0008 REQ-BLD-132, REQ-BLD-276, D717a-013, D40ff-008, D65ce-018).
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -91,6 +91,8 @@ function makeFixture(t: test.TestContext, mut?: (pins: JsonObj, files: Record<st
     '.github/workflows/codeql.yml': `name: codeql\non: push\npermissions: {}\njobs:\n  codeql:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: github/codeql-action/init@${SHA_CQL}\n`,
     ...Object.fromEntries(recNames.map((n) => [REC(n), '# Record\n\n## Platforms\n\nmacOS, Windows, and Linux.\n'])),
   };
+  // REQ-BLD-276 looks each version a version-scoped entry lists up in package-lock.json, so every fixture holds one.
+  files['package-lock.json'] = lockText({});
   mut?.(pins, files);
   files['.github/tool-pins.json'] = JSON.stringify(pins, null, 2);
   for (const [rel, body] of Object.entries(files)) {
@@ -195,11 +197,11 @@ test('REQ-BLD-132 rejects Node archive/sqlite drift, missing version files, reco
   assert.ok(findings.some((f) => f.path === 'package.json' && f.message.includes('packageManager')));
 });
 
-// REQ-BLD-232 (D65ce-018), which superseded REQ-BLD-191: approvedPackages values are a record path or exactly
+// REQ-BLD-276 (D65ce-018), which superseded REQ-BLD-191: approvedPackages values are a record path or exactly
 // { record, versions, reason }.
 const scopedValue = (over: JsonObj = {}): JsonObj => ({ record: REC('typescript'), versions: ['7.0.2'], reason: 'D65ce-018', ...over });
 
-// check-refs-allow: REQ-BLD-191 — this fixture has no package-lock.json or docs/decisions.md, so REQ-BLD-232 would reject it; retitle when check:pins adds those lookups (#292)
+// check-refs-allow: REQ-BLD-191 — this fixture has no docs/decisions.md, so REQ-BLD-276 would reject it; retitle when check:pins adds that lookup (#292)
 test('REQ-BLD-191: accepts a record-path value and a version-scoped object value in approvedPackages', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue();
@@ -210,7 +212,7 @@ test('REQ-BLD-191: accepts a record-path value and a version-scoped object value
   assert.match(out.join(''), /tool-pins: OK/);
 });
 
-test('REQ-BLD-232: rejects approvedPackages objects of another shape, naming the key and the field', (t) => {
+test('REQ-BLD-276: rejects approvedPackages objects of another shape, naming the key and the field', (t) => {
   const dir = makeFixture(t, (pins) => {
     const { record: _omit, ...noRecord } = scopedValue();
     const { versions: _omitVersions, ...noVersions } = scopedValue();
@@ -247,7 +249,7 @@ test('REQ-BLD-232: rejects approvedPackages objects of another shape, naming the
   }
 });
 
-test('REQ-BLD-232 rejects a non-string item in approvedPackages versions, naming the key path and the item', (t) => {
+test('REQ-BLD-276 rejects a non-string item in approvedPackages versions, naming the key path and the item', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue({ versions: ['7.0.2', 7] });
   });
@@ -259,11 +261,110 @@ test('REQ-BLD-232 rejects a non-string item in approvedPackages versions, naming
   assert.doesNotMatch(forKey[0], /7\.0\.2/);
 });
 
-test('REQ-BLD-232: check:pins CLI exits non-zero naming the key and the field of a malformed approvedPackages object', (t) => {
+test('REQ-BLD-276: check:pins CLI exits non-zero naming the key and the field of a malformed approvedPackages object', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue({ note: 'Electron Forge tree' });
   });
   const err: string[] = [];
   assert.notEqual(runCli(['--root', dir], { stdout: () => {}, stderr: (s) => err.push(s) }), 0);
   assert.match(err.join(''), /approvedPackages\.typescript\.note/);
+});
+
+// REQ-BLD-276 (TC-0008-116, D2f16-014): each listed version is present in package-lock.json or stale, that is, absent from it while
+// it holds a higher version of that package in the same major line. A stale version adds no failure and prints a warning on stderr.
+// Every file here is generated: docs/decisions.md holds the commander decision the entries cite, in the log's table shape.
+const PIN_DECISIONS = [
+  '# Decisions',
+  '',
+  '| ID | Decision | Date | By | Source | rationale | superseded_by |',
+  '| --- | --- | --- | --- | --- | --- | --- |',
+  '| D2f16-014 | Synthetic row for this fixture: a fix for a high or critical advisory is fast-tracked | 2026-12-30 | commander | test fixture | Synthetic rationale. | |',
+  '',
+].join('\n');
+/** A lockfileVersion 3 package-lock.json holding typescript and `locked`, keyed by lockfile path. */
+const lockText = (locked: Record<string, string>): string =>
+  JSON.stringify(
+    {
+      name: '@viewsesh/repo',
+      lockfileVersion: 3,
+      requires: true,
+      packages: {
+        '': { name: '@viewsesh/repo', devDependencies: { typescript: '7.0.2' } },
+        'node_modules/typescript': { version: '7.0.2', dev: true },
+        ...Object.fromEntries(Object.entries(locked).map(([p, v]) => [p, { version: v, dev: true }])),
+      },
+    },
+    null,
+    2,
+  );
+/** A fixture whose approvedPackages holds a version-scoped entry per key of `listed` (reason D2f16-014) and whose lockfile holds `locked`. */
+function scopedFixture(t: test.TestContext, listed: Record<string, string[]>, locked: Record<string, string>): string {
+  return makeFixture(t, (pins, files) => {
+    for (const [pkg, versions] of Object.entries(listed)) {
+      (pins.approvedPackages as JsonObj)[pkg] = { record: REC(pkg), versions, reason: 'D2f16-014' };
+      files[REC(pkg)] = '# Record\n\n## Platforms\n\nmacOS, Windows, and Linux.\n';
+    }
+    files['docs/decisions.md'] = PIN_DECISIONS;
+    files['package-lock.json'] = lockText(locked);
+  });
+}
+function runPins(dir: string): { code: number; out: string; err: string; text: string } {
+  const [out, err]: [string[], string[]] = [[], []];
+  const code = runCli(['--root', dir], { stdout: (s) => out.push(s), stderr: (s) => err.push(s) });
+  return { code, out: out.join(''), err: err.join(''), text: `exit ${code}\nstdout:\n${out.join('')}\nstderr:\n${err.join('')}` };
+}
+/** The stderr lines that are a warning naming the package (as a whole word) and the version. */
+const staleWarnings = (err: string, pkg: string, version: string): string[] =>
+  err.split('\n').filter((l) => /warning/i.test(l) && new RegExp(`(?<![\\w-])${pkg}(?![\\w-])`).test(l) && l.includes(version));
+
+test('REQ-BLD-276 check:pins exits 0 with no finding and prints a stderr warning naming the key and the version for a stale listed version: ws 8.23.0 with the lockfile at 8.23.4 only, and postject 1.0.0-alpha.6 with the lockfile at 1.0.0 only (a pre-release below its release)', (t) => {
+  const cases: Array<[string, string, string]> = [
+    ['ws', '8.23.0', '8.23.4'],
+    ['postject', '1.0.0-alpha.6', '1.0.0'],
+  ];
+  const failed: string[] = [];
+  for (const [pkg, listed, locked] of cases) {
+    const dir = scopedFixture(t, { [pkg]: [listed] }, { [`node_modules/${pkg}`]: locked });
+    const r = runPins(dir);
+    const ok = r.code === 0 && /tool-pins: OK/.test(r.out) && checkToolPins(dir).findings.length === 0 && staleWarnings(r.err, pkg, listed).length >= 1;
+    if (!ok) failed.push(`--- ${pkg} ${listed} listed, ${locked} locked\n${r.text}\nfindings: ${JSON.stringify(checkToolPins(dir).findings)}`);
+  }
+  assert.equal(failed.length, 0, `${failed.length} case(s) failed:\n\n${failed.join('\n\n')}`);
+});
+
+test('REQ-BLD-276 check:pins prints no warning and exits 0 for a listed ws 8.23.0 that package-lock.json holds', (t) => {
+  const r = runPins(scopedFixture(t, { ws: ['8.23.0'] }, { 'node_modules/ws': '8.23.0' }));
+  assert.equal(r.code, 0, r.text);
+  assert.equal(r.err, '', r.text);
+});
+
+test('REQ-BLD-276 check:pins exits non-zero naming key, field, offending value and repair for a listed ws 8.23.0 that is absent from package-lock.json and not stale: no ws in the lockfile, ws 9.0.0 only (another major line) and ws 8.22.0 only (a lower version)', (t) => {
+  const cases: Array<[string, Record<string, string>]> = [
+    ['no ws in the lockfile', {}],
+    ['ws 9.0.0 only', { 'node_modules/ws': '9.0.0' }],
+    ['ws 8.22.0 only', { 'node_modules/ws': '8.22.0' }],
+  ];
+  const failed: string[] = [];
+  for (const [label, locked] of cases) {
+    const r = runPins(scopedFixture(t, { ws: ['8.23.0'] }, locked));
+    const names = ['approvedPackages.ws.versions', '8.23.0', 'package-lock.json', 'npm run check:pins'].filter((name) => !r.err.includes(name));
+    if (r.code === 0 || names.length > 0) failed.push(`--- ${label}: stderr lacks ${JSON.stringify(names)}\n${r.text}`);
+  }
+  assert.equal(failed.length, 0, `${failed.length} case(s) failed:\n\n${failed.join('\n\n')}`);
+});
+
+test('REQ-BLD-276 check:pins exits non-zero and prints both the failure and the warning when a stale ws 8.23.0 sits beside a tar entry listing 8.0.2, which is absent from package-lock.json and not stale', (t) => {
+  const dir = scopedFixture(t, { ws: ['8.23.0'], tar: ['8.0.2'] }, { 'node_modules/ws': '8.23.4' });
+  const r = runPins(dir);
+  assert.notEqual(r.code, 0, r.text);
+  for (const name of ['approvedPackages.tar.versions', '8.0.2', 'package-lock.json', 'npm run check:pins'])
+    assert.ok(r.err.includes(name), `stderr lacks ${name}\n${r.text}`);
+  assert.ok(staleWarnings(r.err, 'ws', '8.23.0').length >= 1, r.text);
+  // The stale version itself adds no failure: every finding is the tar entry's.
+  const findings = checkToolPins(dir).findings.map((f) => f.message);
+  assert.deepEqual(
+    findings.filter((msg) => !msg.includes('approvedPackages.tar')),
+    [],
+    r.text,
+  );
 });

@@ -1,5 +1,6 @@
 // Automated toolchain pin-bump job (`npm run ci:pin-bump`, RFC-0008 REQ-BLD-133; D7141-094, D7141-117, D717a-013, D717a-015, D40ff-008).
-// The CodeQL Action move follows REQ-BLD-270, REQ-BLD-271 and REQ-BLD-273 (D2f16-010, D2f16-011).
+// The CodeQL Action move follows REQ-BLD-270, REQ-BLD-271 and REQ-BLD-273 (D2f16-010, D2f16-011); a fast-tracked candidate
+// of any pin passes REQ-BLD-278's advisory cover check first (D2f16-014).
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -17,6 +18,7 @@ import {
   rejectedForm,
   versionParts,
 } from './codeql-pin.ts';
+import { advisoryFindings, globalAdvisoriesUrl } from './dependency-gate.ts';
 import { mintAppJwt } from './merge.ts';
 
 type StrMap = Record<string, string>;
@@ -24,8 +26,28 @@ type Json = Record<string, unknown>;
 type HttpResp = { ok: boolean; status: number; text: string; data: unknown };
 type FetchCtx = { fetch: typeof globalThis.fetch; sleep: (ms: number) => Promise<void>; token?: string };
 type PrRes = { url: string; action: 'created' | 'updated' };
-type RunCtx = { root: string; pins: Json; nowMs: number; ctx: FetchCtx; skipped: PinBumpSkipped[]; errors: PinBumpError[] };
-export type PinBumpErrorKind = 'checksum-mismatch' | 'http-403-workflows' | 'upstream-error' | 'invalid-config' | 'codeql-pin' | 'stale-reference';
+/** Every page read of one advisory list, or the failure that ended the read (REQ-BLD-278). */
+type AdvRead = { items: unknown[]; failure?: string };
+type RunCtx = {
+  root: string;
+  pins: Json;
+  nowMs: number;
+  ctx: FetchCtx;
+  skipped: PinBumpSkipped[];
+  errors: PinBumpError[];
+  /** REQ-BLD-278: each advisory list is read once per run. */
+  advReads: Map<string, Promise<AdvRead>>;
+  /** REQ-BLD-278: pins that fast-track no candidate in this run after a failed advisory read or an unreadable counted entry. */
+  advBlocked: Set<string>;
+};
+export type PinBumpErrorKind =
+  | 'checksum-mismatch'
+  | 'http-403-workflows'
+  | 'upstream-error'
+  | 'invalid-config'
+  | 'codeql-pin'
+  | 'stale-reference'
+  | 'advisory-block';
 export type PinBumpSkipped = { pin: string; reason: string };
 export type PinBumpError = { pin: string; kind: PinBumpErrorKind; message: string; remediation: string };
 type PinMeta = { pin: string; branch: string; title: string; from: string; to: string; record: string; securityFix: boolean };
@@ -217,7 +239,7 @@ async function evalNode(s: RunCtx, kind: 'node' | 'node.floor', idx: unknown[]) 
     const [iMs, rMs] = [parseMs(c.date), relR.ok && isObj(relR.data) ? parseMs(str(relR.data.published_at)) : undefined];
     if (iMs === undefined || rMs === undefined) continue;
     const pubMs = Math.max(iMs, rMs);
-    const gate = await checkGate(s, pubMs, 'nodejs/node', cur, c.ver, c.sec);
+    const gate = await fastTrackGate(s, kind, pubMs, 'nodejs/node', cur, c.ver, [], ['node'], c.sec);
     if (!gate.ok) continue;
     const [sumR, sqlR] = await Promise.all([
       httpGet(`https://nodejs.org/dist/v${c.ver}/SHASUMS256.txt`, s.ctx, false),
@@ -285,7 +307,7 @@ async function evalPython(s: RunCtx) {
     const [tMs, pMs] = [parseMs(str(obj(d, 'tagger')?.date) ?? str(obj(d, 'committer')?.date)), parseMs(c.relDate)];
     if (tMs === undefined || pMs === undefined) continue;
     const pubMs = Math.max(tMs, pMs);
-    const gate = await checkGate(s, pubMs, 'python/cpython', cur, c.ver);
+    const gate = await fastTrackGate(s, 'python', pubMs, 'python/cpython', cur, c.ver, [], ['python']);
     if (!gate.ok) continue;
     const mEntry = manifest.find((m) => isObj(m) && str(m.version) === c.ver);
     const mFiles = isObj(mEntry) && Array.isArray(mEntry.files) ? mEntry.files : [];
@@ -311,7 +333,7 @@ async function evalNpm(s: RunCtx) {
     .filter((x): x is { ver: string; pubMs: number } => x.pubMs !== undefined)
     .sort((a, b) => cmpVer(b.ver, a.ver));
   for (const c of cands) {
-    const gate = await checkGate(s, c.pubMs, 'npm/cli', cur, c.ver);
+    const gate = await fastTrackGate(s, 'npm', c.pubMs, 'npm/cli', cur, c.ver, [['npm', 'npm']], []);
     if (!gate.ok) continue;
     const rawPkg = readRel(s.root, 'package.json');
     if (!rawPkg) return undefined;
@@ -327,7 +349,13 @@ async function evalCliTool(s: RunCtx, name: string, entry: Json) {
   const [major, plats] = [parseVer(cur)?.[0], obj(entry, 'platforms')];
   if (!cur || major === undefined || !repo || !plats) return undefined;
   for (const c of await ghReleases(s, repo, major, cur, false, name)) {
-    const gate = await checkGate(s, c.pubMs, repo, cur, c.ver);
+    // The Go module path of a tools pin: github.com/<owner>/<repo>, with and without /v<major> of the candidate.
+    const mod = `github.com/${repo}`;
+    const goGlobals: Array<[string, string]> = [
+      ['go', mod],
+      ['go', `${mod}/v${parseVer(c.ver)?.[0] ?? major}`],
+    ];
+    const gate = await fastTrackGate(s, name, c.pubMs, repo, cur, c.ver, goGlobals, [name]);
     if (!gate.ok) continue;
     const sumAsset = c.assets.find((a) => isObj(a) && /(?:checksums|shasums256).*\.txt$/i.test(str(a.name) ?? '')) as Json | undefined;
     const sumUrl = str(sumAsset?.browser_download_url);
@@ -383,6 +411,16 @@ async function evalZizmor(s: RunCtx) {
       let gate = await checkGate(s, pubMs, repo, curTag.replace(/^v/, ''), c.ver);
       if (!gate.ok && cmpVer(cliVer, curVer) > 0) gate = await checkGate(s, pubMs, 'zizmorcore/zizmor', curVer, cliVer);
       if (!gate.ok) continue;
+      if (s.nowMs < pubMs + AGE_MS) {
+        // REQ-BLD-278: the Action counts under its <owner>/<repo> at its release tag's version, the CLI under zizmorcore/zizmor and zizmor.
+        const blocked =
+          (c.tag !== curTag ? await fastTrackBlock(s, 'zizmor', c.ver, repo, [['actions', repo]], []) : undefined) ??
+          (cliVer !== curVer ? await fastTrackBlock(s, 'zizmor', cliVer, 'zizmorcore/zizmor', [['pip', 'zizmor']], []) : undefined);
+        if (blocked !== undefined) {
+          s.skipped.push({ pin: 'zizmor', reason: `${c.tag}/${cliVer} waiting: ${blocked}` });
+          continue;
+        }
+      }
       const pinsJson = patchPins(s.pins, (n) => Object.assign((n.actions as Json).zizmor as Json, { sha, tag: c.tag, version: cliVer }));
       const files = { '.github/tool-pins.json': pinsJson, ...updateWfAction(s.root, repo, sha, c.tag, cliVer) };
       const title = `chore(pins): bump zizmor-action to ${c.tag} and zizmor to ${cliVer}`;
@@ -483,6 +521,86 @@ async function readPages(ctx: FetchCtx, firstUrl: string): Promise<{ items: unkn
       return { items, failure: `${next}: parse error: the Link next URL repeats a page or passes ${MAX_PAGES} pages and was left unrequested` };
     [url, shown] = [r.next, next];
   }
+}
+
+/** The GHSA identifier as a summary line prints it: the validated form as is, anything else in rejected-value form in a code span. */
+const idOf = (id: unknown): string => (typeof id === 'string' && GHSA_RE.test(id) ? id : spanOf(id));
+const ADV_RERUN = 'Rerun pins.yml once the GitHub API recovers or the advisory range reader in tools/ci/src/dependency-gate.ts is corrected.';
+/**
+ * REQ-BLD-278: whether a candidate younger than 30 days may be fast-tracked. It reads REQ-BLD-277's sources for the pin (its own
+ * repository list, given as `<owner>/<repo>` or as the items already read, and the reviewed global lists of `globals`) and returns
+ * undefined when no counted entry covers `version`, otherwise the reason the candidate waits. A failed read (HTTP 404, or any
+ * other failure after REQ-BLD-271's retries) or a counted entry that cannot be read is recorded in `s.errors` (exit 1) and stops
+ * every fast track of `pin` in this run.
+ */
+async function fastTrackBlock(
+  s: RunCtx,
+  pin: string,
+  version: string,
+  repo: string | unknown[],
+  globals: Array<[string, string]>,
+  keys: string[],
+): Promise<string | undefined> {
+  const BLOCKED = 'an advisory read failed or a counted advisory entry could not be read, so no candidate of this pin is fast-tracked in this run';
+  if (s.advBlocked.has(pin)) return BLOCKED;
+  const read = (url: string): Promise<AdvRead> => {
+    let pending = s.advReads.get(url);
+    if (pending === undefined) {
+      pending = readPages(s.ctx, url);
+      s.advReads.set(url, pending);
+    }
+    return pending;
+  };
+  const names = [...(typeof repo === 'string' ? [repo] : [CQL_REPO]), ...globals.map(([, affects]) => affects), ...keys];
+  const lists: Array<Promise<AdvRead>> = [
+    typeof repo === 'string' ? read(`${GH}/repos/${repo}/security-advisories`) : Promise.resolve({ items: repo }),
+    ...globals.map(([ecosystem, affects]) => read(globalAdvisoriesUrl(ecosystem, affects))),
+  ];
+  const found: ReturnType<typeof advisoryFindings> = [];
+  for (const pending of lists) {
+    const list = await pending;
+    if (list.failure !== undefined) {
+      s.advBlocked.add(pin);
+      fail(s, pin, 'advisory-block', `advisories page ${list.failure}; no candidate of ${pin} is fast-tracked in this run (REQ-BLD-278)`, ADV_RERUN);
+      return BLOCKED;
+    }
+    found.push(...advisoryFindings(list.items, names, version));
+  }
+  const unreadable = found.filter((f) => f.kind === 'unreadable');
+  if (unreadable.length > 0) {
+    s.advBlocked.add(pin);
+    for (const line of new Set(
+      unreadable.map((f) => `advisory ${idOf(f.ghsaId)} has a counted entry whose range or patched version cannot be read: ${spanOf(f.raw)}`),
+    ))
+      fail(s, pin, 'advisory-block', `${line}; no candidate of ${pin} is fast-tracked in this run (REQ-BLD-278)`, ADV_RERUN);
+    return BLOCKED;
+  }
+  if (found.length === 0) return undefined;
+  const covering = [...new Set(found.map((f) => `${idOf(f.ghsaId)} (range ${spanOf(f.raw)})`))].join(', ');
+  return `advisory ${covering} covers ${version}, so it is not fast-tracked (REQ-BLD-278)`;
+}
+/**
+ * REQ-BLD-133's gate for one candidate with REQ-BLD-278's cover check: a candidate younger than 30 days that the security fast
+ * track admits is fast-tracked only when no counted entry covers it, and is listed as `waiting` otherwise; a candidate eligible
+ * by age is left to `ci:dependency-gate`.
+ */
+async function fastTrackGate(
+  s: RunCtx,
+  pin: string,
+  pubMs: number,
+  slug: string,
+  cur: string,
+  next: string,
+  globals: Array<[string, string]>,
+  keys: string[],
+  flag = false,
+) {
+  const gate = await checkGate(s, pubMs, slug, cur, next, flag);
+  if (!gate.ok || s.nowMs >= pubMs + AGE_MS) return gate;
+  const blocked = await fastTrackBlock(s, pin, next, slug, globals, keys);
+  if (blocked === undefined) return gate;
+  s.skipped.push({ pin, reason: `${next} waiting: ${blocked}` });
+  return { ok: false, adv: undefined as string | undefined };
 }
 
 /**
@@ -705,11 +823,20 @@ async function evalCodeql(s: RunCtx): Promise<PinChange | undefined> {
     }
     const pubMs = Math.max(actionMs, bundleMs);
     const eligibleAt = new Date(pubMs + AGE_MS).toISOString();
-    const advisory = s.nowMs >= pubMs + AGE_MS ? undefined : await admittingAdvisory(c.parts);
-    if (s.nowMs < pubMs + AGE_MS && advisory === undefined) {
+    const young = s.nowMs < pubMs + AGE_MS;
+    const advisory = young ? await admittingAdvisory(c.parts) : undefined;
+    if (young && advisory === undefined) {
       // (f) Listed as waiting before the next lower candidate is evaluated; the exit status stays as it is.
       s.skipped.push({ pin: 'codeql', reason: `${c.tag} (bundle ${bare}) waiting: max(action, bundle) age reaches 30 days at ${eligibleAt}` });
       continue;
+    }
+    if (young) {
+      // REQ-BLD-278: the repository advisories REQ-BLD-273 (d) already read and the reviewed global list decide the fast track.
+      const blocked = await fastTrackBlock(s, 'codeql', c.tag, (await advisories)?.items ?? [], [['actions', CQL_REPO]], []);
+      if (blocked !== undefined) {
+        s.skipped.push({ pin: 'codeql', reason: `${c.tag} (bundle ${bare}) waiting: ${blocked}` });
+        continue;
+      }
     }
     // (e) The first eligible candidate: every workflow reference and actions.codeql move together.
     const rewrite = rewriteCodeqlRefs(s.root, t.sha, c.tag.slice(1));
@@ -836,6 +963,8 @@ export async function runPinBump(opts: PinBumpOptions, deps?: PinBumpDeps): Prom
     ctx: { fetch: fetchImpl, sleep, token: str(env.GH_TOKEN ?? env.GITHUB_TOKEN) },
     skipped: [],
     errors: [],
+    advReads: new Map(),
+    advBlocked: new Set(),
   };
   const raw: Array<PinChange | undefined> = [];
   const idxR = await httpGet('https://nodejs.org/dist/index.json', s.ctx);
@@ -857,8 +986,9 @@ export async function runPinBump(opts: PinBumpOptions, deps?: PinBumpDeps): Prom
       const token = await mint(repo, appId as string, appKey as string, { ...APP_PERMS });
       if (env.GITHUB_ACTIONS === 'true') (deps?.stdout ?? ((t) => process.stdout.write(t)))(`::add-mask::${token}\n`);
       for (const change of changes) {
-        // REQ-BLD-273: after a CodeQL failure in this run, an open CodeQL pull request for a higher version stays as it is.
-        if (change.pin === 'codeql' && s.errors.some((e) => e.pin === 'codeql')) {
+        // REQ-BLD-273: after a CodeQL failure in this run, an open CodeQL pull request for a higher version stays as it is. A
+        // failure that is REQ-BLD-278's alone lies outside that exception, so the pull request moves to the run's candidate.
+        if (change.pin === 'codeql' && s.errors.some((e) => e.pin === 'codeql' && e.kind !== 'advisory-block')) {
           const open = await openCodeqlPrVersion(fetchImpl, repo, token, change.branch);
           const next = versionParts(change.to.split('/')[0] ?? '');
           if (open === 'unknown') {

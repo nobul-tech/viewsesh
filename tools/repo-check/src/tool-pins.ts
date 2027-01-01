@@ -1,4 +1,5 @@
-// Single-source toolchain pins and approvedPackages check (RFC-0008 REQ-BLD-132, REQ-BLD-232, D717a-013, D40ff-008, D65ce-018).
+// Single-source toolchain pins and approvedPackages check (RFC-0008 REQ-BLD-132, REQ-BLD-276, D717a-013, D40ff-008, D65ce-018,
+// D2f16-014).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,12 +27,55 @@ const [SHA40, SHA64, VER] = [/^[0-9a-f]{40}$/, /^[0-9a-f]{64}$/, /^\d+\.\d+\.\d+
 const SAFE_EVAL_REC = /^docs\/engineering\/tool-evaluations\/[A-Za-z0-9._-]+\.md$/;
 const [EXACT_SEMVER, DECISION_ID] = [/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/, /^D[0-9a-f]{4}-\d{3}$/];
 const SCOPED_FIELDS: readonly string[] = ['record', 'versions', 'reason'];
+const LOCK = 'package-lock.json';
+/** The result of `checkToolPins`: its findings and, for REQ-BLD-276's stale versions, warnings that add no failure. */
+export type ToolPinsResult = CheckResult & { warnings: string[] };
 const USAGE = 'Usage: node tools/repo-check/src/tool-pins.ts [--root <dir>] [--help]\n';
 
 const str = (o: Json | undefined, k: string): string | undefined =>
   o && Object.hasOwn(o, k) && typeof o[k] === 'string' && (o[k] as string).trim() ? (o[k] as string).trim() : undefined;
 const obj = (o: Json | undefined, k: string): Json | undefined => (o && Object.hasOwn(o, k) && isObject(o[k]) ? (o[k] as Json) : undefined);
 const readText = (root: string, rel: string): string | undefined => (fs.existsSync(abs(root, rel)) ? fs.readFileSync(abs(root, rel), 'utf8') : undefined);
+
+/** SemVer order of two exact versions: numeric parts, then a pre-release below its release, identifiers as SemVer compares them. */
+function compareExact(a: string, b: string): number {
+  const parse = (v: string): { nums: number[]; pre: string[] } => {
+    const [core, ...rest] = v.split('+')[0].split('-');
+    return { nums: core.split('.').map(Number), pre: rest.length > 0 ? rest.join('-').split('.') : [] };
+  };
+  const [x, y] = [parse(a), parse(b)];
+  for (let i = 0; i < 3; i += 1) if (x.nums[i] !== y.nums[i]) return x.nums[i] - y.nums[i];
+  if (x.pre.length === 0 || y.pre.length === 0) return (x.pre.length === 0 ? 1 : 0) - (y.pre.length === 0 ? 1 : 0);
+  for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i += 1) {
+    const [p, q] = [x.pre[i], y.pre[i]];
+    if (p === q) continue;
+    const [np, nq] = [/^\d+$/.test(p), /^\d+$/.test(q)];
+    if (np && nq) return Number(p) - Number(q);
+    if (np !== nq) return np ? -1 : 1;
+    return p < q ? -1 : 1;
+  }
+  return x.pre.length - y.pre.length;
+}
+
+/** The exact versions `package-lock.json` holds of each package, over every lockfile path; empty when the file is absent or unreadable. */
+function lockedVersions(root: string): Map<string, string[]> {
+  const held = new Map<string, string[]>();
+  let doc: unknown;
+  try {
+    doc = JSON.parse(readText(root, LOCK) ?? '{}');
+  } catch {
+    return held;
+  }
+  const packages = isObject(doc) && isObject(doc.packages) ? doc.packages : {};
+  for (const [key, entry] of Object.entries(packages)) {
+    const at = key.lastIndexOf('node_modules/');
+    const version = isObject(entry) && typeof entry.version === 'string' ? entry.version : undefined;
+    if (at === -1 || version === undefined || !EXACT_SEMVER.test(version)) continue;
+    const name = key.slice(at + 'node_modules/'.length);
+    held.set(name, [...(held.get(name) ?? []), version]);
+  }
+  return held;
+}
 
 /** Returns true only for safe relative paths directly under docs/engineering/tool-evaluations/*.md (excluding README.md). */
 export function isSafeEvalRecordPath(rel: string | undefined): rel is string {
@@ -85,9 +129,10 @@ function collectYamlFiles(root: string): string[] {
   return out;
 }
 
-/** Validates .github/tool-pins.json against version files, workflows, 5-platform tools, and approvedPackages (REQ-BLD-132, REQ-BLD-232). */
-export function checkToolPins(root: string): CheckResult {
+/** Validates .github/tool-pins.json against version files, workflows, 5-platform tools, and approvedPackages (REQ-BLD-132, REQ-BLD-276). */
+export function checkToolPins(root: string): ToolPinsResult {
   const findings: Finding[] = [];
+  const warnings: string[] = [];
   const checked: string[] = [PINS, '.node-version', '.python-version', 'package.json'];
   const fail = (p: string, key: string, detail: string): void => {
     findings.push({ req: REQ, path: p, message: `${key} (${p}): ${detail}. Reconcile ${PINS} and ${p}.` });
@@ -99,14 +144,14 @@ export function checkToolPins(root: string): CheckResult {
   };
 
   const raw = readText(root, PINS);
-  if (raw === undefined) return { findings: [{ req: REQ, path: PINS, message: `${PINS} is missing; reconcile ${PINS}.` }], checked };
+  if (raw === undefined) return { findings: [{ req: REQ, path: PINS, message: `${PINS} is missing; reconcile ${PINS}.` }], checked, warnings };
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch (e) {
-    return { findings: [{ req: REQ, path: PINS, message: `${PINS} is invalid JSON: ${(e as Error).message}` }], checked };
+    return { findings: [{ req: REQ, path: PINS, message: `${PINS} is invalid JSON: ${(e as Error).message}` }], checked, warnings };
   }
-  if (!isObject(parsed)) return { findings: [{ req: REQ, path: PINS, message: `${PINS} must be a JSON object` }], checked };
+  if (!isObject(parsed)) return { findings: [{ req: REQ, path: PINS, message: `${PINS} must be a JSON object` }], checked, warnings };
 
   const nodeObj = obj(parsed, 'node');
   const [nodeCur, nodeFloor] = [str(nodeObj, 'current'), str(nodeObj, 'floor')];
@@ -193,8 +238,28 @@ export function checkToolPins(root: string): CheckResult {
   if (!cqlBundle) fail(PINS, 'actions.codeql.bundleVersion', 'missing bundleVersion');
   checkRec('actions.codeql.record', str(cql, 'record'));
 
-  // REQ-BLD-232, which superseded REQ-BLD-191: a value is a record path or a version-scoped object holding exactly
-  // record, versions and reason. The package-lock.json and docs/decisions.md lookups REQ-BLD-232 adds are open (#186, #292, #376).
+  // REQ-BLD-276, which superseded REQ-BLD-191: a value is a record path or a version-scoped object holding exactly
+  // record, versions and reason, each listed version present in package-lock.json or stale. The docs/decisions.md lookup
+  // REQ-BLD-276 adds is open (#186, #292, #376).
+  let locked: Map<string, string[]> | undefined;
+  const checkLocked = (pkg: string, key: string, v: string): void => {
+    locked ??= lockedVersions(root);
+    const held = locked.get(pkg) ?? [];
+    if (held.includes(v)) return;
+    const major = v.split('.')[0];
+    const higher = held.filter((h) => h.split('.')[0] === major && compareExact(h, v) > 0);
+    // Stale (D2f16-014): absent while the lockfile holds a higher version of the package in the same major line.
+    if (higher.length > 0)
+      warnings.push(
+        `${key}.versions (${PINS}): ${v} is stale: ${LOCK} no longer holds it and holds ${higher.join(', ')}. Remove ${v} in the next pull request that edits the entry (REQ-BLD-276).`,
+      );
+    else
+      findings.push({
+        req: 'REQ-BLD-276',
+        path: PINS,
+        message: `${key}.versions (${PINS}): ${v} is absent from ${LOCK} and is not stale (${LOCK} holds ${held.length > 0 ? held.join(', ') : 'no version'} of ${pkg}). Remove ${v} from the entry in ${PINS} or reconcile ${LOCK}, then rerun npm run check:pins.`,
+      });
+  };
   const checkApproval = (pkg: string, val: unknown): void => {
     const key = `approvedPackages.${pkg}`;
     if (!isObject(val)) {
@@ -207,6 +272,7 @@ export function checkToolPins(root: string): CheckResult {
     else
       for (const v of vers)
         if (typeof v !== 'string' || !EXACT_SEMVER.test(v)) fail(PINS, `${key}.versions`, `${JSON.stringify(v)} is not an exact SemVer version`);
+        else checkLocked(pkg, key, v);
     if (typeof val.reason !== 'string' || !DECISION_ID.test(val.reason))
       fail(PINS, `${key}.reason`, 'must be the decision ID D<sid4>-<nnn> that approves the versions');
     for (const k of Object.keys(val))
@@ -247,7 +313,8 @@ export function checkToolPins(root: string): CheckResult {
       }
     }
   }
-  return { findings, checked: [...new Set(checked)] };
+  if (locked !== undefined) checked.push(LOCK);
+  return { findings, checked: [...new Set(checked)], warnings };
 }
 
 /** CLI entry point supporting --root <dir> and --help. */
@@ -266,6 +333,7 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
   }
   try {
     const res = checkToolPins(root);
+    for (const w of res.warnings) err(`tool-pins: warning: ${w}\n`);
     if (res.findings.length === 0) return done(out, `tool-pins: OK (${res.checked.length} files checked)\n`, 0);
     for (const f of res.findings) err(`${f.req} ${f.path}: ${f.message}\n`);
     return 1;
