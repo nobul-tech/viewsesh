@@ -152,9 +152,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     advisory past a version-scoped entry (`REQ-BLD-275`); `ci:pin-bump`
     fast-tracks only candidates no advisory covers (`REQ-BLD-278`), and
     `check:pins` warns on a stale listed version (`REQ-BLD-276`).
-    `F-BLD-274` moves to `passing`; `#292`, `#503` and `#541` hold the
-    merge-base decision check, the Node and Python advisory databases and
-    the cover check for record-path packages.
+    `F-BLD-274` moves to `passing` and `F-BLD-190` stays `failing`; `#292`,
+    `#503` and `#541` hold the merge-base decision check, the Node and Python
+    advisory databases and the cover check for record-path packages.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that
