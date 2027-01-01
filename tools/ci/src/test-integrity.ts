@@ -6,6 +6,7 @@
 // and each skipped item is reported once on stdout with its reason and action (RFC-0005 REQ-HRN-071).
 // A test file renamed to another test file is followed across the rename (#548): each revision is read under the path
 // the file had there, items are reported once under the newest path, and "## Test changes" may list any of its paths.
+// A different file that held the rename's target path earlier on the branch is compared on its own, as removed.
 // Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.
 
 import { spawnSync } from 'node:child_process';
@@ -203,6 +204,18 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
     paths[0] = pathAt(cur, `${commits[0]}^1`, mergeBase);
     return paths;
   };
+  // Each file to compare, reported under `rel`, with its path at each timeline revision (null where it is absent).
+  const subjects: { rel: string; paths: (string | null)[] }[] = [...touched].sort().map((rel) => ({ rel, paths: lineage(rel) }));
+  // A rename onto a path that held a different file earlier on the timeline replaces that file: compare the earlier
+  // occupant under its path, up to the rename, against a head where it no longer exists.
+  steps.forEach((step, k) => {
+    for (const [to, from] of step.renames) {
+      if (!TEST_FILE_RE.test(to) || !TEST_FILE_RE.test(from)) continue;
+      const moved = subjects.find((s) => s.paths[k + 1] === to)?.paths;
+      const paths = timeline.map((_, i) => (i <= k && moved?.[i] !== to ? to : null));
+      if (paths.some((p) => p !== null)) subjects.push({ rel: to, paths });
+    }
+  });
 
   const snapCache = new Map<string, Snap>();
   const snapAt = (rev: string, rel: string): Snap => {
@@ -275,10 +288,12 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
   const MERGED = 'only through a merge of the base branch';
 
   try {
-    for (const rel of [...touched].sort()) {
-      const paths = lineage(rel);
-      filePaths = [...new Set(paths)];
-      const snaps = timeline.map((rev, i) => snapAt(rev, paths[i]));
+    for (const { rel, paths } of subjects) {
+      filePaths = [...new Set(paths.filter((p) => p !== null))];
+      const snaps = timeline.map((rev, i) => {
+        const at = paths[i];
+        return at === null ? null : snapAt(rev, at);
+      });
       const [baseSnap, headSnap] = [snaps[0], snaps[snaps.length - 1]];
       if (headSnap !== null) {
         let blockSkipAdded = false;
@@ -296,8 +311,8 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
       if (baseSnap !== null && headSnap !== null && headSnap.asserts < baseSnap.asserts)
         add('REQ-BLD-046', rel, `assertion count dropped from ${baseSnap.asserts} at base (${mergeBase.slice(0, 7)}) to ${headSnap.asserts}`);
       for (let i = 0; i < snaps.length - 1; i += 1) {
-        const snap = snaps[i];
-        if (snap === null) continue;
+        const [snap, at] = [snaps[i], paths[i]];
+        if (snap === null || at === null) continue;
         const rev = timeline[i];
         const differing = [...snap.blocks.entries()].filter(([n, b]) => headSnap?.blocks.get(n) !== b);
         const rawDrop = headSnap !== null && headSnap.asserts < snap.asserts;
@@ -305,7 +320,7 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
         // The branch made a change only if the commit differs from where it left the base branch, or the head differs
         // from the merge base. A missing file or test counts as a value: no block, zero assertions.
         const fork = baseOf(rev);
-        const forkSnap = snapAt(fork, pathAt(paths[i], rev, fork));
+        const forkSnap = snapAt(fork, pathAt(at, rev, fork));
         const changed: string[] = [];
         for (const [n, b] of differing) {
           if (forkSnap?.blocks.get(n) === b && headSnap?.blocks.get(n) === baseSnap?.blocks.get(n))
@@ -326,7 +341,7 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
           );
         const drop = lowered && !flagged.has(flagKey('REQ-BLD-046', rel));
         if (changed.length === 0 && !drop) continue;
-        const passed = passingAt(rev, paths[i]);
+        const passed = passingAt(rev, at);
         for (const name of changed) {
           if (!passed.has(name)) continue;
           const act = headSnap === null || !headSnap.blocks.has(name) ? 'removed' : 'modified';
