@@ -328,8 +328,10 @@ comparisons live in `docs/engineering/harness-matrix.md` (`D65ce-008`).
   `invoke_subagent` or `agy -p --agent`.
 - **Enforcement**: `advises` (explicit `tools` lists grant `write_file` and
   `edit_file`; each role's write boundary is a prompt instruction under
-  `REQ-HRN-187`). **Verified**: CLI `agy` 1.5.28 (40ff-1, probe 3b);
-  `hook-writer` native launch pending v0.0 qualification on CLI and App 2.0.
+  `REQ-HRN-187`). **Verified**: CLI `agy` 1.5.28 with a read-only reviewer
+  tool list (40ff-1, probe 3b); the write-enabled lists and `hook-writer`
+  remain `pending` native launch qualification on CLI and App 2.0
+  (`REQ-AGT-004` of Proposed RFC-0044, launch records on `#544`).
   **Probe**: `REQ-HRN-156`, `REQ-HRN-174`.
 
 #### `skills`
