@@ -1590,6 +1590,24 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-048": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-048",
+      "linked_issues": [
+        "#528"
+      ],
+      "linked_requirements": [],
+      "rationale": "Four earlier rows made an over-budget profile or an over-cap summary fail the generators, which stopped work a few characters over a figure while the model's context window held far more. One row now holds every budget and cap figure with its treatment, so the soft limits keep pressure on size through tracking while the limits that guard always-loaded text and harness truncation stay hard.",
+      "superseded_by": null,
+      "supersedes_back": [
+        "D65ce-011",
+        "D65ce-013",
+        "D8326-007",
+        "D8326-013"
+      ]
+    },
     "D2ffd-001": {
       "active": true,
       "by": "commander",
@@ -2552,7 +2570,7 @@
       "supersedes_back": []
     },
     "D65ce-011": {
-      "active": true,
+      "active": false,
       "by": "commander",
       "date": "2026-12-13",
       "id": "D65ce-011",
@@ -2565,7 +2583,7 @@
         "REQ-HRN-292"
       ],
       "rationale": null,
-      "superseded_by": null,
+      "superseded_by": "D2f16-048",
       "supersedes_back": [
         "Df9cf-016"
       ]
@@ -2582,7 +2600,7 @@
       "supersedes_back": []
     },
     "D65ce-013": {
-      "active": true,
+      "active": false,
       "by": "session commander 65ce",
       "date": "2026-12-13",
       "id": "D65ce-013",
@@ -2591,7 +2609,7 @@
       ],
       "linked_requirements": [],
       "rationale": null,
-      "superseded_by": null,
+      "superseded_by": "D2f16-048",
       "supersedes_back": []
     },
     "D65ce-014": {
@@ -6005,14 +6023,14 @@
       "supersedes_back": []
     },
     "D8326-007": {
-      "active": true,
+      "active": false,
       "by": "commander",
       "date": "2026-12-21",
       "id": "D8326-007",
       "linked_issues": [],
       "linked_requirements": [],
       "rationale": null,
-      "superseded_by": null,
+      "superseded_by": "D2f16-048",
       "supersedes_back": []
     },
     "D8326-008": {
@@ -6087,7 +6105,7 @@
       "supersedes_back": []
     },
     "D8326-013": {
-      "active": true,
+      "active": false,
       "by": "commander",
       "date": "2026-12-21",
       "id": "D8326-013",
@@ -6098,7 +6116,7 @@
         "REQ-TDD-035"
       ],
       "rationale": null,
-      "superseded_by": null,
+      "superseded_by": "D2f16-048",
       "supersedes_back": []
     },
     "D8326-014": {

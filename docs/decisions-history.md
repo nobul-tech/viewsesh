@@ -5,6 +5,15 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.91 (2026-12-31, M2f16-002, M2f16-016, M2f16-035) records `D2f16-017`
+(requirement rows added on an unmerged branch stay editable until the
+squash-merge adopts them, review after), `D2f16-023` (a review finding open
+two rounds after it was raised while the open total keeps falling is settled
+by the session commander's ruling and review continues, review after) and
+`D2f16-041` (an RFC review closed by ruling counts as a pass of all five
+review passes in its final round for the pull request gate; `#426`) and
+moves v1.88 to [history](decisions-history.md).
+
 v1.90 (2026-12-31, M2f16-024-499-rfc0008-supplements) records `D2f16-030`
 (`#499`: RFC-0008 keeps named design blocks in its reference supplement as
 part of its design, for length) and moves v1.87 to
