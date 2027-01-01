@@ -119,14 +119,14 @@
       "id": "F-GOV-005",
       "title": "Soft rfc-summary.md caps and the overflows record in governance-index.json (RFC-0040)",
       "requirements": ["REQ-GOV-077", "REQ-GOV-078", "REQ-GOV-079"],
-      "status": "failing",
+      "status": "passing",
       "tests": [
         "tools/agent-sync/test/soft-budgets.test.ts",
         "tools/agent-sync/test/sync.test.ts",
         "tools/governance/test/governance-sync.test.ts",
         "tools/governance/test/soft-caps.test.ts"
       ],
-      "note": "Accepted RFC-0040 successor rows for the RFC summary, the governance index and the decision-index profiles (D2f16-048): a summary over its cap is reported and recorded and blocks nothing. REQ-GOV-077 and REQ-GOV-078 are implemented and tested; REQ-GOV-079 stays unproved until the citation sweep of #528 replaces the superseded IDs across the guidance surface and npm run audit:refs passes."
+      "note": "Accepted RFC-0040 successor rows for the RFC summary, the governance index and the decision-index profiles (D2f16-048): a summary over its cap is reported and recorded and blocks nothing. REQ-GOV-077 to 079 are implemented and tested: the #528 citation sweep replaced the superseded IDs across the guidance surface, npm run audit:refs reports no blocking finding, and npm run features:check runs the listed suites green."
     },
     {
       "id": "F-HRN-179",

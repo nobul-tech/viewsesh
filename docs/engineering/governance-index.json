@@ -8965,7 +8965,7 @@
         "REQ-GOV-079"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
       "tests": [
         "tools/agent-sync/test/soft-budgets.test.ts",
@@ -37265,13 +37265,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-005"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -37283,7 +37283,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 179,
@@ -37326,13 +37326,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-005"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -37344,7 +37344,7 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 180,
@@ -37391,13 +37391,13 @@
           "decision": "D1062-002"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-GOV-005"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -37410,7 +37410,7 @@
             "environment",
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 206,
