@@ -431,8 +431,9 @@ test('REQ-AGT-009 REQ-HRN-071 governance:sync --check notices a roster entry who
   x.warnsNaming(
     'entry rfc not a string',
     governanceSync(repo.root, ['--check']),
-    [SKIP_CODE, ROSTER_REL, 'researcher', RFC_NOT_STRING, OWNING_CHECK, 'REQ-AGT-008'],
-    [RFC_OUTSIDE, RFC_FILE_ABSENT],
+    // loadRoster reports a non-string rfc under REQ-AGT-001 (`key rfc is not a string`), so the notice names that owner.
+    [SKIP_CODE, ROSTER_REL, 'researcher', RFC_NOT_STRING, OWNING_CHECK, 'REQ-AGT-001'],
+    [RFC_OUTSIDE, RFC_FILE_ABSENT, 'REQ-AGT-008'],
   );
   x.assertNone();
 });

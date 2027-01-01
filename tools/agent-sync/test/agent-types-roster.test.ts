@@ -54,10 +54,12 @@ test('REQ-AGT-001 sync writes one definition per roster type at each path, twelv
 test('REQ-AGT-001 sync and the check stop without writing when the roster is missing or malformed as a whole, naming the roster', (t) => {
   const x = new Expectations();
   const valid = rosterText(TWO_TYPES);
-  // TC-0044-01 case 01b inputs 1 to 3: no roster, invalid JSON, no `types`, `types` that is an object, a second top-level key.
+  // TC-0044-01 case 01b inputs 1 to 3: no roster, invalid JSON, no `types`, `types` that is an object, a second top-level key;
+  // and a roster whose top level is a list, not a JSON object (REQ-HRN-071: the refusal `loadRoster` reports is asserted).
   const inputs: readonly [string, string | null][] = [
     ['(1) no roster', null],
     ['(2) a roster that is invalid JSON', '{ "types": [ '],
+    ['a roster whose top level is a list, not a JSON object', '[]\n'],
     ['(3) a roster without types', '{}\n'],
     ['(3) a roster whose types is an object', '{ "types": {} }\n'],
     ['(3) a roster with a second top-level key extra', `${JSON.stringify({ types: TWO_TYPES, extra: 1 }, null, 2)}\n`],
@@ -76,8 +78,10 @@ test('REQ-AGT-001 sync and the check stop without writing on a malformed roster 
   const valid = rosterText(TWO_TYPES);
   const misplaced = makePrompt('misplaced');
   // TC-0044-01 case 01b inputs 4 to 9 and 12. Each input: its label, the roster entries, and what one diagnostic line names
-  // beside the roster. The entry is named by its `name` where it has a usable one; input 7 has none, so its key is named.
+  // beside the roster. The entry is named by its `name` where it has a usable one; input 7 has none, so its key is named. An
+  // entry that is not a JSON object has no keys, so it is named by its position (REQ-HRN-071: that refusal is asserted).
   const inputs: readonly [string, readonly unknown[], readonly (string | RegExp)[]][] = [
+    ['an entry that is the string rfc-writer, not a JSON object', [TWO_TYPES[0], 'rfc-writer'], [word('entry 2'), 'not a JSON object']],
     ['(4) an entry without prompt', [TWO_TYPES[0], { name: 'rfc-writer' }], [word('rfc-writer'), word('prompt')]],
     ['(5) an entry holding a model key', [TWO_TYPES[0], { ...TWO_TYPES[1], model: 'opus' }], [word('rfc-writer'), word('model')]],
     ['(6) two entries named doc-reviewer', [TWO_TYPES[0], { ...TWO_TYPES[1], name: 'doc-reviewer' }], [word('doc-reviewer'), word('name')]],
