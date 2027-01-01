@@ -6,10 +6,12 @@ size cap, becomes a recorded overflow that blocks nothing, and only a
 profile total over the context-window bound fails. The ruling is `D2f16-048`
 in [decisions.md](../../decisions.md); the requirements are `REQ-HRN-294` to
 `296` in [RFC-0005](../../../rfcs/0005-agent-harness.md) and `REQ-GOV-077` to
-`079` in [RFC-0040](../../../rfcs/0040-governance-lifecycle.md). Move this
-plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
+`079` in [RFC-0040](../../../rfcs/0040-governance-lifecycle.md). The plan
+moved to `docs/plans/completed/` when [#528][528] closed (`REQ-PRC-100`,
 `D65ce-045`).
 
+v1.10 (2027-01-01, `#475`): moved to `docs/plans/completed/` with its
+relative links rewritten; the status lines read in the past tense.
 v1.9 (2027-01-01, `#475`): independent doc review: records step 7 as
 done (pull request #554, squash `f26c18f4`, [#528][528] closed) and the
 `REQ-HRN` numbers #475 took.
@@ -41,11 +43,11 @@ regenerated files and records the second review round's deferred findings.
 - `npm run check` exits 0 with 2,995 tests green, and `npm run audit:refs`
   reports no blocking finding.
 - Step 7 is done: pull request #554 merged as `f26c18f4` and closed
-  [#528][528], so this plan moves to `docs/plans/completed/`.
-- Today no profile is over its budget and no summary is over its cap, so
-  `docs/engineering/context-profiles.md` has no `## Overflows` table and the
-  `overflows` array of `docs/engineering/governance-index.json` is empty.
-  The research summary is 6,578 of its 8,000 characters.
+  [#528][528], so this plan moved to `docs/plans/completed/`.
+- At that merge no profile was over its budget and no summary over its cap,
+  so `docs/engineering/context-profiles.md` had no `## Overflows` table and
+  the `overflows` array of `docs/engineering/governance-index.json` was
+  empty. The research summary was 6,578 of its 8,000 characters.
 
 ## Sequence
 

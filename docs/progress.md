@@ -163,12 +163,13 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     overflow, and only a profile over the 1,750,000-character context-window
     bound fails (RFC-0005 `REQ-HRN-294` to `296`, RFC-0040 `REQ-GOV-077` to
     `079`). `F-HRN-294` and `F-GOV-005` move to `passing`.
-  - [#518](https://github.com/nobul-tech/viewsesh/issues/518) (PR open, held
-    for the commander's merge; squash SHA once merged): `agents/rules/rfcs.md`
-    points agents to `REQ-GOV-028` and `REQ-GOV-053` for the feature
-    lifecycle, and the failing features `F-GOV-001`, `F-GOV-004`,
-    `F-PRC-095`, `F-DLV-060` and `F-BLD-220` now name open Tasks (`#556`,
-    `#557`, `#241`, `#316`, `#354`) in place of `#424` and `#518`.
+  - [#518](https://github.com/nobul-tech/viewsesh/issues/518) in
+    [#561](https://github.com/nobul-tech/viewsesh/pull/561) (squash
+    `7109f701`): `agents/rules/rfcs.md` points agents to `REQ-GOV-028` and
+    `REQ-GOV-053` for the feature lifecycle, and the failing features
+    `F-GOV-001`, `F-GOV-004`, `F-PRC-095`, `F-DLV-060` and `F-BLD-220` now
+    name open Tasks (`#556`, `#557`, `#241`, `#316`, `#354`) in place of
+    `#424` and `#518`.
   - [#475](https://github.com/nobul-tech/viewsesh/issues/475), first part,
     in its agent-sync pull request (open, held for the commander's merge):
     RFC-0044, accepted under `D2f16-049`, defines the roster of agent types,

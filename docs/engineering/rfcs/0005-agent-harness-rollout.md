@@ -304,8 +304,9 @@ Still needed for v1.25 (tracked across Phases 7 to 11):
   per-surface qualification records linked from
   [RFC-0017](../../../rfcs/0017-harness-engineering.md).
 
-Still needed for v1.36:
+Made with v1.36:
 
-- `#528`: `docs/plans/completed/528-soft-budgets.md` holds the order
-  (failing tests, generators, then citations) and the remaining citations of
-  superseded `REQ-HRN-254`.
+- `#528`: closed through `#554` (squash `f26c18f4`);
+  `docs/plans/completed/528-soft-budgets.md` records the order (failing
+  tests, generators, then citations) and the sweep that cleared the
+  citations of superseded `REQ-HRN-254`.
