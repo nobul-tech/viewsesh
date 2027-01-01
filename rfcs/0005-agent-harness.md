@@ -25,9 +25,10 @@ Versions:
   `D2f16-048`) supersedes `REQ-HRN-254` with `REQ-HRN-294` (soft profile
   budgets under the context-window bound of `REF-0005-12`) and `REQ-HRN-295`
   (the `## Overflows` record); adds `REQ-HRN-296` (soft research summary
-  cap) and `TC-0005-58` to `60`; updates "Context profiles" and Alternatives;
-  and keeps `REQ-HRN-173` and `289` to `292` through citation-only cleanups
-  of superseded `REQ-HRN-254` and `D65ce-011` (`D1062-001`).
+  cap) and `TC-0005-58` to `60`; updates "Context profiles", Alternatives and
+  RFC-0040 successor citations `REQ-GOV-077` to `079`; and keeps
+  `REQ-HRN-173` and `289` to `292` through citation-only cleanups of
+  superseded `REQ-HRN-254` and `D65ce-011` (`D1062-001`).
 
 - v1.35 (2026-12-30, missions M4589-001-docs-and-rfcs,
   Ma642-002-rfc0005-delta, Ma642-013-r3-rfc0005-delta,
@@ -244,9 +245,9 @@ to `0035`, plus Accepted `0042`, excluding Rejected `0032`;
 | REQ-HRN-291 | When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-290's 15,000 characters (D2f16-048). [example] |
 | REQ-HRN-292 | When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-290's 15,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D2f16-048, D40ff-008). [example] |
 | REQ-HRN-293 | `agents/rules/` shall hold the area rule `rfcs.md`, whose `paths` is `["rfcs/**", "docs/engineering/rfcs/**"]` and whose `read-first` and invariants are those Design, "Area rules" gives it; if `agents/rules/rfcs.md` is missing or its `paths` differ from `["rfcs/**", "docs/engineering/rfcs/**"]`, then `npm run agents:sync` shall fail naming `agents/rules/rfcs.md` and direct the author to restore the rule or set `paths` to `["rfcs/**", "docs/engineering/rfcs/**"]` and rerun `npm run agents:sync` (D8326-014, D40ff-008). [example] |
-| REQ-HRN-294 | While the read-in-full total of a profile, or of one of its resolutions, exceeds its `budget` and is at most the context-window bound of 1,750,000 characters (`(W - B) x r` with `W` = 1,000,000 tokens, `B` = 125,000 tokens and `r` = 2 characters per token; `REF-0005-12`), `npm run agents:sync` and `npm run agents:sync -- --check` shall exit 0 when nothing else fails, print one line that names the profile or resolution, its total, its `budget` and the excess and directs moving non-normative text to supplements (`D8326-004`), and hold the overflow as a row of the record (`REQ-HRN-295`); if the total exceeds the bound, then both shall exit 1 and print each file counted with its size and the three remediation actions (move non-normative text to supplements, section-scope an RFC reference, or move a file from `read-full` to `search`), and the author of the change that crosses the bound shall take one and rerun `npm run agents:sync` (`D2f16-048`, `D40ff-008`). [property] |
-| REQ-HRN-295 | `npm run agents:sync` shall generate in `docs/engineering/context-profiles.md` an `## Overflows` table, present only while a subject is over its limit, with one row per profile or resolution over its `budget` (`REQ-HRN-294`) and per file over its soft cap (`REQ-HRN-296`), in the columns `Subject` (the profile, the profile with its resolution in parentheses, or the file path), `Size`, `Limit`, `Excess` and `Since`, where `Since` is the first 12 lowercase hexadecimal characters of the commit `HEAD` names at the run that first writes the row, or `none` outside a git checkout, later runs carry it forward unchanged while the subject stays over, and the row goes once the subject is within its limit; `npm run agents:sync -- --check` shall compare the committed table with the regenerated one in every cell except `Since`, which it shall accept as `none` or 12 lowercase hexadecimal characters; if a row is missing or stale, or a `Since` is missing or malformed, then `--check` shall exit 1 naming the subject and direct the author to rerun `npm run agents:sync` and commit the result (`D2f16-048`, `D40ff-008`). [example] |
-| REQ-HRN-296 | While the `docs/engineering/research-summary.md` that `npm run agents:sync` generates is longer than its 8,000-character soft cap, `npm run agents:sync` and `npm run agents:sync -- --check` shall exit 0 when nothing else fails, print one line that names the file, its size, the cap and the excess and directs the author to shorten rows of `docs/research/README.md` or move its older rows to `docs/research/README-history.md`, and hold the overflow as a row of the record (`REQ-HRN-295`) (`D2f16-048`, `D40ff-008`). [example] |
+| REQ-HRN-294 | While the read-in-full total of a profile, or of one of its resolutions, exceeds its `budget` and is at most the context-window bound of 1,750,000 characters (`(W - B) x r`, `REF-0005-12`), `npm run agents:sync` and `npm run agents:sync -- --check` shall exit 0 when nothing else fails, print one line that names the profile or resolution, its total, its `budget` and the excess and directs moving non-normative text to supplements (`D8326-004`), and hold the overflow as a row of the record (`REQ-HRN-295`); if the total exceeds the bound, then both shall exit 1 and print the profile or resolution, its total, each file counted with its size and the two remediation actions (move non-normative text to supplements or read by section), and the profile's owner shall take one and rerun `npm run agents:sync` (`D2f16-048`, `D40ff-008`). [property] |
+| REQ-HRN-295 | `npm run agents:sync` shall generate in `docs/engineering/context-profiles.md` an `## Overflows` table, present only while a subject is over its limit, with one row per profile or resolution over its `budget` (`REQ-HRN-294`) and per file over its soft cap (`REQ-HRN-296`), in the columns `Subject` (the profile, the profile with its resolution in parentheses, or the file path), `Size`, `Limit`, `Excess` and `Since`, where `Since` is the first 12 lowercase hexadecimal characters of the commit `HEAD` names at the run that first writes the row, or `none` when `HEAD` names no commit, later runs carry a valid one forward unchanged and otherwise write it anew while the subject stays over, and the row goes once the subject is within its limit; `npm run agents:sync -- --check` shall compare the table on disk with the regenerated one in every cell except `Since`, which it shall accept as `none` or 12 lowercase hexadecimal characters; if a row is missing or stale, or a `Since` is missing or malformed, then `--check` shall exit 1 naming the subject and direct the author to rerun `npm run agents:sync` and commit the result (`D2f16-048`, `D40ff-008`). [example] |
+| REQ-HRN-296 | While the `docs/engineering/research-summary.md` that `npm run agents:sync` generates is longer than its 8,000-character soft cap, `npm run agents:sync` and `npm run agents:sync -- --check` shall exit 0 when nothing else fails, print one line that names the file, its size, the cap and the excess and directs the author to shorten rows of `docs/research/README.md` or move its older rows to `docs/research/README-history.md`, and hold the overflow as a row of the record (`REQ-HRN-295`) (`D2f16-048`). [example] |
 | REQ-HRN-306 | If, when `npm run check:leaks -- --after` runs (RFC-0008 REQ-BLD-216), `<git-common-dir>/agent-attestation/` holds a file, other than a macOS `.DS_Store` or `._*` file (D65ce-036), whose name is not a lowercase RFC 9562 UUID followed by `.json`, or whose UUID is a test pattern (its first group `00000000`), then the check shall exit 1 naming each such file with the command that removes it, for the session commander to run at once after checking that the file holds no live session's values (note 65ce-22, P3; D65ce-051, D40ff-008). [example] |
 | REQ-HRN-307 | When `npm run check:leaks -- --after` runs, it shall report as information the `<UUID>.json` files in `<git-common-dir>/agent-attestation/` last modified more than 30 days before the run, with their count and the names of up to ten, without changing its exit status and without deleting any of them (note 65ce-22, P3; D65ce-051). [example] |
 
@@ -727,7 +728,8 @@ total, and the room left for the placeholders the delegating agent
 resolves. Before it launches a delegate, the delegating agent sums the
 sizes of the files it puts in `{brief}`, `{named}`, `{diff}` or `{file}`
 and states the sum and that room in the delegation prompt; what the brief
-names stays selected whatever the room (`D2432-003`, `D2f16-048`).
+names stays selected up to the bound of `REF-0005-12` (`D2432-003`,
+`D2f16-048`).
 
 **How a profile reaches an agent.**
 
@@ -789,7 +791,7 @@ section's earlier account of them is in
 
 This section is the canonical specification of what loads into every
 agent's context at session start and what to do when it crosses the
-36,000-character soft budget (D40ff-005, D40ff-008, D2f16-048;
+36,000-character budget (D40ff-005, D40ff-008, D2f16-048;
 [RFC-0014](0014-harness-evaluation.md) REQ-HRN-152).
 
 **Required always-loaded set per harness:**
@@ -814,7 +816,7 @@ budget trade-off note of superseded `D65ce-011` live in
 [REF-0005-02](../docs/engineering/rfcs/0005-agent-harness-reference.md#ref-0005-02).
 
 **Over-budget policy and required actions (D40ff-005, D40ff-008).** The
-36,000-character limit is a soft budget checked by
+36,000-character limit is a budget checked by
 `npm run agents:sync -- --check` (REQ-HRN-289) and the deterministic tier
 (RFC-0014 REQ-HRN-152). When a change pushes any harness over 36,000
 characters, the check prints every counted file and its size, and the pull
@@ -1543,9 +1545,10 @@ and the `v1.25` and S3 rollout checklist lives in
 - Hard profile budgets and research summary cap (Do Nothing for
   `REQ-HRN-294` to `296`): superseded by `D2f16-048`; a few characters over
   a figure stopped work while the window held far more. Raising the figures:
-  rejected (`D8326-003`). Drawback: an overflow can persist; the record
-  keeps it visible. Reversal trigger (owner: session commander): an agent
-  reports truncated required context for a profile within the bound.
+  rejected (`D8326-003`). Drawback: an overflow can persist; `Since`, checked
+  by form only, can name a commit absent from `main`. Reversal trigger
+  (owner: session commander): an agent reports truncated required context
+  for a profile within the bound.
 
 ## Security and privacy
 

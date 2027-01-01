@@ -302,3 +302,9 @@ Still needed for v1.25 (tracked across Phases 7 to 11):
 - Phase 9 (`0018` to `0020`, `0023`): complete native harness mechanics and
   per-surface qualification records linked from
   [RFC-0017](../../../rfcs/0017-harness-engineering.md).
+
+Still needed for v1.36:
+
+- `#528`: `docs/plans/528-soft-budgets.md` holds the order (failing tests,
+  generators, then citations) and the remaining citations of superseded
+  `REQ-HRN-254`.
