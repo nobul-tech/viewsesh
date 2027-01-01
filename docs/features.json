@@ -22,7 +22,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "RFC-0000 v1.8 defines the active v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028), paired test-plan negative controls (REQ-GOV-029, D1062-006) and companion-supplement contract (REQ-GOV-001 to 003, 005, 016 to 020, 026 to 029). Superseded REQ-GOV-006 to 015 are replaced by Accepted RFC-0040 (REQ-GOV-051 to 070, 072, 074 to 076, 080, 085 to 090, 094, F-GOV-003, #424, D1062-002) and Accepted RFC-0016 REQ-DLV-065 (F-DLV-060, #316/#424). Checker, generation, adverse cases and independent proof remain tracked in #518 (moved from #424)."
+      "note": "RFC-0000 v1.8 defines the active v0.0 governance, frozen-ID keep-ID exceptions (REQ-GOV-026 superseding REQ-GOV-004), post-acceptance amendment UTC timing (REQ-GOV-027), feature four-status lifecycle (REQ-GOV-028), paired test-plan negative controls (REQ-GOV-029, D1062-006) and companion-supplement contract (REQ-GOV-001 to 003, 005, 016 to 020, 026 to 029). Superseded REQ-GOV-006 to 015 are replaced by Accepted RFC-0040 (REQ-GOV-051 to 070, 072, 074 to 076, 080, 085 to 090, 094, F-GOV-003, D1062-002) and Accepted RFC-0016 REQ-DLV-065 (F-DLV-060, #316). Checker, generation, adverse cases and independent proof remain tracked in #556."
     },
     {
       "id": "F-GOV-002",
@@ -114,7 +114,7 @@
       "requirements": ["REQ-GOV-100"],
       "status": "failing",
       "tests": [],
-      "note": "Accepted RFC-0040 (D1062-002, #424, v0.1): opt-in normalized SHA-256 upstream content fingerprinting in governance-index.json with advisory suspect-link notices in audit:refs. Tracked in #518 (moved from #424); the work itself stays v0.1."
+      "note": "Accepted RFC-0040 (D1062-002, v0.1): opt-in normalized SHA-256 upstream content fingerprinting in governance-index.json with advisory suspect-link notices in audit:refs. Tracked in #557 (v0.1)."
     },
     {
       "id": "F-GOV-005",
@@ -2828,7 +2828,7 @@
       ],
       "status": "failing",
       "tests": [],
-      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Progress rotation (#241, REQ-PRC-133 superseding REQ-PRC-104 per D8326-006) is implemented in tools/repo-check/src/progress-rotate.ts with tests in tools/repo-check/test/progress-rotate.test.ts (test-title migration to REQ-PRC-133 and [environment] proof tracked in #424 and #454); status and tracker review remain open in #242 and #243."
+      "note": "The queue needs behavioural cases (#240) and checks for issue summaries under Next and Blocked (#239). Issue #202 covers the offline snapshot. D2432-007 assigns milestone counts to engineering-status (#354). Progress rotation (#241, REQ-PRC-133 superseding REQ-PRC-104 per D8326-006) is implemented in tools/repo-check/src/progress-rotate.ts with tests in tools/repo-check/test/progress-rotate.test.ts (test titles cite REQ-PRC-133; the [environment] proof stays open in #241); status and tracker review remain open in #242 and #243."
     },
     {
       "id": "F-DLV-005",
@@ -2884,7 +2884,7 @@
       "requirements": ["REQ-DLV-065", "REQ-DLV-061", "REQ-DLV-062", "REQ-DLV-063", "REQ-DLV-064"],
       "status": "failing",
       "tests": [],
-      "note": "#316 and #424 cover conditional ## Decision rollout (REQ-DLV-065 superseding REQ-DLV-060 per D2ffd-001 and D2ffd-005). Prove each scheduled gate, configuration, reach check and state migration under #254 and #354."
+      "note": "Conditional ## Decision rollout (REQ-DLV-065 superseding REQ-DLV-060 per D2ffd-001 and D2ffd-005) still lacks its compliance-verifier leg, tracked in #316. Prove each scheduled gate, configuration, reach check and state migration under #254 and #354."
     },
     {
       "id": "F-DLV-070",
@@ -2969,7 +2969,7 @@
         "REQ-BLD-229"
       ],
       "status": "failing",
-      "note": "RFC-0008 v1.37 specifies naming.json, generated docs/engineering/repo-inventory.json, separate --audit output, agents/harness-artifacts.json inventoryRefs join checks, canonical inline/governance-index historyRefs validation (REQ-BLD-234 superseding REQ-BLD-226 per D2ffd-001) and missing-owner stop/routing (#354, #424). Implementation and cross-OS tests remain open.",
+      "note": "RFC-0008 v1.37 specifies naming.json, generated docs/engineering/repo-inventory.json, separate --audit output, agents/harness-artifacts.json inventoryRefs join checks, canonical inline/governance-index historyRefs validation (REQ-BLD-234 superseding REQ-BLD-226 per D2ffd-001) and missing-owner stop/routing. Implementation and cross-OS tests remain open in #354.",
       "tests": []
     },
     {
