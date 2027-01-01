@@ -1611,8 +1611,7 @@
         "REQ-HRN-292",
         "REQ-HRN-294",
         "REQ-HRN-295",
-        "REQ-HRN-296",
-        "REQ-ISS-019"
+        "REQ-HRN-296"
       ],
       "rationale": "Four earlier rows made an over-budget profile or an over-cap summary fail the generators, which stopped work a few characters over a figure while the model's context window held far more. One row now holds every budget and cap figure with its treatment, so the soft limits keep pressure on size through tracking while the limits that guard harness truncation stay hard and the always-loaded text budget keeps its failure clause.",
       "superseded_by": null,
@@ -2322,7 +2321,6 @@
         "REQ-ISS-015",
         "REQ-ISS-016",
         "REQ-ISS-017",
-        "REQ-ISS-019",
         "REQ-PRC-001",
         "REQ-PRC-002",
         "REQ-PRC-003",
@@ -6423,8 +6421,7 @@
         "REQ-HOK-606",
         "REQ-ISS-008",
         "REQ-ISS-016",
-        "REQ-ISS-017",
-        "REQ-ISS-019"
+        "REQ-ISS-017"
       ],
       "rationale": "Implementing `#426`'s review-storage and agent-permission changes before `#424`'s holistic redesign of decisions, principles, requirements, features, and PRs risked building durable review infrastructure on top of a supersession and lifecycle schema that is about to change. Placing `#424` and `#425` ahead of `#426` ensures the review-persistence RFC and tooling conform to the settled five-entity lifecycle model on the first pass while preserving every `#425`/`#426` governance guardrail across all five v0.0 harnesses.",
       "superseded_by": null,
@@ -6456,8 +6453,7 @@
         "REQ-HRN-109",
         "REQ-HRN-183",
         "REQ-ISS-016",
-        "REQ-ISS-017",
-        "REQ-ISS-019"
+        "REQ-ISS-017"
       ],
       "rationale": "OpenCode V2 is now an active development harness for `viewsesh`, but `main`'s closed 8-harness allow-list (`REQ-HRN-107`) and `merge.yml`'s `attest squash-body` blocked OpenCode sessions from committing or merging pull requests natively. Bootstrapping `opencode` into `RFC-0007` and `tools/agent-hooks/src/attest/` immediately unblocks OpenCode participation on `#424`, `#425`, and `#426` while deferring full `RFC-0039` drafting until `#426` delivers durable review-record storage.",
       "superseded_by": null,
@@ -10357,7 +10353,6 @@
     "F-ISS-004": {
       "decisions": [
         "D2882-024",
-        "D2f16-048",
         "D40ff-008",
         "D65ce-055",
         "D7141-152",
@@ -10367,8 +10362,8 @@
       ],
       "id": "F-ISS-004",
       "requirements": [
-        "REQ-ISS-017",
-        "REQ-ISS-019"
+        "REQ-ISS-016",
+        "REQ-ISS-017"
       ],
       "retiredReason": null,
       "status": "failing",
@@ -64372,7 +64367,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 122,
+          "line": 119,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64430,7 +64425,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 123,
+          "line": 120,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64489,7 +64484,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 124,
+          "line": 121,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64547,7 +64542,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 125,
+          "line": 122,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64606,7 +64601,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 126,
+          "line": 123,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64666,7 +64661,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 127,
+          "line": 124,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64730,7 +64725,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 128,
+          "line": 125,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64791,7 +64786,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 129,
+          "line": 126,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64848,7 +64843,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 130,
+          "line": 127,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64906,7 +64901,7 @@
           "tagsSatisfied": true
         },
         "specification": {
-          "line": 131,
+          "line": 128,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -64966,7 +64961,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 132,
+          "line": 129,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -65028,7 +65023,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 133,
+          "line": 130,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -65088,7 +65083,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 134,
+          "line": 131,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -65146,7 +65141,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 135,
+          "line": 132,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -65210,7 +65205,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 136,
+          "line": 133,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -65244,7 +65239,7 @@
       "superseded_by": []
     },
     "REQ-ISS-016": {
-      "active": false,
+      "active": true,
       "decisions": [
         "D40ff-008",
         "D8efc-003",
@@ -65260,12 +65255,17 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-ISS-004"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "not-applicable",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#425",
+            "#431"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -65275,25 +65275,30 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 137,
+          "line": 134,
           "rfc": "0041",
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/issue-writer-sync.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
-      "features": [],
+      "features": [
+        "F-ISS-004"
+      ],
       "id": "REQ-ISS-016",
       "proof_tags": [
         "environment",
         "example"
       ],
       "rfc": "0041",
-      "superseded_by": [
-        "REQ-ISS-019"
-      ]
+      "superseded_by": []
     },
     "REQ-ISS-017": {
       "active": true,
@@ -65336,7 +65341,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 138,
+          "line": 135,
           "rfc": "0041",
           "status": "Accepted"
         },
@@ -65354,69 +65359,6 @@
         "F-ISS-004"
       ],
       "id": "REQ-ISS-017",
-      "proof_tags": [
-        "environment",
-        "example"
-      ],
-      "rfc": "0041",
-      "superseded_by": []
-    },
-    "REQ-ISS-019": {
-      "active": true,
-      "decisions": [
-        "D2f16-048",
-        "D40ff-008",
-        "D8efc-003",
-        "D8efc-004"
-      ],
-      "evidence": {
-        "acceptance": {
-          "accepted": true,
-          "date": "2026-12-28",
-          "decision": "D1062-003"
-        },
-        "execution": {
-          "verifiedBy": "unverified"
-        },
-        "implementation": {
-          "featureIds": [
-            "F-ISS-004"
-          ],
-          "hasPassingFeature": false
-        },
-        "operationalVerification": {
-          "status": "tracked",
-          "trackingIssues": [
-            "#425",
-            "#431"
-          ]
-        },
-        "proof": {
-          "tagsRequired": [
-            "environment",
-            "example"
-          ],
-          "tagsSatisfied": false
-        },
-        "specification": {
-          "line": 139,
-          "rfc": "0041",
-          "status": "Accepted"
-        },
-        "testExistence": {
-          "files": [
-            "tools/agent-sync/test/issue-writer-sync.test.ts"
-          ],
-          "kinds": [
-            "environment",
-            "example"
-          ]
-        }
-      },
-      "features": [
-        "F-ISS-004"
-      ],
-      "id": "REQ-ISS-019",
       "proof_tags": [
         "environment",
         "example"
@@ -126350,7 +126292,7 @@
       "file": "rfcs/0041-github-issue-governance.md",
       "rfc": "0041",
       "status": "Accepted",
-      "superseded_requirements": 1,
+      "superseded_requirements": 0,
       "version": "1.10"
     },
     "0042": {

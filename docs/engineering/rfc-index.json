@@ -4218,14 +4218,13 @@
         "mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for session commander 2ffd and the maintainer",
         "v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
       ],
-      "chars": 69550,
+      "chars": 67172,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
         "D1062-003",
         "D1062-005",
         "D2882-024",
-        "D2f16-048",
         "D2ffd-005",
         "D2ffd-006",
         "D40ff-008",
@@ -4269,14 +4268,10 @@
         "ISS": {
           "active": 17,
           "active_ranges": [
-            "001..015",
-            "017",
-            "019"
+            "001..017"
           ],
-          "superseded": 1,
-          "superseded_ids": [
-            "REQ-ISS-016"
-          ]
+          "superseded": 0,
+          "superseded_ids": []
         }
       },
       "requires": [

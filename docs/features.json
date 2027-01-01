@@ -3179,7 +3179,7 @@
     {
       "id": "F-ISS-004",
       "title": "Five-harness issue-writer artifacts and RFC-0014 behavioral evaluations (RFC-0041)",
-      "requirements": ["REQ-ISS-017", "REQ-ISS-019"],
+      "requirements": ["REQ-ISS-016", "REQ-ISS-017"],
       "status": "failing",
       "note": "Core #425 canonical issue-writer skill, prompt, and profile, four-harness agents:sync outputs, opencode.jsonc instructions baseline, ISS-1 to ISS-5 rules in agents/rules/build.md, and eight offline-isolated tools/harness-eval/cases/ files are implemented and passing local tests (#425, D8efc-003, D8efc-004). Stays failing under P8 pending #431 OpenCode native agent-sync and five-harness live behavioral evaluation proof.",
       "tests": ["tools/agent-sync/test/issue-writer-sync.test.ts", "tools/harness-eval/test/issue-eval-cases.test.ts"]
