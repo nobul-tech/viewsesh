@@ -3021,6 +3021,39 @@
       "requirements": ["REQ-HRN-188", "REQ-HRN-189"],
       "status": "failing",
       "note": "RFC-0005 v1.38 (#475) replaces the Antigravity tools allowlist and the Claude Code and Cursor model value of the earlier rows with the tool list and models of Proposed RFC-0044. Stays failing under P8 until the generator change of #475 writes those definitions and its requirement-named tests pass.",
+      "tests": ["tools/agent-sync/test/agent-amendment.test.ts"]
+    },
+    {
+      "id": "F-AGT-001",
+      "title": "Agent types generated from one roster for five harnesses with all tools, per-harness models, no self-reads and resolvable dispatch (Proposed RFC-0044)",
+      "requirements": [
+        "REQ-AGT-001",
+        "REQ-AGT-002",
+        "REQ-AGT-003",
+        "REQ-AGT-005",
+        "REQ-AGT-006",
+        "REQ-AGT-007",
+        "REQ-AGT-008",
+        "REQ-AGT-009",
+        "REQ-AGT-010"
+      ],
+      "status": "failing",
+      "note": "Proposed RFC-0044 v1.3 (#475): the failing requirement-named tests are committed and the generator change is open. REQ-AGT-010 is half covered here; the test for its research spans arrives with the pass-worker agent type, so this feature stays failing under P8 and #475 stays open until both halves pass.",
+      "tests": [
+        "tools/agent-sync/test/agent-types-roster.test.ts",
+        "tools/agent-sync/test/agent-types-keys.test.ts",
+        "tools/agent-sync/test/agent-types-template.test.ts",
+        "tools/agent-sync/test/agent-types-repository.test.ts",
+        "tools/agent-sync/test/agent-dispatch-rfc-writer.test.ts",
+        "tools/governance/test/agent-rfc-skeleton.test.ts"
+      ]
+    },
+    {
+      "id": "F-AGT-004",
+      "title": "A generated Antigravity definition qualified by a live launch (Proposed RFC-0044)",
+      "requirements": ["REQ-AGT-004"],
+      "status": "failing",
+      "note": "Proposed RFC-0044 v1.3 (#544): stays failing under P8 until a test named REQ-AGT-004 environment: runs the launch on the maintainer's Mac and the launch is recorded on #544, which stays open after #475 closes.",
       "tests": []
     },
     {

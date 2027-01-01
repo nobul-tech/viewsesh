@@ -7560,6 +7560,56 @@
     }
   },
   "features": {
+    "F-AGT-001": {
+      "decisions": [
+        "D2f16-001",
+        "D2f16-002",
+        "D2f16-003",
+        "D2f16-004",
+        "D2f16-021",
+        "D2f16-046",
+        "D2f16-047",
+        "D40ff-008"
+      ],
+      "id": "F-AGT-001",
+      "requirements": [
+        "REQ-AGT-001",
+        "REQ-AGT-002",
+        "REQ-AGT-003",
+        "REQ-AGT-005",
+        "REQ-AGT-006",
+        "REQ-AGT-007",
+        "REQ-AGT-008",
+        "REQ-AGT-009",
+        "REQ-AGT-010"
+      ],
+      "retiredReason": null,
+      "status": "failing",
+      "supersededBy": null,
+      "tests": [
+        "tools/agent-sync/test/agent-dispatch-rfc-writer.test.ts",
+        "tools/agent-sync/test/agent-types-keys.test.ts",
+        "tools/agent-sync/test/agent-types-repository.test.ts",
+        "tools/agent-sync/test/agent-types-roster.test.ts",
+        "tools/agent-sync/test/agent-types-template.test.ts",
+        "tools/governance/test/agent-rfc-skeleton.test.ts"
+      ]
+    },
+    "F-AGT-004": {
+      "decisions": [
+        "D2f16-002",
+        "D2f16-046",
+        "D40ff-008"
+      ],
+      "id": "F-AGT-004",
+      "requirements": [
+        "REQ-AGT-004"
+      ],
+      "retiredReason": null,
+      "status": "failing",
+      "supersededBy": null,
+      "tests": []
+    },
     "F-API-001": {
       "decisions": [
         "D2882-003",
@@ -10056,7 +10106,9 @@
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-sync/test/agent-amendment.test.ts"
+      ]
     },
     "F-HRN-200": {
       "decisions": [
@@ -12764,12 +12816,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -12792,7 +12848,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-001",
       "proof_tags": [
         "example"
@@ -12816,12 +12874,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -12844,7 +12906,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-002",
       "proof_tags": [
         "example"
@@ -12869,12 +12933,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -12898,7 +12966,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-003",
       "proof_tags": [
         "example"
@@ -12923,12 +12993,17 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-004"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475",
+            "#544"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -12947,7 +13022,9 @@
           "kinds": []
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-004"
+      ],
       "id": "REQ-AGT-004",
       "proof_tags": [
         "environment",
@@ -12972,12 +13049,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -13001,7 +13082,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-005",
       "proof_tags": [
         "example"
@@ -13025,12 +13108,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -13054,7 +13141,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-006",
       "proof_tags": [
         "example"
@@ -13078,12 +13167,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -13106,7 +13199,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-007",
       "proof_tags": [
         "example"
@@ -13131,12 +13226,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -13159,7 +13258,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-008",
       "proof_tags": [
         "example"
@@ -13183,12 +13284,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -13210,7 +13315,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-009",
       "proof_tags": [
         "example"
@@ -13234,12 +13341,16 @@
           "verifiedBy": "unverified"
         },
         "implementation": {
-          "featureIds": [],
+          "featureIds": [
+            "F-AGT-001"
+          ],
           "hasPassingFeature": false
         },
         "operationalVerification": {
-          "status": "untracked",
-          "trackingIssues": []
+          "status": "tracked",
+          "trackingIssues": [
+            "#475"
+          ]
         },
         "proof": {
           "tagsRequired": [
@@ -13261,7 +13372,9 @@
           ]
         }
       },
-      "features": [],
+      "features": [
+        "F-AGT-001"
+      ],
       "id": "REQ-AGT-010",
       "proof_tags": [
         "example"
