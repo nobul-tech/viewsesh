@@ -8,8 +8,9 @@ and standalone principles in [design-principles.md](design-principles.md)
 
 v1.94 (2026-12-31, M2f16-044-soft-budgets-phase1) records `D2f16-048`
 (profile budgets and the size caps on generated summary and index files
-are soft limits, recorded and never blocking, with every budget and cap
-figure in one row; supersedes `D65ce-011`, supersedes `D65ce-013`,
+are soft limits, recorded and blocking work only when required context
+overflows the model's context window, with every budget and cap figure in
+one row; supersedes `D65ce-011`, supersedes `D65ce-013`,
 supersedes `D8326-007` and supersedes `D8326-013`; `#528`) and moves v1.91
 to [history](decisions-history.md).
 

@@ -2,7 +2,7 @@
 
 This archive preserves earlier version entries from the
 [decision log](decisions.md) so maintainers and agents can trace when rows were
-added or corrected (D8326-007). The decision log retains only its latest three
+added or corrected (D2f16-048). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
 v1.91 (2026-12-31, M2f16-002, M2f16-016, M2f16-035) records `D2f16-017`

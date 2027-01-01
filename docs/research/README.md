@@ -6,10 +6,9 @@ the links to the original notes and the decisions and RFCs they informed.
 
 v1.44 (2027-01-01, M27bc-006-research-trim) moves the rows for notes 7141-1
 to 7141-12 to the [earlier index rows](README-history.md#earlier-index-rows),
-bringing the generated research summary from 7,998 characters to 6,578, under
-its 8,000-character soft cap, and moves v1.41 to
-[version history](README-history.md) (D2f16-048). See
-[version history](#version-history).
+cutting the generated research summary from 7,998 characters to 6,578 (soft
+cap 8,000), and moves v1.41 to [version history](README-history.md)
+(D2f16-048). See [version history](#version-history).
 
 ## How to read a note
 
