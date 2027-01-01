@@ -170,6 +170,14 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     lifecycle, and the failing features `F-GOV-001`, `F-GOV-004`,
     `F-PRC-095`, `F-DLV-060` and `F-BLD-220` now name open Tasks (`#556`,
     `#557`, `#241`, `#316`, `#354`) in place of `#424` and `#518`.
+  - [#552](https://github.com/nobul-tech/viewsesh/issues/552) (PR open, held
+    for the commander's merge; squash SHA once merged): a failed admission
+    read of repository advisories in `ci:pin-bump` now names the pin,
+    endpoint and status in the job summary and exits 1 (`REQ-BLD-278`,
+    `REQ-HRN-071`); `ci:dependency-gate` exits 2 on a later-page HTTP 404
+    (`REQ-BLD-275`, `REQ-BLD-277`), withdraws its "No action is needed"
+    warning for an endpoint it fails on and prints repository list URLs in
+    rejected-value form (`REQ-BLD-270`). No feature changes status.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that
