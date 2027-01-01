@@ -196,7 +196,8 @@ test('REQ-AGT-005 Antigravity definitions carry model inherit, the other four pa
   tree.write(codexRel, `${tree.read(codexRel) ?? ''}model = "x"\n`);
   tree.write(agyRel, withFrontmatterLine(tree.read(agyRel) ?? '', 'model: pro', 'model'));
   const run = tree.check();
-  x.failsNaming(`(1) model = "x" added to ${codexRel}`, run, [codexRel, word('x')]);
+  // The value x is one letter, so the line must name the key model beside it.
+  x.failsNaming(`(1) model = "x" added to ${codexRel}`, run, [codexRel, word('model'), word('x')]);
   x.failsNaming(`(1) model: pro written into ${agyRel}`, run, [agyRel, word('pro')]);
   x.assertNone();
 });

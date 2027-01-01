@@ -195,7 +195,7 @@ test('REQ-ISS-018 environment: this repository holds the issue-writer definition
     'agents/agent-types.json must hold an issue-writer entry',
   );
   const prompt = readRepoFile(REPO_ROOT, 'agents/prompts/issue-writer.md') ?? '';
-  const heading = prompt.split('\n').find((l) => l.startsWith('# ')) ?? '';
+  const heading = prompt.split(/\r?\n/).find((l) => l.startsWith('# ')) ?? '';
   x.ok(heading !== '', 'premise: agents/prompts/issue-writer.md holds a first-level heading');
   for (const rel of [definitionPath('grok', 'issue-writer'), definitionPath('opencode', 'issue-writer')]) {
     const text = readRepoFile(REPO_ROOT, rel);

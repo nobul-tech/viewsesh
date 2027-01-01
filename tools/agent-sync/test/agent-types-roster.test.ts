@@ -41,7 +41,11 @@ test('REQ-AGT-001 sync writes one definition per roster type at each path, twelv
       JSON.stringify(actual) === JSON.stringify(expected),
       `${label}: sync must write exactly one definition per roster type and path.\n  expected: ${expected.join(', ')}\n  found: ${actual.join(', ')}`,
     );
-    if (!codex) x.ok(!tree.exists('.codex/agents'), `${label}: a tree without agents/codex.json gets no .codex/agents/ directory`);
+    if (!codex) {
+      // An absent or an empty .codex/agents/ directory both mean no Codex definition.
+      const codexFiles = actual.filter((rel) => rel.startsWith('.codex/agents/'));
+      x.ok(codexFiles.length === 0, `${label}: a tree without agents/codex.json gets no Codex definition; found: ${codexFiles.join(', ')}`);
+    }
     x.passes(`${label}: the check after sync`, tree.check());
   }
   x.assertNone();

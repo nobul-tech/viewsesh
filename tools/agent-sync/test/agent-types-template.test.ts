@@ -42,7 +42,7 @@ function expectAlteredTemplateFails(
 
 test('REQ-AGT-003 the check fails naming the file and tools when the generator itself emits a tools key in .claude/agents/ or a short list in .agents/agents/', (t) => {
   const x = new Expectations();
-  // TC-0044-01 case 03 control 3, two runs, each on a fresh tree.
+  // TC-0044-01 case 03 control 3: its two runs and a third for the Antigravity list, each on a fresh tree.
   const claudeRel = definitionPath('claude', 'doc-reviewer');
   expectAlteredTemplateFails(
     x,
@@ -62,6 +62,21 @@ test('REQ-AGT-003 the check fails naming the file and tools when the generator i
       frontmatterLines(text)
         .filter((l) => l.startsWith('tools:'))
         .join('|') === 'tools: [read_file]',
+    [agyRel, word('tools')],
+  );
+  // The run above is also rejected for its missing write_file and edit_file. This run keeps both: the six names hold
+  // write permission and still leave grep_search and run_workflow of the base set out (D2f16-046), so only the
+  // base-set clause on the generated text can reject it.
+  const sixNames = 'tools: [read_file, write_file, edit_file, run_command, send_message, invoke_subagent]';
+  expectAlteredTemplateFails(
+    x,
+    `(3) template altered to emit ${sixNames} in ${agyRel}`,
+    makeTree(t, { roster: [entry('doc-reviewer', { profile: true })] }),
+    { rel: agyRel, removeKey: 'tools', addLine: sixNames },
+    (text) =>
+      frontmatterLines(text)
+        .filter((l) => l.startsWith('tools:'))
+        .join('|') === sixNames,
     [agyRel, word('tools')],
   );
   x.assertNone();

@@ -15,15 +15,21 @@ import {
   ROSTER_REL,
   readRepoFile,
   readRoster,
-  rosterText,
   type Tree,
-  word,
 } from './agent-types-helpers.ts';
 
 const SOURCES = ['agents/prompts/hook-writer.md', 'agents/profiles/hook-writer.md', 'agents/skills/hook-writer/SKILL.md'] as const;
 /** Claude Code, Antigravity, the Cursor agent CLI 2.x (which reads .grok/agents/, RFC-0044) and Codex. */
 const SURFACES = (['claude', 'antigravity', 'grok', 'codex'] as const).map((harness) => definitionPath(harness, 'hook-writer'));
 const SKILL = '---\nname: hook-writer\ndescription: Fixture hook-writer skill.\n---\n\n# Hook writer\n\nFollow the hook RFC template.\n';
+
+/**
+ * A path named from its first segment on: `agents/skills/hook-writer/SKILL.md` matches itself and not the generated copy
+ * `.agents/skills/hook-writer/SKILL.md`, which a leftover-file diagnostic names.
+ */
+function wholePath(rel: string): RegExp {
+  return new RegExp(`(?<![A-Za-z0-9_./-])${rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_/-])`);
+}
 
 function hookWriterTree(t: TestContext, roster: readonly unknown[]): Tree {
   return makeTree(t, {
@@ -49,7 +55,7 @@ test('REQ-HRN-174 sync generates native hook-writer definitions and the check fa
     tree.remove(rel);
     const run = tree.check();
     tree.write(rel, original);
-    x.failsNaming(`${rel} deleted`, run, [rel]);
+    x.failsNaming(`${rel} deleted`, run, [wholePath(rel)]);
   }
   x.passes('the check after every artifact is restored', tree.check());
   x.assertNone();

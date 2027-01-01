@@ -232,9 +232,12 @@ export class Expectations {
   }
 }
 
-/** A key, value or type named as a whole word: `tools` matches `tools` and not `antigravityTools`. */
+/**
+ * A key, value or type named as a whole word: `tools` matches `tools` and not `antigravityTools`, and not the path segment
+ * of `tools/agent-sync/src/`, which a repair hint may print on the same line as the file.
+ */
 export function word(text: string): RegExp {
-  return new RegExp(`(?<![A-Za-z0-9_])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_])`);
+  return new RegExp(`(?<![A-Za-z0-9_])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_/])`);
 }
 
 /** A line number named as a whole number: 12 matches `:12` and `line 12`, and not `112` or the digits that end a requirement ID. */
