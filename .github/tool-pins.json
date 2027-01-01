@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "actions": {
     "codeql": {
-      "bundleVersion": "2.27.4",
+      "bundleVersion": "2.27.7",
       "record": "docs/engineering/tool-evaluations/codeql-action.md",
       "repo": "github/codeql-action",
-      "sha": "33d7b85da1a04171e211befe2c739303b9a4c066",
-      "tag": "v4.39.3",
-      "version": "4.39.3"
+      "sha": "536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
+      "tag": "v4.39.7",
+      "version": "4.39.7"
     },
     "zizmor": {
       "record": "docs/engineering/tool-evaluations/zizmor.md",
