@@ -1887,7 +1887,9 @@ Rationale:
   `database_specific.severity` is `HIGH`. Three reviewed entries for
   `@xmldom/xmldom` carry pre-release bounds (read on 2026-12-31 from
   `/advisories?type=reviewed&ecosystem=npm&affects=@xmldom/xmldom`:
-  GHSA-6mj3-qw4j-hgrw, GHSA-g53g-w8rj-fmg7 and GHSA-crh6-fp67-6883), so
+  GHSA-6mj3-qw4j-hgrw, `high`, `>= 0.9.0-beta.1, <= 0.9.11`;
+  GHSA-g53g-w8rj-fmg7, `high`, `>= 0.9.0-beta.9, <= 0.9.10`;
+  GHSA-crh6-fp67-6883, `critical`, `>= 0.9.0-beta.1, < 0.9.0-beta.4`), so
   the reader takes SemVer pre-release bounds.
 - Stale versions (REQ-BLD-276). `D2f16-014` keeps a listed version that
   leaves the lockfile through such a fix as a reported, non-failing entry.
@@ -1925,7 +1927,11 @@ Advisory sources per pin (REQ-BLD-277), by pin kind of RFC-0008, Design,
 
 An `actions.<key>` name such as `codeql` is no key of the Action's tag:
 the Action counts under its `<owner>/<repo>`, and `zizmor` counts for the
-CLI version alone.
+CLI version alone. REQ-BLD-277 cites this table, so it changes only by an
+amendment of RFC-0008 that `rfc-reviewer` reviews, as RFC-0008 says of
+REF-0008-07; that sentence does not name this table yet, and #517 holds the
+rule for supplement text a row relies on. Revisit at the first edit of this
+table outside an RFC-0008 amendment. Owner: the maintainer.
 
 Residual risks (RFC-0004 T13), each owned by the maintainer:
 
@@ -1965,8 +1971,12 @@ Residual risks (RFC-0004 T13), each owned by the maintainer:
 6. Unreadable entries. A counted entry the gate cannot read fails every change
    of that pin until the maintainer corrects the reader and keeps `pins.yml`
    red (REQ-BLD-278) on each run in which that pin has a candidate younger
-   than 30 days; #508 tracks who hears of a red `pins.yml`. Revisit at the
-   first such failure.
+   than 30 days; #508 tracks who hears of a red `pins.yml`. A pin whose
+   repository answers HTTP 404 on every request (deleted or made private) has
+   the same two effects (exit 2 in the gate under REQ-BLD-277), and no rerun
+   clears it; the maintainer corrects the repository named for that pin, or
+   replaces the tool, in a pull request and reruns `pr.yml` and `pins.yml`.
+   Revisit at the first such failure.
 7. Stuck pins. A pull request that reverts a pin to a covered version fails
    REQ-BLD-277, and an entry with no patched version covers every later
    release, so no release satisfies the remedy until upstream publishes a fix
@@ -1984,8 +1994,13 @@ Residual risks (RFC-0004 T13), each owned by the maintainer:
    package's publisher, and so is the packument `repository` field that names
    the repository to read, so for that source the fast track of REQ-BLD-275
    adds no check independent of the publisher match. `D2f16-014` accepts the
-   advisory's own rating. Revisit at the first version-scoped package
-   fast-tracked on an advisory that GitHub's reviewed database does not carry.
+   advisory's own rating. The cover check of REQ-BLD-275 reads GitHub's
+   reviewed global advisories alone, so a high or critical advisory that
+   covers the new version and stands only in the package's repository list or
+   in OSV, or that GitHub has not yet reviewed, does not stop the fast track;
+   for a toolchain pin REQ-BLD-277 reads both sources. Revisit at the first
+   version-scoped package fast-tracked on an advisory that GitHub's reviewed
+   database does not carry, or to a version that such an advisory covers.
 10. Approval kind and record coverage. Nothing the gate reads tells an
     approval by exception from a normal one, and the gate checks that a pin's
     key maps to a record, not that the record covers the new major line. The
@@ -1998,7 +2013,9 @@ Residual risks (RFC-0004 T13), each owned by the maintainer:
     apply to these reads too; its 100-page stop and its `Link` prefix check
     are stated for the v1.43 reads only (REQ-BLD-271, 273), so for these reads
     a token sent only to GitHub API URLs rests on the code. Revisit when a
-    pinned repository's advisory list passes one page (100 entries).
+    pinned repository's advisory list passes one page at the page size the
+    gate requests (the rows name none; `cli/cli` held 26 entries on
+    2027-01-01).
 12. A lowered pull request. A failure that is REQ-BLD-278's alone (the global
     advisories request failing, or an unreadable counted entry) lies outside
     REQ-BLD-273's exception for an open CodeQL pull request, so that run moves

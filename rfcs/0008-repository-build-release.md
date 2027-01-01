@@ -63,11 +63,11 @@ Versions:
   packages) and `REQ-BLD-276` supersedes `REQ-BLD-232` (a stale listed
   version warns); `REQ-BLD-233` keeps its ID and cites `REQ-BLD-275`
   (`D1062-001`); adds `TC-0008-114` to `118`, retargets `TC-0008-14` and
-  `15`, and adds S29 and `REF-0008-30` (rationale and residual risks,
-  `D2f16-043`) with their citations. For the `REQ-HRN-254` budget it moves
-  the text of the seven superseded rows of that lineage word for word to
-  `REF-0008-29` (`D2f16-042`), each cell keeping its `Superseded by` prefix
-  and a pointer, and archives `v1.44`.
+  `15`, and adds S29, `REF-0008-30` (rationale and residual risks,
+  `D2f16-043`) and entries in `REF-0008-01` and `20` with their citations. For
+  the `REQ-HRN-254` budget it moves the text of the seven superseded rows of
+  that lineage word for word to `REF-0008-29` (`D2f16-042`), each cell keeping
+  its `Superseded by` prefix and a pointer, and archives `v1.44`.
 - Older versions (v1.0 to v1.44): see
   [version history](../docs/engineering/rfcs/0008-repository-build-release-history.md).
 
@@ -1774,7 +1774,7 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
 ### Changes other documents need
 
 Completed and pending companion-document rollout records for v1.0 through
-v1.34, for v1.42, and the v1.43 CodeQL ownership record live in
+v1.34, for v1.42 and v1.45, and the v1.43 CodeQL ownership record live in
 [REF-0008-01](../docs/engineering/rfcs/0008-repository-build-release-rollout.md#ref-0008-01)
 (D8326-004). Companion updates for v1.35 and v1.37 live in `rfcs/README.md`,
 `docs/features.json`, `docs/plans/424-unified-governance-lifecycle.md` and
@@ -2118,8 +2118,8 @@ stays in RFC-0008:
   advisory rules' rationale and residual risks.
 - [Rollout](../docs/engineering/rfcs/0008-repository-build-release-rollout.md)
   (`REF-0008-01`, `REF-0008-02`): companion-document rollout records (`v1.0` to
-  `v1.34`, `v1.42`, and the `v1.43` CodeQL ownership record) and repository
-  bring-up checklist.
+  `v1.34`, `v1.42`, `v1.45`, and the `v1.43` CodeQL ownership record) and
+  repository bring-up checklist.
 - [Test plan](../docs/engineering/rfcs/0008-repository-build-release-test-plan.md)
   (`TC-0008-01`): verification cases mapping `REQ-BLD-001` through
   `REQ-BLD-244` and `REQ-BLD-270` through `REQ-BLD-278`.

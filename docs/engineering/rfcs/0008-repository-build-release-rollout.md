@@ -271,13 +271,14 @@ a recorded limit with its owner:
   of the three is taken up.
 
 Needed for v1.45 (#502, `D2f16-012`, `D2f16-014`; v0.0), in this order,
-each with its owner; tracker: #502:
+each with its owner; tracker: #502 for the first two, and for the last two
+the daily `pins.yml` run and pull request #487:
 
 - The 19 citations under `tools/ci/` and `tools/repo-check/` of the two rows
   that REQ-BLD-275 and 276 supersede are repointed in the commit that adds the
   failing tests; owner: the author of the #502 pull request.
 - The recorded advisory responses file under `tools/ci/test/` lands with those
-  tests, which TC-0008-115, 117 and 118 read; owner: the author of the #502
+  tests, which TC-0008-114, 115, 117 and 118 read; owner: the author of the #502
   pull request.
 - The first move of the CodeQL Action pin off `v4.39.3`, by a `pin-bump` pull
   request or by hand while the App's secrets are unset; owner: the maintainer.

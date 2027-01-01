@@ -7,8 +7,8 @@
 | --- | ---: | ---: | ---: | --- |
 | `session-commander` | 343535 | 405000 | 61465 | none |
 | `mission-commander` | 299390 | 450000 | 150610 | {brief}, {named} |
-| `rfc-writer` | 560399 (max RFC) | 600000 | 39601 | {rfc}, {brief} |
-| `rfc-reviewer` | 358735 (max RFC) | 360000 | 1265 | {rfc} |
+| `rfc-writer` | 560453 (max RFC) | 600000 | 39547 | {rfc}, {brief} |
+| `rfc-reviewer` | 358789 (max RFC) | 360000 | 1211 | {rfc} |
 | `code-agent` | 350671 (max area) | 360000 | 9329 | {area}, {brief} |
 | `code-reviewer` | 49006 | 180000 | 130994 | {diff} |
 | `compliance-verifier` | 0 | 240000 | 240000 | {diff} |
@@ -88,7 +88,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0005-agent-harness.md` | 474106 | 600000 | 125894 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 320373 | 600000 | 279627 |
 | `rfcs/0007-agent-attestation.md` | 395253 | 600000 | 204747 |
-| `rfcs/0008-repository-build-release.md` | 560399 | 600000 | 39601 |
+| `rfcs/0008-repository-build-release.md` | 560453 | 600000 | 39547 |
 | `rfcs/0009-session-exports.md` | 353812 | 600000 | 246188 |
 | `rfcs/0010-updates.md` | 355596 | 600000 | 244404 |
 | `rfcs/0011-user-interface.md` | 361265 | 600000 | 238735 |
@@ -153,7 +153,7 @@ review report.
 | `rfcs/0005-agent-harness.md` | 272442 | 360000 | 87558 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 118709 | 360000 | 241291 |
 | `rfcs/0007-agent-attestation.md` | 193589 | 360000 | 166411 |
-| `rfcs/0008-repository-build-release.md` | 358735 | 360000 | 1265 |
+| `rfcs/0008-repository-build-release.md` | 358789 | 360000 | 1211 |
 | `rfcs/0009-session-exports.md` | 152148 | 360000 | 207852 |
 | `rfcs/0010-updates.md` | 153932 | 360000 | 206068 |
 | `rfcs/0011-user-interface.md` | 159601 | 360000 | 200399 |
@@ -212,7 +212,7 @@ area.
 | `cli` | `rfcs/0001-architecture.md#Command line` (4192), `rfcs/0013-application-files-and-logging.md#Requirements` (24083) | 28275 | 360000 | 331725 |
 | `updates` | `rfcs/0010-updates.md` (51813) | 51813 | 360000 | 308187 |
 | `app-security` | `rfcs/0004-threat-model.md` (78746) | 78746 | 360000 | 281254 |
-| `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (105810), `rfcs/0008-repository-build-release.md#Design` (116816), `rfcs/0008-repository-build-release.md#Security and privacy` (9422), `rfcs/0040-governance-lifecycle.md#Requirements` (52384), `rfcs/0041-github-issue-governance.md#Requirements` (39806) | 335019 | 360000 | 24981 |
+| `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (105810), `rfcs/0008-repository-build-release.md#Design` (116826), `rfcs/0008-repository-build-release.md#Security and privacy` (9422), `rfcs/0040-governance-lifecycle.md#Requirements` (52384), `rfcs/0041-github-issue-governance.md#Requirements` (39806) | 335029 | 360000 | 24971 |
 | `harness` | `rfcs/0005-agent-harness.md` (170323), `rfcs/0007-agent-attestation.md#Requirements` (15446), `rfcs/0014-harness-evaluation.md#Requirements` (37172), `rfcs/0015-agentic-development.md#Requirements` (35173), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24974), `rfcs/0017-harness-engineering.md` (39127), `rfcs/0023-harness-codex.md#Requirements` (7404), `rfcs/0042-hook-issue-preflight.md#Requirements` (21052) | 350671 | 360000 | 9329 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (9379), `rfcs/0008-repository-build-release.md#Test isolation` (4711), `rfcs/0015-agentic-development.md#Verification` (4503), `fixtures/AGENTS.md` (1758) | 26048 | 360000 | 333952 |
 | `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (4582), `rfcs/0000-rfc-process.md` (68064), `rfcs/0008-repository-build-release.md#Traceability` (1257), `rfcs/0040-governance-lifecycle.md#Summary` (162), `rfcs/TEMPLATE.md` (4393), `rfcs/README.md` (19059), `docs/engineering/rfc-summary.md` (11977), `docs/engineering/active-decisions.md` (200290) | 309784 | 360000 | 50216 |
