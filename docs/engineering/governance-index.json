@@ -8014,6 +8014,7 @@
       "supersededBy": null,
       "tests": [
         "apps/desktop/test/forge-config.test.ts",
+        "tools/ci/test/dependency-gate-advisories.test.ts",
         "tools/ci/test/dependency-gate.test.ts",
         "tools/repo-check/test/tool-pins.test.ts"
       ]
@@ -8164,9 +8165,10 @@
         "REQ-BLD-278"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
       "tests": [
+        "tools/ci/test/dependency-gate-advisories.test.ts",
         "tools/ci/test/dependency-gate.test.ts",
         "tools/ci/test/pin-bump.test.ts"
       ]
@@ -23940,25 +23942,26 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-274"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#502"
+            "#502",
+            "#503"
           ]
         },
         "proof": {
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 191,
@@ -24123,25 +24126,26 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-274"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#502"
+            "#502",
+            "#503"
           ]
         },
         "proof": {
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 192,
@@ -24181,25 +24185,26 @@
           "decision": "D7141-107"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-BLD-274"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
           "trackingIssues": [
-            "#502"
+            "#502",
+            "#503"
           ]
         },
         "proof": {
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 193,

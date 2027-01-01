@@ -1090,9 +1090,9 @@
       "id": "F-BLD-274",
       "title": "Re-pins under an approval by exception, advisory block and fast-track candidates (RFC-0008)",
       "requirements": ["REQ-BLD-274", "REQ-BLD-277", "REQ-BLD-278"],
-      "status": "failing",
-      "note": "Specified under D2f16-012 and D2f16-014: ci:dependency-gate asks no new decision for a re-pin under an approval by exception and blocks a pin change into a published advisory range, and ci:pin-bump fast-tracks only candidates no advisory covers. Requirement-named tests and the implementation land under #502.",
-      "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/ci/test/pin-bump.test.ts"]
+      "status": "passing",
+      "note": "Specified under D2f16-012 and D2f16-014 and implemented under #502: ci:dependency-gate asks no new decision for a re-pin under an approval by exception and fails a pin change whose new version a counted advisory entry covers, reading the pin's repository advisories and GitHub's reviewed global advisories, and ci:pin-bump fast-tracks only candidates no counted entry covers, listing a covered one as waiting. Proved by the REQ-BLD-274, 277 and 278 tests over recorded advisory lists, with REQ-BLD-277's seeded property test of the range reader. Node and Python advisory databases follow under #503.",
+      "tests": ["tools/ci/test/dependency-gate-advisories.test.ts", "tools/ci/test/dependency-gate.test.ts", "tools/ci/test/pin-bump.test.ts"]
     },
     {
       "id": "F-BLD-097",
@@ -1168,8 +1168,13 @@
       "title": "Forge age exceptions and Vite entries (RFC-0008)",
       "requirements": ["REQ-BLD-275", "REQ-BLD-276", "REQ-BLD-193"],
       "status": "failing",
-      "note": "D65ce-018 limits the ci:dependency-gate exception in approvedPackages to exact dependency versions in the Electron Forge 8.0.1 tree. Recorded npm data covers version selection and the Forge tests check Vite entries. REQ-BLD-275 and REQ-BLD-276 supersede REQ-BLD-231 and supersede REQ-BLD-232 (D2f16-014): a fix for a high or critical advisory passes the fast track and a listed version it replaces becomes a stale-entry warning (#502). Complete the merge-base commander decision, malformed-versions and lockfile-presence checks for REQ-BLD-275 and REQ-BLD-276 (#186, #292, #376). Keep packaged-app proof in F-BLD-022 (#290).",
-      "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
+      "note": "D65ce-018 limits the ci:dependency-gate exception in approvedPackages to exact dependency versions in the Electron Forge 8.0.1 tree. Recorded npm data covers version selection and the Forge tests check Vite entries. REQ-BLD-275 and REQ-BLD-276 supersede REQ-BLD-231 and supersede REQ-BLD-232 (D2f16-014): a fix for a high or critical advisory passes the fast track and a listed version it replaces becomes a stale-entry warning. The fast track with its narrower remedy, the stale warning and the package-lock.json presence check of check:pins are implemented and tested under #502. Complete the merge-base commander decision and malformed-versions checks of REQ-BLD-275 and the commander decision lookup of REQ-BLD-276 (#186, #292, #376). Keep packaged-app proof in F-BLD-022 (#290).",
+      "tests": [
+        "tools/ci/test/dependency-gate-advisories.test.ts",
+        "tools/ci/test/dependency-gate.test.ts",
+        "tools/repo-check/test/tool-pins.test.ts",
+        "apps/desktop/test/forge-config.test.ts"
+      ]
     },
     {
       "id": "F-BLD-202",

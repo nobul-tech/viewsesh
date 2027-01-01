@@ -144,6 +144,17 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `26c98ccd`): automated updates move `@tanstack/react-virtual` to
     3.14.31, `playwright` to 1.65.2 and `codeql-action` to v4.39.7 with
     CodeQL bundle 2.27.7.
+  - [#502](https://github.com/nobul-tech/viewsesh/issues/502) (pull request
+    link and squash SHA once opened and merged): `ci:dependency-gate` fails
+    a toolchain pin change whose new version a published advisory covers
+    (`REQ-BLD-277`), asks no new decision for a re-pin under an approval by
+    exception (`REQ-BLD-274`) and fast-tracks a fix for a high or critical
+    advisory past a version-scoped entry (`REQ-BLD-275`); `ci:pin-bump`
+    fast-tracks only candidates no advisory covers (`REQ-BLD-278`), and
+    `check:pins` warns on a stale listed version (`REQ-BLD-276`).
+    `F-BLD-274` moves to `passing`; `#292`, `#503` and `#541` hold the
+    merge-base decision check, the Node and Python advisory databases and
+    the cover check for record-path packages.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that
