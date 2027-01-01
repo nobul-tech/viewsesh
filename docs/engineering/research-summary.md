@@ -1,4 +1,4 @@
-<!-- Generated from docs/research/README.md (D8326-007);
+<!-- Generated from docs/research/README.md (D2f16-048);
      edit the source and run npm run agents:sync. -->
 
 # Research summary

@@ -1,5 +1,5 @@
-// RFC-0040 REQ-GOV-052, REQ-GOV-071 to REQ-GOV-076 tests for tools/governance/src/governance-sync.ts
-// (EX-0040-02, TC-0040-01, TC-0040-02; D2ffd-001, D2ffd-004, D2882-019, D8326-013, D40ff-008).
+// RFC-0040 REQ-GOV-052, REQ-GOV-072, REQ-GOV-074 to REQ-GOV-078 tests for tools/governance/src/governance-sync.ts
+// (EX-0040-02, TC-0040-01, TC-0040-02; D2ffd-001, D2ffd-004, D2882-019, D2f16-048, D40ff-008).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -21,7 +21,7 @@ import { assertInvalidPropSeedsFailClosed, createSeededProp, runWithSeededReplay
 const CLI_PATH = path.resolve(import.meta.dirname, '..', 'src', 'governance-sync.ts');
 
 const EXPECTED_RFC_SUMMARY_HEADER = [
-  '<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);',
+  '<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-077);',
   '     edit the source and run npm run governance:sync. -->',
   '',
   '# RFC summary',
@@ -543,7 +543,7 @@ test('REQ-GOV-052 enforces upward canonical links, active Accepted/Implemented f
   assert.match(featDiagText, /docs\/features\.json/);
 });
 
-test('REQ-GOV-071 compiles compact 5-column passive rfc-summary.md with active multi-domain ranges, pipe escaping, and row/file caps', (t) => {
+test('REQ-GOV-077 compiles compact 5-column passive rfc-summary.md with active multi-domain ranges, pipe escaping, and soft row/file caps', (t) => {
   const fixture = seedMinimalRepo(t, 'viewsesh-gov071-', {
     rfcs: [
       {
@@ -614,7 +614,7 @@ test('REQ-GOV-071 compiles compact 5-column passive rfc-summary.md with active m
   assert.equal(driftRes.exitCode, 1, 'drifted rfc-summary.md must exit 1 under --check');
   assert.equal(fs.readFileSync(summaryPath, 'utf8'), staleText, '--check must not overwrite drifted summary');
 
-  // Negative control 2: > 1,000 UTF-16 char row exits 1 without writing
+  // Control 2: a > 1,000 UTF-16 char row is a soft overflow: exit 0, one rfc-summary-row-cap warning, files written, overflows entry
   const manyOddReqs: Array<{ id: string; text: string }> = [];
   for (let n = 1; n <= 350; n += 2) {
     manyOddReqs.push({ id: `REQ-BIG-${String(n).padStart(3, '0')}`, text: 'Non-consecutive requirement (`D1000-002`). [example]' });
@@ -633,10 +633,24 @@ test('REQ-GOV-071 compiles compact 5-column passive rfc-summary.md with active m
     features: [],
   });
   const overRowRes = runGovernanceSync({ root: overRowFixture.root, check: false });
-  assert.equal(overRowRes.exitCode, 1, 'row exceeding 1,000 UTF-16 code units must exit 1');
-  assert.equal(fs.existsSync(path.join(overRowFixture.root, 'docs', 'engineering', 'rfc-summary.md')), false, 'over-cap row must not write files');
+  assert.equal(overRowRes.exitCode, 0, `row exceeding 1,000 UTF-16 code units must exit 0 under its soft cap; stderr=${overRowRes.stderr}`);
+  assert.equal(
+    overRowRes.envelope.warnings.filter((w) => w.code === 'rfc-summary-row-cap' && w.message.includes('RFC-0001')).length,
+    1,
+    'over-cap row must report one rfc-summary-row-cap warning naming RFC-0001',
+  );
+  assert.equal(fs.existsSync(path.join(overRowFixture.root, 'docs', 'engineering', 'rfc-summary.md')), true, 'over-cap row still writes files');
+  assert.deepEqual(
+    (
+      JSON.parse(fs.readFileSync(path.join(overRowFixture.root, 'docs', 'engineering', 'governance-index.json'), 'utf8')) as {
+        overflows: { subject: string }[];
+      }
+    ).overflows.map((e) => e.subject),
+    ['docs/engineering/rfc-summary.md#RFC-0001'],
+    'over-cap row is an overflows entry (REQ-GOV-078)',
+  );
 
-  // Negative control 3: > 40,000 UTF-16 char total file (every row <= 1,000) exits 1 without writing
+  // Control 3: a > 40,000 UTF-16 char total file (every row <= 1,000) is a soft overflow: exit 0, one rfc-summary-total-cap warning, files written
   const bulkRfcs: SyntheticRfcSpec[] = [];
   for (let i = 1; i <= 115; i += 1) {
     const rfcNum = String(i).padStart(4, '0');
@@ -650,8 +664,13 @@ test('REQ-GOV-071 compiles compact 5-column passive rfc-summary.md with active m
   }
   const overTotalFixture = seedMinimalRepo(t, 'viewsesh-gov071-overtotal-', { rfcs: bulkRfcs, features: [] });
   const overTotalRes = runGovernanceSync({ root: overTotalFixture.root, check: false });
-  assert.equal(overTotalRes.exitCode, 1, 'rfc-summary.md exceeding 40,000 UTF-16 code units must exit 1');
-  assert.equal(fs.existsSync(path.join(overTotalFixture.root, 'docs', 'engineering', 'rfc-summary.md')), false, 'over-cap total must not write files');
+  assert.equal(overTotalRes.exitCode, 0, `rfc-summary.md exceeding 40,000 UTF-16 code units must exit 0 under its soft cap; stderr=${overTotalRes.stderr}`);
+  assert.equal(
+    overTotalRes.envelope.warnings.filter((w) => w.code === 'rfc-summary-total-cap').length,
+    1,
+    'over-cap total must report one rfc-summary-total-cap warning',
+  );
+  assert.equal(fs.existsSync(path.join(overTotalFixture.root, 'docs', 'engineering', 'rfc-summary.md')), true, 'over-cap total still writes files');
 });
 
 test('REQ-GOV-072 property: compiles byte-identical sorted rfc-index.json across shuffled RFC/link graphs and LF/CRLF line endings', (t) => {
@@ -1397,7 +1416,7 @@ test('REQ-GOV-072 property: compiles byte-identical sorted rfc-index.json across
   });
 });
 
-test('REQ-GOV-073 property: compiles byte-identical governance-index.json with seven D2882-019 evidence stages across shuffled five-entity graphs', (t) => {
+test('REQ-GOV-078 property: compiles byte-identical governance-index.json with seven D2882-019 evidence stages across shuffled five-entity graphs', (t) => {
   const DEFAULT_SEED = 0x0040_0073;
   assertInvalidPropSeedsFailClosed(DEFAULT_SEED);
   const prop = createSeededProp(DEFAULT_SEED);
@@ -1637,7 +1656,7 @@ test('REQ-GOV-073 property: compiles byte-identical governance-index.json with s
 
     const base = buildFiveEntityRepo(prop.nextInt(1, 0x7fff_ffff));
     const baseRes = runGovernanceSync({ root: base.root, check: false });
-    assert.equal(baseRes.exitCode, 0, `baseline REQ-GOV-073 sync failed: ${baseRes.stderr}`);
+    assert.equal(baseRes.exitCode, 0, `baseline REQ-GOV-078 sync failed: ${baseRes.stderr}`);
     assert.ok(baseRes.compiled !== null);
 
     const rawJson = baseRes.compiled.governanceIndexJson;
@@ -1710,7 +1729,7 @@ test('REQ-GOV-073 property: compiles byte-identical governance-index.json with s
 
     assert.equal(rawJson, `${JSON.stringify(idx, null, 2)}\n`, 'governance-index.json must use exact 2-space indent + trailing LF');
     assertKeysByteSorted(idx);
-    assert.deepEqual(Object.keys(idx), ['decisions', 'features', 'principles', 'requirements', 'rfcs', 'schemaVersion']);
+    assert.deepEqual(Object.keys(idx), ['decisions', 'features', 'overflows', 'principles', 'requirements', 'rfcs', 'schemaVersion']);
     assert.equal(idx.schemaVersion, 1);
 
     // Decisions checks: supersession chain, null pre-cutoff rationale, linked_issues, linked_requirements
@@ -2305,7 +2324,7 @@ test('REQ-GOV-073 property: compiles byte-identical governance-index.json with s
       const parsedGov = JSON.parse(govA) as typeof idx;
       assert.equal(govA, `${JSON.stringify(parsedGov, null, 2)}\n`, `trial ${trial}: canonical JSON format mismatch`);
       assertKeysByteSorted(parsedGov);
-      assert.deepEqual(Object.keys(parsedGov), ['decisions', 'features', 'principles', 'requirements', 'rfcs', 'schemaVersion']);
+      assert.deepEqual(Object.keys(parsedGov), ['decisions', 'features', 'overflows', 'principles', 'requirements', 'rfcs', 'schemaVersion']);
       assert.equal(parsedGov.decisions[dPre]?.rationale, null, `trial ${trial}: pre-cutoff blank rationale must serialize as null`);
       assert.equal(parsedGov.decisions[dPre]?.active, !includeChain, `trial ${trial}: pre-cutoff active flag mismatch`);
       assert.deepEqual(parsedGov.decisions[dRetire]?.linked_issues, [`#${issueNum}`], `trial ${trial}: linked_issues mismatch`);
@@ -2608,7 +2627,7 @@ test('REQ-GOV-073 property: compiles byte-identical governance-index.json with s
         assert.equal(res.exitCode, 1, `bad five-entity trial ${badIdx} (kind ${defectKind}): expected exit 1; stdout=${res.stdout} stderr=${res.stderr}`);
         assert.equal(res.compiled, null, `bad five-entity trial ${badIdx}: compiled must be null on validation failure`);
         assert.ok(res.envelope.diagnostics.length > 0, `bad five-entity trial ${badIdx}: expected non-empty diagnostics`);
-        assertSanitizedFailureStderr(`REQ-GOV-073 bad trial ${badIdx} (kind ${defectKind})`, res.stderr, root);
+        assertSanitizedFailureStderr(`REQ-GOV-078 bad trial ${badIdx} (kind ${defectKind})`, res.stderr, root);
 
         if (preSeedSentinels) {
           assert.equal(

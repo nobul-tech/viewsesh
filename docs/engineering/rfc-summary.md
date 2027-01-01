@@ -1,4 +1,4 @@
-<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);
+<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-077);
      edit the source and run npm run governance:sync. -->
 
 # RFC summary

@@ -280,9 +280,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-076 | 0040 | `tools/governance/test/governance-sync.test.ts` |
-| REQ-GOV-077 | 0040 | `tools/governance/test/soft-caps.test.ts` |
-| REQ-GOV-078 | 0040 | `tools/governance/test/soft-caps.test.ts` |
-| REQ-GOV-079 | 0040 | `tools/agent-sync/test/soft-budgets.test.ts` |
+| REQ-GOV-077 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/soft-caps.test.ts` |
+| REQ-GOV-078 | 0040 | `tools/governance/test/governance-sync-superseded.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/soft-caps.test.ts` |
+| REQ-GOV-079 | 0040 | `tools/agent-sync/test/soft-budgets.test.ts`, `tools/agent-sync/test/sync.test.ts` |
 | REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |

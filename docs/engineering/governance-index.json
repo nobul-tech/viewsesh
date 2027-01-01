@@ -12411,6 +12411,7 @@
       "tests": []
     }
   },
+  "overflows": [],
   "principles": {
     "P1": {
       "anchor": "product",
@@ -36939,12 +36940,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/governance/test/governance-sync.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -37054,14 +37051,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/governance/test/governance-sync-superseded.test.ts",
-            "tools/governance/test/governance-sync.test.ts"
-          ],
-          "kinds": [
-            "example",
-            "property"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -37294,6 +37285,7 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/governance-sync.test.ts",
             "tools/governance/test/soft-caps.test.ts"
           ],
           "kinds": [
@@ -37354,6 +37346,8 @@
         },
         "testExistence": {
           "files": [
+            "tools/governance/test/governance-sync-superseded.test.ts",
+            "tools/governance/test/governance-sync.test.ts",
             "tools/governance/test/soft-caps.test.ts"
           ],
           "kinds": [
@@ -37418,9 +37412,11 @@
         },
         "testExistence": {
           "files": [
-            "tools/agent-sync/test/soft-budgets.test.ts"
+            "tools/agent-sync/test/soft-budgets.test.ts",
+            "tools/agent-sync/test/sync.test.ts"
           ],
           "kinds": [
+            "environment",
             "example"
           ]
         }
@@ -38231,13 +38227,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/sync.test.ts"
-          ],
-          "kinds": [
-            "environment",
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],
@@ -59340,12 +59331,8 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [
-            "tools/agent-sync/test/sync.test.ts"
-          ],
-          "kinds": [
-            "example"
-          ]
+          "files": [],
+          "kinds": []
         }
       },
       "features": [],

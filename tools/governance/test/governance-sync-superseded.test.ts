@@ -1,4 +1,4 @@
-// RFC-0040 REQ-GOV-073 tests verifying that governance:sync extracts requirements[id].superseded_by
+// RFC-0040 REQ-GOV-078 tests verifying that governance:sync extracts requirements[id].superseded_by
 // strictly from the leading `Superseded by` clause before the first `.`, `(`, or newline
 // (RFC-0000 REQ-GOV-026, D1062-001, D2ffd-001).
 
@@ -145,7 +145,7 @@ function seedSupersededRepo(t: TestContext, prefix: string, reqRows: ReadonlyArr
   return root;
 }
 
-test('REQ-GOV-073 extracts single-successor superseded_by strictly before the first period or opening parenthesis', (t) => {
+test('REQ-GOV-078 extracts single-successor superseded_by strictly before the first period or opening parenthesis', (t) => {
   const root = seedSupersededRepo(t, 'viewsesh-gov073-single-', [
     { id: 'REQ-ALP-002', text: 'Active successor alpha obligation referencing REQ-ALP-003 (`D1000-002`). [example]' },
     { id: 'REQ-ALP-003', text: 'Unrelated sibling requirement three (`D1000-002`). [example]' },
@@ -191,7 +191,7 @@ test('REQ-GOV-073 extracts single-successor superseded_by strictly before the fi
   assert.deepEqual(idx.requirements['REQ-ALP-013']?.superseded_by, []);
 });
 
-test('REQ-GOV-073 extracts multi-successor superseded_by from leading clause while excluding body and self REQ IDs', (t) => {
+test('REQ-GOV-078 extracts multi-successor superseded_by from leading clause while excluding body and self REQ IDs', (t) => {
   const root = seedSupersededRepo(t, 'viewsesh-gov073-multi-', [
     { id: 'REQ-ALP-002', text: 'Active successor two (`D1000-002`). [example]' },
     { id: 'REQ-ALP-003', text: 'Active successor three (`D1000-002`). [example]' },
