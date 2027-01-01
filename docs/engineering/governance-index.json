@@ -24134,7 +24134,7 @@
         },
         "proof": {
           "tagsRequired": [
-            "example"
+            "property"
           ],
           "tagsSatisfied": false
         },
@@ -24153,7 +24153,7 @@
       ],
       "id": "REQ-BLD-277",
       "proof_tags": [
-        "example"
+        "property"
       ],
       "rfc": "0008",
       "superseded_by": []

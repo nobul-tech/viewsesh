@@ -1450,6 +1450,15 @@ Quoted section names are RFC-0008's, and S-numbers cite its
   App's secrets are unset, a person or agent moves the Action by hand; the
   maintainer revisits it when a failure of REQ-BLD-271 or 273 turns
   `pins.yml` red on two consecutive scheduled runs.
+- Re-pins, the high-severity fast track and the advisory block (v1.45,
+  `D2f16-012`, `D2f16-014`, `D2f16-043`). Doing nothing: rejected; each re-pin
+  of an Action approved by exception waited on a new decision, and an
+  exact-version approval held a high-severity `ws` fix for 30 days. Reading an
+  open advisory range literally: rejected; `>= v2.10.0` would block every
+  later `gh` release (S29). A fast track with no check of other advisories:
+  rejected; `ws` 8.23.2 would pass inside GHSA-8862-65x6-997w (S29). A merge
+  hold on fast-tracked CodeQL Action pull requests: rejected (`D2f16-043`).
+  Drawbacks and revisit triggers: [REF-0008-30](#ref-0008-30).
 
 ## REF-0008-21
 
@@ -1835,6 +1844,10 @@ Text of superseded requirement rows, moved word for word from RFC-0008
 RFC-0008 each row keeps its ID, its `Superseded by` prefix and a pointer
 here. The fenced lines are the rows as they stood at v1.44; they bind
 nothing, and their active successors are REQ-BLD-233, 275 and 276.
+`D2f16-042` records that this word-for-word copy keeps the text that
+RFC-0000, "Amendments" asks to preserve (session commander, review after;
+the commander's confirmation is pending); whether RFC-0000 states this is a
+point for #517.
 
 ```text
 | REQ-BLD-087 | Superseded by REQ-BLD-130 (v1.22). If a pull request adds or changes a `package-lock.json` entry, direct or transitive, whose version was published less than RFC-0004 REQ-SEC-151's age before the job runs, then the `dependency-gate` job shall fail unless that version falls under REQ-SEC-151's security-fix exception (D7141-070) and the pull request body cites the advisory or release notes that name its security fix, and shall name each such version. [example] |
@@ -1849,7 +1862,7 @@ nothing, and their active successors are REQ-BLD-233, 275 and 276.
 ## REF-0008-30
 
 Rationale and residual risks of the v1.45 supply-chain rows (REQ-BLD-274
-to 278; `D2f16-012`, `D2f16-014`, #502), referenced from
+to 278; `D2f16-012`, `D2f16-014`, `D2f16-043`, #502), referenced from
 [RFC-0008, "Security and privacy"](../../../rfcs/0008-repository-build-release.md#security-and-privacy).
 S-numbers cite RFC-0008's `## Sources`.
 
@@ -1860,16 +1873,22 @@ Rationale:
   re-pin, the CodeQL Action security release included, waited on a new
   decision. `D2f16-012` carries the exception to later releases and later
   major lines. The commander limited that to approvals by exception
-  (2026-12-31): a new major line of an Action or tool approved without one
+  (#502): a new major line of an Action or tool approved without one
   still gets its own evaluation and approval.
 - Fast track (REQ-BLD-275). The Electron Forge tree's packages are approved
   at exact versions (`D65ce-018`), which held a high-severity `ws` fix for
   30 days (Dependabot pull request #487, `ws` 8.23.4). `D2f16-014` lets a
-  fix for a high or critical advisory through. Session commander 2f16
-  added the condition that no other advisory of that rating still covers
-  the new version (review after; #502): `ws` 8.23.2 fixes
+  fix for a high or critical advisory through. `D2f16-043` adds the
+  condition that no other advisory of that rating still covers the new
+  version (session commander, review after): `ws` 8.23.2 fixes
   GHSA-w7p6-25gg-jppr and still lies inside GHSA-8862-65x6-997w, so only
-  8.23.4 passes (S29).
+  8.23.4 passes (S29). The OSV rating field was read on 2026-12-31 from
+  `https://api.osv.dev/v1/vulns/GHSA-rx28-c24h-x234`, whose
+  `database_specific.severity` is `HIGH`. Three reviewed entries for
+  `@xmldom/xmldom` carry pre-release bounds (read on 2026-12-31 from
+  `/advisories?type=reviewed&ecosystem=npm&affects=@xmldom/xmldom`:
+  GHSA-6mj3-qw4j-hgrw, GHSA-g53g-w8rj-fmg7 and GHSA-crh6-fp67-6883), so
+  the reader takes SemVer pre-release bounds.
 - Stale versions (REQ-BLD-276). `D2f16-014` keeps a listed version that
   leaves the lockfile through such a fix as a reported, non-failing entry.
   `npm run check:pins` reads committed files only and cannot tell why a
@@ -1881,7 +1900,7 @@ Rationale:
   range open, as `>= v2.10.0` with `patched_versions` `v2.106.0` does for
   `gh`; read literally that range would block every later `gh` release, and
   GitHub's reviewed copies of the same advisories end such ranges at the
-  patched version, so the gate does too (commander, 2026-12-31). Entries
+  patched version, so the gate does too (`D2f16-043`). Entries
   are matched by package name because a repository also publishes
   advisories for other products (`CodeQL CLI` and `CodeQL runner` in
   `github/codeql-action`, S27). The block applies to every pin change at
@@ -1892,21 +1911,37 @@ Rationale:
   `pin-bump` to fast-tracked candidates and the gate applies it to the
   rest.
 
+Advisory sources per pin (REQ-BLD-277), by pin kind of RFC-0008, Design,
+"Toolchain pins":
+
+| Pin | Repository read | Global request (`ecosystem`, `affects`) | Names that count | Version compared |
+| --- | --- | --- | --- | --- |
+| Node (`.node-version`, `node.floor`) | `nodejs/node` | none | `nodejs/node`, `node` | the pinned Node version |
+| Python (`.python-version`) | `python/cpython` | none | `python/cpython`, `python` | the pinned Python version |
+| npm (`packageManager`) | `npm/cli` | `npm`, `npm` | `npm/cli`, `npm` | the pinned npm version |
+| A `tools` pin (`tools.<name>`) | its `repo` | `go`, `github.com/<owner>/<repo>` and that path with `/v<major>` of the new version | `<owner>/<repo>`, both `affects` values, `<name>` | its `version` |
+| An Action (a `uses:` reference) | the `<owner>/<repo>` of its `uses:` path | `actions`, `<owner>/<repo>` | `<owner>/<repo>`, which is also its `approvedPackages` key | its release tag's version |
+| The zizmor CLI (`actions.zizmor.version`) | `zizmorcore/zizmor` | `pip`, `zizmor` | `zizmorcore/zizmor`, `zizmor` | that `version` |
+
+An `actions.<key>` name such as `codeql` is no key of the Action's tag:
+the Action counts under its `<owner>/<repo>`, and `zizmor` counts for the
+CLI version alone.
+
 Residual risks (RFC-0004 T13), each owned by the maintainer:
 
 1. A patch outside the tested major line. An open range ends at the
    entry's lowest patched version above its lower bound, whatever that
    version's major line: an entry `>= 3.0.0` patched only at `3.39.7` lets
-   a `v4` release pass. Accepted by the commander (2026-12-31). Revisit
+   a `v4` release pass. Accepted (`D2f16-043`). Revisit
    when an advisory for a pinned Action or tool carries an open range whose
    patched versions all lie on another major line than the pin.
 2. Node and Python. `nodejs/node` and `python/cpython` publish no GitHub
    repository advisories and the gate sends no global request for them, so
    the block reads an empty list for both pins. Accepted for v0.0
-   (commander, 2026-12-31); #503 reads their own advisory databases in
+   (`D2f16-043`); #503 reads their own advisory databases in
    v0.1. Revisit when #503 lands.
 3. No merge hold. A fast-tracked CodeQL Action pull request merges once
-   its checks pass, with no person in the loop (commander, 2026-12-31;
+   its checks pass, with no person in the loop (`D2f16-043`;
    risk (2) of [REF-0008-10](#ref-0008-10)). Revisit at the first
    fast-tracked CodeQL Action pull request.
 4. Blocked proposals. `pin-bump` proposes a candidate eligible by age
@@ -1917,7 +1952,57 @@ Residual risks (RFC-0004 T13), each owned by the maintainer:
    path from the repository path, and the gitleaks module is
    `github.com/zricethezav/gitleaks/v8` (S29), so a reviewed advisory filed
    under that path is missed; the repository's own list is still read.
-   Revisit when gitleaks publishes an advisory.
-6. Unreadable entries. A counted entry the gate cannot read fails every
-   change of that pin until the maintainer corrects the reader. Revisit at
-   the first such failure.
+   Revisit when gitleaks publishes an advisory. Matching by name misses
+   three more cases. The CodeQL bundle (`actions.codeql.bundleVersion`, a
+   CodeQL CLI version) goes unchecked, its advisories being filed in
+   `github/codeql-action` under the name `CodeQL CLI` (S27); revisit at
+   the first `CodeQL CLI` advisory whose range covers a pinned or
+   candidate `bundleVersion`. An advisory filed under an Action sub-path
+   name such as `github/codeql-action/init`, and one filed under a
+   repository's earlier name, would count for nothing; both are inferred
+   from the rule and seen in no recorded response. Revisit at the first
+   such advisory for a pinned Action or tool.
+6. Unreadable entries. A counted entry the gate cannot read fails every change
+   of that pin until the maintainer corrects the reader and keeps `pins.yml`
+   red (REQ-BLD-278) on each run in which that pin has a candidate younger
+   than 30 days; #508 tracks who hears of a red `pins.yml`. Revisit at the
+   first such failure.
+7. Stuck pins. A pull request that reverts a pin to a covered version fails
+   REQ-BLD-277, and an entry with no patched version covers every later
+   release, so no release satisfies the remedy until upstream publishes a fix
+   or corrects the entry; the maintainer stays on the current pin and brings
+   the case to the commander for a decision. Revisit at the first such
+   failure.
+8. The general fast track. The condition that no other high or critical
+   advisory covers a fast-tracked version binds version-scoped packages
+   (REQ-BLD-275) and toolchain pins (REQ-BLD-277, 278). REQ-BLD-233's fast
+   track for a package approved by record path carries no such check, so `ws`
+   8.23.2 would pass there inside GHSA-8862-65x6-997w; #541 tracks the check.
+   Revisit at the first record-path package whose fast-tracked release another
+   high or critical advisory still covers.
+9. Publisher-set ratings. A repository-level advisory's rating is set by the
+   package's publisher, and so is the packument `repository` field that names
+   the repository to read, so for that source the fast track of REQ-BLD-275
+   adds no check independent of the publisher match. `D2f16-014` accepts the
+   advisory's own rating. Revisit at the first version-scoped package
+   fast-tracked on an advisory that GitHub's reviewed database does not carry.
+10. Approval kind and record coverage. Nothing the gate reads tells an
+    approval by exception from a normal one, and the gate checks that a pin's
+    key maps to a record, not that the record covers the new major line. The
+    author updates the record in the re-pin's pull request, and review of
+    `.github/**` and of the record is the guard. Revisit at the first pull
+    request that moves any Action or tool to a later major line.
+11. Read bounds. REQ-BLD-277 and 278 state no page bound, no rule for a `Link`
+    next URL and no once-per-run bound for their advisory reads. Of risk (4)
+    of [REF-0008-10](#ref-0008-10), the missing time bound and size bound
+    apply to these reads too; its 100-page stop and its `Link` prefix check
+    are stated for the v1.43 reads only (REQ-BLD-271, 273), so for these reads
+    a token sent only to GitHub API URLs rests on the code. Revisit when a
+    pinned repository's advisory list passes one page (100 entries).
+12. A lowered pull request. A failure that is REQ-BLD-278's alone (the global
+    advisories request failing, or an unreadable counted entry) lies outside
+    REQ-BLD-273's exception for an open CodeQL pull request, so that run moves
+    an open fast-tracked pull request down to its first candidate eligible by
+    age, which the gate then fails when an advisory covers it, until the next
+    clean run (TC-0008-118). Revisit at the first run that lowers an open
+    CodeQL pull request after a REQ-BLD-278 failure.
