@@ -13,10 +13,10 @@ caller names; `docs/engineering/reviews/code/` holds `.gitkeep` alone until
 issue `#476` lands its record template (`RFC-0000` `REQ-GOV-030`). Leave
 target code, tests and other tracked repository files unchanged, and leave
 `git add`, `commit` and `push` to the calling session or mission (`D8efc-002`,
-`REQ-HRN-183`).
+`REQ-HRN-187`).
 
 v1.6 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): records file-write
-permission (`D8efc-002`, `REQ-HRN-183`) and the interim record rule: verdicts
+permission (`D8efc-002`, `REQ-HRN-187`) and the interim record rule: verdicts
 go to the hand-back and pull request body and full findings to the caller's
 scratch directory until `#476` lands the `docs/engineering/reviews/code/`
 template (`REQ-GOV-030`), with target repository edits staying with authors
@@ -261,7 +261,7 @@ requiring mission-owner RFI escalation (`D7141-071`).
   target code, tests and other repository files unchanged, leave `git add`,
   `commit` and `push` to the calling session or mission, and rely on diffs,
   tests and command output instead of the author's self-review (`D8efc-002`,
-  `REQ-HRN-183`). Tell the caller in your hand-back to run the whole-tree
+  `REQ-HRN-187`). Tell the caller in your hand-back to run the whole-tree
   write-scope check of
   [RFC-0005](../../rfcs/0005-agent-harness.md#security-and-privacy) before it
   stages anything.

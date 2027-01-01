@@ -4,11 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0041)
 
-Archived `Versions:` entries (`v1.0` to `v1.7`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.8`, newest first) moved verbatim
 from `RFC-0041` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
+  commander acceptance (`D1062-003`), reconciles three pre-landing cross-RFC
+  items under `D1062-005` (`review after`: honest `REQ-ISS-001` `'wx'` temp
+  atomic replace + recovery, unified linear `O(n)` `countSentences()` in leaf
+  `tools/governance/` across `REQ-ISS-005`/`015(5)`, and full 24-code-point
+  `REQ-HRN-108` set in `REQ-ISS-007`), records acyclic workspace boundaries,
+  completed `REQ-ISS-015(7)` rule registration, `#425` six-RFC amendment gate
+  and `#425 -> #426 -> #431` closure handoff, and archives `v1.5` verbatim into
+  `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
 - v1.7 (2026-12-28, mission M1062-002-rfc0041-0042-review-and-pr) applies a
   non-behavioral citation-only refresh and telegraphic `## Summary` tightening
   after PR `#441` (`88ce4833`, `D1062-001`, `D8326-013`, `P25`): replaces

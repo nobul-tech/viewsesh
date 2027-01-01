@@ -18,7 +18,7 @@ budget: 360000
 # Context profile: rfc-reviewer
 
 Use this lean reading set for the `rfc-reviewer` orchestrator (`REQ-GOV-021`,
-`REQ-HRN-179`). Keep the orchestrator window focused on intake, subagent
+`REQ-HRN-186`). Keep the orchestrator window focused on intake, subagent
 dispatch, consolidation, anti-bikeshed filtering and Disposition Ledger audits;
 pass narrow domain authorities directly to each isolated pass subagent.
 
@@ -26,7 +26,7 @@ pass narrow domain authorities directly to each isolated pass subagent.
   `agents/skills/rfc-reviewer/SKILL.md` and
   `docs/engineering/reviews/RRR-TEMPLATE.md`, plus the author's Disposition
   Ledger on Round `2+`. Write only the round's report under
-  `docs/engineering/reviews/rfcs/` (`REQ-HRN-183`). When editing
+  `docs/engineering/reviews/rfcs/` (`REQ-HRN-187`). When editing
   `agents/skills/rfc-reviewer/**`, `agents/profiles/rfc-reviewer.md` or
   `agents/prompts/rfc-reviewer.md`, read every file present at `<base>` via
   `git show <base>:...` (`REQ-HRN-181`).

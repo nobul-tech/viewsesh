@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: "Agent harness rules, hooks, subagents, attestation, and evaluations. (paths: agents/**, .claude/**, .cursor/**, .agents/**, .codex/**, opencode.jsonc, tools/agent-hooks/**, tools/agent-sync/**, tools/agent-gates/**, tools/md-lint/**, tools/harness-eval/**)"
+description: "Agent harness rules, hooks, subagents, attestation, and evaluations. (paths: agents/**, .claude/**, .cursor/**, .grok/**, .agents/**, .codex/**, .opencode/**, opencode.jsonc, tools/agent-hooks/**, tools/agent-sync/**, tools/agent-gates/**, tools/md-lint/**, tools/harness-eval/**)"
 ---
 
 <!-- Generated from agents/rules/harness.md (REQ-HRN-269);
@@ -43,7 +43,7 @@ reopen the required sources before resuming work. Keep legacy static
 (`Proposed` `RFC-0025`) and surface qualification passes (`D2432-008`,
 `Df9cf-041`, `Df9cf-059`). Generate native `hook-writer` definitions across
 Claude Code, Cursor, Antigravity, and Codex (`REQ-HRN-174`, `Df9cf-038`,
-`Df9cf-062`). Sync `issue-writer` (`REQ-ISS-016`, including the
+`Df9cf-062`). Sync `issue-writer` (`REQ-ISS-018`, including the
 `opencode.jsonc` instructions baseline) and wire `issue-preflight`
 (`REQ-HOK-600` to `610`) directly in `enforce` mode on verified surfaces
 (`D8efc-003`, `D2ffd-006`, `D1062-004`). Record multi-session progress and
@@ -51,8 +51,8 @@ handoffs in `docs/progress.md` Entry 0, GitHub issues, and `docs/plans/` rather
 than retired `.aitools/channel/handoffs/` (`D8326-008`).
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
-  `agents/`, sync `.claude/`, `.cursor/`, `.agents/`, and `.codex/` with
-  `npm run agents:sync`, compile governance indexes with
+  `agents/`, sync `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/`, and
+  `.opencode/` with `npm run agents:sync`, compile governance indexes with
   `npm run governance:sync`, and verify references with `npm run check:refs`
   and `npm run audit:refs`.
 - `HRN-2` (`REQ-HRN-044`): Strip raw payloads, emails, and home paths from hook
