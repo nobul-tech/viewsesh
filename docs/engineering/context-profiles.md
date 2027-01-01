@@ -9,7 +9,7 @@
 | `mission-commander` | 308995 | 450000 | 141005 | {brief}, {named} |
 | `rfc-writer` | 570058 (max RFC) | 600000 | 29942 | {rfc}, {brief} |
 | `rfc-reviewer` | 359531 (max RFC) | 360000 | 469 | {rfc} |
-| `code-agent` | 359483 (max area) | 360000 | 517 | {area}, {brief} |
+| `code-agent` | 359525 (max area) | 360000 | 475 | {area}, {brief} |
 | `code-reviewer` | 49006 | 180000 | 130994 | {diff} |
 | `compliance-verifier` | 0 | 240000 | 240000 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
@@ -85,7 +85,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0002-data-model-provenance-dedup.md` | 403948 | 600000 | 196052 |
 | `rfcs/0003-ingest-adapters.md` | 347524 | 600000 | 252476 |
 | `rfcs/0004-threat-model.md` | 391225 | 600000 | 208775 |
-| `rfcs/0005-agent-harness.md` | 492523 | 600000 | 107477 |
+| `rfcs/0005-agent-harness.md` | 492565 | 600000 | 107435 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 329978 | 600000 | 270022 |
 | `rfcs/0007-agent-attestation.md` | 404858 | 600000 | 195142 |
 | `rfcs/0008-repository-build-release.md` | 570058 | 600000 | 29942 |
@@ -151,7 +151,7 @@ review report.
 | `rfcs/0002-data-model-provenance-dedup.md` | 193421 | 360000 | 166579 |
 | `rfcs/0003-ingest-adapters.md` | 136997 | 360000 | 223003 |
 | `rfcs/0004-threat-model.md` | 180698 | 360000 | 179302 |
-| `rfcs/0005-agent-harness.md` | 281996 | 360000 | 78004 |
+| `rfcs/0005-agent-harness.md` | 282038 | 360000 | 77962 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 119451 | 360000 | 240549 |
 | `rfcs/0007-agent-attestation.md` | 194331 | 360000 | 165669 |
 | `rfcs/0008-repository-build-release.md` | 359531 | 360000 | 469 |
@@ -215,7 +215,7 @@ area.
 | `updates` | `rfcs/0010-updates.md` (51813) | 51813 | 360000 | 308187 |
 | `app-security` | `rfcs/0004-threat-model.md` (77837) | 77837 | 360000 | 282163 |
 | `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (105810), `rfcs/0008-repository-build-release.md#Design` (116826), `rfcs/0008-repository-build-release.md#Security and privacy` (9422), `rfcs/0040-governance-lifecycle.md#Requirements` (57710), `rfcs/0041-github-issue-governance.md#Requirements` (41667) | 342216 | 360000 | 17784 |
-| `harness` | `rfcs/0005-agent-harness.md` (179135), `rfcs/0007-agent-attestation.md#Requirements` (15446), `rfcs/0014-harness-evaluation.md#Requirements` (37172), `rfcs/0015-agentic-development.md#Requirements` (35173), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24974), `rfcs/0017-harness-engineering.md` (39127), `rfcs/0023-harness-codex.md#Requirements` (7404), `rfcs/0042-hook-issue-preflight.md#Requirements` (21052) | 359483 | 360000 | 517 |
+| `harness` | `rfcs/0005-agent-harness.md` (179177), `rfcs/0007-agent-attestation.md#Requirements` (15446), `rfcs/0014-harness-evaluation.md#Requirements` (37172), `rfcs/0015-agentic-development.md#Requirements` (35173), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24974), `rfcs/0017-harness-engineering.md` (39127), `rfcs/0023-harness-codex.md#Requirements` (7404), `rfcs/0042-hook-issue-preflight.md#Requirements` (21052) | 359525 | 360000 | 475 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (9379), `rfcs/0008-repository-build-release.md#Test isolation` (4711), `rfcs/0015-agentic-development.md#Verification` (4503), `fixtures/AGENTS.md` (1758) | 26048 | 360000 | 333952 |
 | `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (4582), `rfcs/0000-rfc-process.md` (68806), `rfcs/0008-repository-build-release.md#Traceability` (1257), `rfcs/0040-governance-lifecycle.md#Summary` (162), `rfcs/TEMPLATE.md` (4393), `rfcs/README.md` (19550), `docs/engineering/rfc-summary.md` (12307), `docs/engineering/active-decisions.md` (208332) | 319389 | 360000 | 40611 |
 
