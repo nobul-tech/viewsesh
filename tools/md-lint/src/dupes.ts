@@ -341,9 +341,10 @@ export function formatDupesReport(result: DupesResult): string {
 const USAGE = `Usage: node tools/md-lint/src/dupes.ts [--root <dir>] [--help]
 
 Reports every sentence of 12 or more words repeated across two or more
-non-exempt Markdown files (RFC-0005 REQ-HRN-014; exempts docs/research/,
-docs/engineering/tool-evaluations/, and generated files per D7141-033,
-D7141-079 and D7141-081).
+non-exempt Markdown files (RFC-0005 REQ-HRN-014, REQ-HRN-184; exempts
+docs/research/, docs/engineering/tool-evaluations/, docs/engineering/reviews/,
+docs/progress-history/, and generated files per D7141-033, D7141-079,
+D7141-081, D8326-006 and D8efc-002).
 
 Options:
   --root <dir>  Scan the directory at <dir> instead of this repository.
