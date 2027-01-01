@@ -68,6 +68,17 @@ function literal(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** The lines of `text` that name `name`. */
+function linesNaming(text: string, name: string): string[] {
+  return text.split(/\r?\n/).filter((line) => line.includes(name));
+}
+
+/** Asserts that `name` appears on exactly one stderr violation line, so a renamed file reports it once. */
+function assertReportedOnce(r: SpawnSyncReturns<string>, name: string): void {
+  const lines = linesNaming(r.stderr, name);
+  assert.equal(lines.length, 1, `expected exactly one stderr line naming "${name}": ${r.stderr}`);
+}
+
 /**
  * Asserts that stdout holds exactly one `skipped <req> <file>:` line whose text matches `item`, that the
  * line gives the reason (the change came only through a merge of the base branch) and an action, and
@@ -104,6 +115,7 @@ test('REQ-BLD-045 a passing test edited in the commit that renames its file is r
   const fail = runGate(['--repo', repo, '--base', base, '--head', prHead]);
   assertViolation(fail, 'REQ-BLD-045', new RegExp(literal(TITLES[0])));
   assert.doesNotMatch(fail.stderr, /was removed/, `the rename was reported as removing tests: ${fail.stderr}`);
+  assertReportedOnce(fail, TITLES[0]);
 
   const byTitle = writeTempFile(t, 'title.md', `## Test changes\n\n- \`${TITLES[0]}\`: updated input.\n`);
   assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byTitle]), 'the edit listed by title');
@@ -126,7 +138,12 @@ test('REQ-BLD-046 an assertion count lowered in the commit that renames its file
   const prHead = renameCommit(repo, OLD, NEW, 'test: rename the suite and drop an assertion', LOWERED);
 
   const fail = runGate(['--repo', repo, '--base', base, '--head', prHead]);
-  assertViolation(fail, 'REQ-BLD-046', new RegExp(`${OLD_RE.source}|${NEW_RE.source}`));
+  assertViolation(fail, 'REQ-BLD-046', new RegExp(`REQ-BLD-046 (?:${OLD_RE.source}|${NEW_RE.source}): assertion count dropped`));
+
+  const byOld = writeTempFile(t, 'old.md', `## Test changes\n\n- \`${OLD}\`: renamed and removed a redundant assertion.\n`);
+  assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byOld]), 'the drop listed by the old path');
+  const byNew = writeTempFile(t, 'new.md', `## Test changes\n\n- \`${NEW}\`: renamed and removed a redundant assertion.\n`);
+  assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byNew]), 'the drop listed by the new path');
 });
 
 test('REQ-BLD-045 a passing test edited after a later commit renamed its file is reported', (t) => {
@@ -148,6 +165,7 @@ test('REQ-BLD-045 a passing test edited before a later commit renamed its file i
   const fail = runGate(['--repo', repo, '--base', base, '--head', prHead]);
   assertViolation(fail, 'REQ-BLD-045', new RegExp(`${literal(TITLES[0])}.*was modified`));
   assert.doesNotMatch(fail.stderr, /was removed/, `the renamed file's tests were reported as removed: ${fail.stderr}`);
+  assertReportedOnce(fail, TITLES[0]);
 });
 
 test('REQ-BLD-045 REQ-BLD-046 REQ-BLD-047 a rename that changes no test passes', (t) => {
@@ -165,6 +183,21 @@ test('REQ-BLD-047 a rename of a file that already held a skip marker at the base
   assertNoViolation(runGate(['--repo', repo, '--base', base, '--head', prHead]), 'a rename of a file already holding a skip marker');
 });
 
+test('REQ-BLD-047 a skip marker added in the commit that renames its file is reported and accepted when listed', (t) => {
+  const added = 'REQ-DEMO-305 skipped with the rename';
+  const { repo, base } = renameRepo(t, 'feature/rename-and-skip');
+  const withSkip = suite(TITLES, -1, [`test.skip('${added}', () => {`, '  assert.ok(true);', '});']);
+  const prHead = renameCommit(repo, OLD, NEW, 'test: rename the suite and add a skipped test', withSkip);
+
+  const fail = runGate(['--repo', repo, '--base', base, '--head', prHead]);
+  assertViolation(fail, 'REQ-BLD-047', new RegExp(literal(added)));
+
+  const byTitle = writeTempFile(t, 'skip-title.md', `## Test changes\n\n- \`${added}\`: placeholder for a planned case.\n`);
+  assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byTitle]), 'the skip listed by title');
+  const byNew = writeTempFile(t, 'skip-new.md', `## Test changes\n\n- \`${NEW}\`: renamed and added a planned skipped case.\n`);
+  assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byNew]), 'the skip listed by the new path');
+});
+
 test('REQ-BLD-045 a rename and test edit that reached the branch only through a merge of main is skipped with its stdout line', (t) => {
   const { repo } = renameRepo(t, 'feature/merge-main-rename');
   commitFiles(repo, { 'src/feature.txt': 'branch work\n' }, 'feat: unrelated branch work');
@@ -176,5 +209,8 @@ test('REQ-BLD-045 a rename and test edit that reached the branch only through a 
 
   const r = runGate(['--repo', repo, '--base', git(repo, ['rev-parse', 'main']), '--head', prHead]);
   assertNoViolation(r, "main's rename and edit, once merged");
+  assert.deepEqual(linesNaming(r.stderr, TITLES[0]), [], `main's edit was reported on stderr: ${r.stderr}`);
   assertSkipped(r, 'REQ-BLD-045', NEW, new RegExp(`"${literal(TITLES[0])}"`));
+  const oldSkips = r.stdout.split(/\r?\n/).filter((line) => line.startsWith(`ci:test-integrity: skipped REQ-BLD-045 ${OLD}: `));
+  assert.deepEqual(oldSkips, [], `expected no skip line under the old path: ${r.stdout}`);
 });
