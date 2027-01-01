@@ -1686,7 +1686,7 @@
       "supersedes_back": []
     },
     "D2f16-045": {
-      "active": true,
+      "active": false,
       "by": "commander",
       "date": "2026-12-31",
       "id": "D2f16-045",
@@ -1698,6 +1698,34 @@
         "REQ-AGT-004"
       ],
       "rationale": "Omitting the field is the simplest way to grant every tool and leaves no list to maintain as Antigravity adds tools. It replaces the explicit lists, which limited each agent to the names written down.",
+      "superseded_by": "D2f16-046",
+      "supersedes_back": []
+    },
+    "D2f16-046": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-046",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "A launch probe on `agy` 1.6.6 showed that a definition without the field held no write, edit, shell or delegation tool, so omission does not grant every tool on the installed build. A named base set gives every agent the tools its work needs, and an agent type that needs more says so in its own list.",
+      "superseded_by": null,
+      "supersedes_back": [
+        "D2f16-045"
+      ]
+    },
+    "D2f16-047": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-31",
+      "id": "D2f16-047",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "The two roles have saved prompts and profiles that instructions already dispatch, so generating them at once fixes the original miss without waiting for two more RFCs. `researcher` and `code-agent` have no saved prompt yet, so each is designed in its own RFC.",
       "superseded_by": null,
       "supersedes_back": []
     },
