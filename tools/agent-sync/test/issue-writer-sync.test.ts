@@ -534,15 +534,14 @@ test('REQ-ISS-016 environment: real CLI agents:sync --check and lint:instruction
     assert.ok(bytes <= 24_000, `.agents/rules/${file} is ${bytes} bytes (limit 24,000)`);
   }
 
-  // Verify docs/engineering/context-profiles.md lists issue-writer and code-agent with their 360,000 budgets; a budget is
-  // soft (REQ-HRN-294), so Room may be negative while agents:sync --check above still exits 0.
+  // Verify docs/engineering/context-profiles.md lists issue-writer <= 360,000 and code-agent <= 360,000 (superseded REQ-HRN-254).
   const profilesDoc = readRel(REPO_ROOT, 'docs/engineering/context-profiles.md');
   assert.match(
     profilesDoc,
-    /\|\s*`issue-writer`\s*\|\s*(\d+)\s*\|\s*360000\s*\|\s*(-?\d+)\s*\|/,
-    'context-profiles.md must list issue-writer with its 360000 budget',
+    /\|\s*`issue-writer`\s*\|\s*(\d+)\s*\|\s*360000\s*\|\s*(\d+)\s*\|/,
+    'context-profiles.md must list issue-writer within 360000 budget',
   );
-  assert.match(profilesDoc, /\|\s*`code-agent`\s*\|\s*(\d+)\s*\(max area\)\s*\|\s*360000\s*\|\s*(-?\d+)\s*\|/, 'code-agent must list its 360000 budget');
+  assert.match(profilesDoc, /\|\s*`code-agent`\s*\|\s*(\d+)\s*\(max area\)\s*\|\s*360000\s*\|\s*(\d+)\s*\|/, 'code-agent must stay within 360000 budget');
 
   // Verify docs/engineering/rule-checks.md lists ISS-1 through ISS-5 under build.
   const ruleChecksDoc = readRel(REPO_ROOT, 'docs/engineering/rule-checks.md');
