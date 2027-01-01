@@ -728,6 +728,59 @@ test('REQ-BLD-275 dependency-gate exits 2 naming the endpoint and HTTP 500 when 
   assert.equal(requests(r, WS_GLOBAL).length, 4, show(r));
 });
 
+test('REQ-BLD-275 dependency-gate names the version order as the one failed fast-track condition for a 10-day-old ws 8.23.4 whose merge-base lockfile version reads 8.23, which is no exact version to order it against', async (t) => {
+  // Synthetic: the merge-base lockfile holds ws at the two-part text 8.23, so "strictly higher" cannot be decided for 8.23.4.
+  const r = await run(scopedPr(t, 'ws', 'ws', ['8.23.0'], { ws: '8.23' }, { ws: '8.23.4' }), wsRoutes({ osv: osvRecorded() }), wsRecorded());
+  // REQ-BLD-275: exit 1 naming package, version, both timestamps, approved versions, the fast-track condition that failed (the row's
+  // own words for it are "version order") and the narrower remedy.
+  assert.ok(rejects275(r, 'ws@8.23.4', '8.23.0', /version order/i), show(r));
+  // REQ-BLD-275 names the condition that failed: no other condition's own words stand beside it.
+  assert.ok(namesNoOther275(r, 'ws@8.23.4', /version order/i), show(r));
+});
+
+type Cli = { code: number; out: string[]; err: string[]; calls: string[] };
+/** Runs the CLI entry (`main`) over `ctx` with the injected fetch; `out` and `err` hold the lines it wrote to stdout and stderr. */
+async function runCli(ctx: RepoCtx, routes: Routes, sources: AdvSources = {}): Promise<Cli> {
+  const [calls, adv, out, err]: [string[], AdvCall[], string[], string[]] = [[], [], [], []];
+  const deps: gate.GateDeps = {
+    fetch: mockFetch(routes, sources, calls, adv),
+    now: () => NOW,
+    sleep: async () => {},
+    stdout: (text) => out.push(text),
+    stderr: (text) => err.push(text),
+  };
+  const code = await gate.main(['--base', ctx.base, '--head', ctx.head, '--repo', ctx.repo], ctx.repo, CLEAN_ENV, deps);
+  const lines = (chunks: string[]): string[] => chunks.join('').split('\n');
+  return { code, out: lines(out), err: lines(err), calls };
+}
+const showCli = (c: Cli): string => `exit ${c.code}\nstdout:\n${c.out.join('\n')}\nstderr:\n${c.err.join('\n')}\nrequests:\n${c.calls.join('\n')}`;
+
+test('REQ-BLD-275 dependency-gate reports on a line naming the endpoint and HTTP 404 that the repository a fast-track candidate packument names answered no advisory list, while the ws 8.23.4 move still passes on the recorded OSV fix (exit 0) and still fails naming ws@8.23.4 when nothing names a fix (exit 1)', async (t) => {
+  const log = caseLog();
+  const ctx = wsPr(t, '8.23.0', '8.23.4');
+  const endpoint = `${GH}/repos/websockets/ws/security-advisories`;
+  // Synthetic: the reviewed global list is empty and the websockets/ws repository list answers HTTP 404.
+  const sources: AdvSources = { [WS_REPO]: httpStatus(404) };
+  // RFC-0005 REQ-HRN-071: code that replaces a missing value with a default (here an absent advisory list read as an empty one)
+  // reports it where the operator sees it. The line names the endpoint and the status; its wording and its stream are free.
+  const noted = (c: Cli): boolean => [...c.out, ...c.err].some((line) => line.includes(endpoint) && /\b404\b/.test(line));
+
+  // The recorded OSV records rate the fix high, so the move is fast-tracked as before: REQ-BLD-275's outcome stays exit 0.
+  const admitted = await runCli(ctx, wsRoutes({ osv: osvRecorded() }), sources);
+  log.expect('the OSV record names the fix: exit 0', admitted.code === 0, showCli(admitted));
+  log.expect(`the OSV record names the fix: a line names ${endpoint} and 404`, noted(admitted), showCli(admitted));
+
+  // No source names a fix, so the move is rejected as before: REQ-BLD-275's outcome stays exit 1, naming the package and version.
+  const rejected = await runCli(ctx, wsRoutes(), sources);
+  log.expect(
+    'no source names a fix: exit 1 naming ws@8.23.4',
+    rejected.code === 1 && rejected.err.some((line) => line.includes('ws@8.23.4')),
+    showCli(rejected),
+  );
+  log.expect(`no source names a fix: a line names ${endpoint} and 404`, noted(rejected), showCli(rejected));
+  log.done();
+});
+
 // ================================================================================================================================
 // REQ-BLD-277 (TC-0008-117, D2f16-012, D2f16-043): the advisory block on toolchain pin changes. The advisory lists are the
 // recording unless a case builds its own; Release feeds, packuments and commit SHAs other than upstream's two are synthetic.
@@ -1062,6 +1115,142 @@ test('REQ-BLD-277 dependency-gate exits 2 naming the endpoint and the status whe
       log.expect(`${label} HTTP ${status}: ${attempts} request(s)`, requests(r, key).length === attempts, show(r));
     }
   }
+  log.done();
+});
+
+test('REQ-BLD-277 dependency-gate exits 2 naming the endpoint and HTTP 404, unretried, when the cli/cli repository list of a changed gh pin returns HTTP 404, also in a pull request that moves a 10-day-old version-scoped package whose packument names cli/cli', async (t) => {
+  const log = caseLog();
+  // Synthetic: a package whose packument names the gh pin's own repository, held under a version-scoped entry, and its feeds.
+  const PKG = 'synthetic-gh-kit';
+  const endpoint = `${GH}/repos/cli/cli/security-advisories`;
+  const scoped = (p: PinsDoc): void => {
+    p.approvedPackages[PKG] = { record: REC('gh'), versions: ['1.4.0'], reason: 'D2f16-014' };
+  };
+  const base: Files = { '.github/tool-pins.json': pins(scoped), 'package-lock.json': lock({ [PKG]: '1.4.0' }) };
+  const headPins = pins((p) => {
+    scoped(p);
+    p.tools.gh.version = '2.108.0';
+  });
+  const routes: Routes = {
+    ...ghRoutes('2.108.0'),
+    [`${NPM}/${PKG}`]: packument(PKG, 'cli/cli', { '1.4.0': OLD, '1.4.1': D10 }),
+    [OSV]: { body: { vulns: [] } },
+  };
+  const sources: AdvSources = { 'repo:cli/cli': httpStatus(404) };
+  // REQ-BLD-277: "a request that fails follows REQ-BLD-233's retries and exit 2, an HTTP 404 exiting 2 unretried"; REQ-BLD-233's
+  // exit 2 names the endpoint and the HTTP status.
+  const exits2 = (r: Run): boolean => r.res.exitCode === 2 && r.res.violations.some((v) => v.includes(endpoint) && v.includes('404'));
+
+  const pinAlone = await run(makeRepo(t, base, { '.github/tool-pins.json': headPins }), routes, sources);
+  log.expect(`the gh pin alone: exit 2 naming ${endpoint} and 404`, exits2(pinAlone), show(pinAlone));
+  log.expect('the gh pin alone: one request for the repository list', requests(pinAlone, 'repo:cli/cli').length === 1, show(pinAlone));
+
+  // The lockfile entry is read first and, as a fast-track candidate, asks for the same repository list (REQ-BLD-275). What that
+  // read makes of the HTTP 404 does not change the pin's own read: the pin's repository list is absent, so the gate exits 2.
+  const both = await run(makeRepo(t, base, { '.github/tool-pins.json': headPins, 'package-lock.json': lock({ [PKG]: '1.4.1' }) }), routes, sources);
+  log.expect(`the gh pin beside the package move: exit 2 naming ${endpoint} and 404`, exits2(both), show(both));
+  // Unretried: at most one request for each of the two reads of the list, where a retried read would send four.
+  const sent = requests(both, 'repo:cli/cli').length;
+  log.expect('the gh pin beside the package move: the HTTP 404 is not retried', sent >= 1 && sent <= 2, show(both));
+  log.done();
+});
+
+test('REQ-BLD-277 dependency-gate exits 2 naming the endpoint and the bound of 100 pages when the repository list or the reviewed global list keeps answering a Link rel="next" header past its 100th page', async (t) => {
+  const log = caseLog();
+  const ctx = cqlPr(t, CQL.v4397);
+  const endpoints: Array<[string, string, string]> = [
+    ['the repository list', CQL_REPO, `${GH}/repos/github/codeql-action/security-advisories`],
+    ['the reviewed global list', CQL_GLOBAL, `${GH}/advisories`],
+  ];
+  for (const [label, key, endpoint] of endpoints) {
+    // Synthetic: 150 empty pages, each but the last sent with a Link rel="next" header. No request sleeps or is retried.
+    const r = await run(ctx, cqlRoutes(), { ...cqlRecorded(), [key]: { pages: Array.from({ length: 150 }, () => []) } });
+    // RFC-0005 REQ-HRN-071: a validator that refuses input (a list it stops reading) reports the item and the reason; the exit 2
+    // and the endpoint follow REQ-BLD-277's failed request (REQ-BLD-233).
+    log.expect(
+      `${label}: exit 2 naming ${endpoint} and 100 pages`,
+      r.res.exitCode === 2 && r.res.violations.some((v) => v.includes(endpoint) && /\b100 pages\b/.test(v)),
+      show(r),
+    );
+  }
+  log.done();
+});
+
+test('REQ-BLD-277 dependency-gate exits 2 naming the endpoint when the repository list or the reviewed global list answers HTTP 200 with a JSON object in place of an array', async (t) => {
+  const log = caseLog();
+  const ctx = cqlPr(t, CQL.v4397);
+  const endpoints: Array<[string, string, string]> = [
+    ['the repository list', CQL_REPO, `${GH}/repos/github/codeql-action/security-advisories`],
+    ['the reviewed global list', CQL_GLOBAL, `${GH}/advisories`],
+  ];
+  for (const [label, key, endpoint] of endpoints) {
+    // Synthetic: an object body where upstream sends an array of advisories.
+    const r = await run(ctx, cqlRoutes(), { ...cqlRecorded(), [key]: { body: { message: 'synthetic object body' } } });
+    // RFC-0005 REQ-HRN-071: the report names the item (the endpoint) and the reason (the body is no array).
+    log.expect(
+      `${label}: exit 2 naming ${endpoint} and the array`,
+      r.res.exitCode === 2 && r.res.violations.some((v) => v.includes(endpoint) && /array/i.test(v)),
+      show(r),
+    );
+  }
+  log.done();
+});
+
+test('REQ-BLD-277 dependency-gate exits 2 naming the endpoint when the first page of the repository list links to a next page on another host, printing that URL only in rejected-value form and sending no request to that host', async (t) => {
+  const log = caseLog();
+  const ctx = cqlPr(t, CQL.v4397);
+  const endpoint = `${GH}/repos/github/codeql-action/security-advisories`;
+  // Synthetic next URLs: another host (with a # and a vertical bar, which the rejected-value form escapes) and a host that only
+  // begins with api.github.com.
+  const cases: Array<[string, string]> = [
+    ['another host', 'https://advisories.example.invalid/next?page=2#a|b'],
+    ['a host that begins with api.github.com', 'https://api.github.com.example.invalid/advisories?page=2'],
+  ];
+  for (const [label, next] of cases) {
+    const r = await run(ctx, cqlRoutes(), { ...cqlRecorded(), [CQL_REPO]: { body: [], headers: { link: `<${next}>; rel="next"` } } });
+    // RFC-0005 REQ-HRN-071 (the report names the item and the reason) and REQ-BLD-270's rejected-value form for every
+    // upstream-derived string a line prints.
+    log.expect(
+      `${label}: exit 2 naming ${endpoint} and the URL as ${rejectedForm(next)}`,
+      r.res.exitCode === 2 && r.res.violations.some((v) => v.includes(endpoint) && v.includes(rejectedForm(next))),
+      show(r),
+    );
+    const bare = r.res.violations.map((v) => v.replaceAll(rejectedForm(next), ''));
+    log.expect(
+      `${label}: the URL appears only in rejected-value form`,
+      bare.every((v) => !v.includes('example.invalid')),
+      show(r),
+    );
+    // The token and the advisory reads stay on api.github.com: the linked host is never asked.
+    log.expect(
+      `${label}: no request is sent to the linked host`,
+      r.calls.every((u) => !u.includes('example.invalid')),
+      show(r),
+    );
+  }
+  log.done();
+});
+
+test('REQ-BLD-277 dependency-gate exits 1 naming the pin, the version in rejected-value form and the remedy for a gh re-pin to 2.108.0.1, a version it cannot compare with the range of a counted entry, and passes that re-pin when no entry counts', async (t) => {
+  const log = caseLog();
+  const VERSION = '2.108.0.1';
+  const ctx = ghPr(t, VERSION);
+  // Synthetic repository advisories for cli/cli, each served alone: an entry filed under the pin's module path, which counts, and
+  // the same entry filed under another package, which does not.
+  const one = (name: string): AdvSources => ({ 'repo:cli/cli': [repoAdv('GHSA-aaaa-bbbb-cccc', [repoVuln(name, 'go', '>= v2.10.0', 'v2.106.0')])] });
+
+  const counted = await run(ctx, ghRoutes(VERSION), one('github.com/cli/cli'));
+  // RFC-0005 REQ-HRN-071 (the report names the item, the reason and the action), REQ-BLD-270's rejected-value form and D40ff-008
+  // (the remedy and the rerun of pr.yml).
+  log.expect(
+    `a counted entry: exit 1 naming gh, ${rejectedForm(VERSION)} and the remedy`,
+    counted.res.exitCode === 1 &&
+      counted.res.violations.some((v) => has(v, /\bgh\b/) && v.includes(rejectedForm(VERSION)) && /remediation/i.test(v) && v.includes('pr.yml')),
+    show(counted),
+  );
+  // REQ-BLD-277 blocks a version that a counted entry covers; with no counted entry there is nothing to compare the version with.
+  const uncounted = await run(ctx, ghRoutes(VERSION), one('github.com/another/tool'));
+  log.expect('no counted entry: exit 0', uncounted.res.exitCode === 0, show(uncounted));
   log.done();
 });
 
