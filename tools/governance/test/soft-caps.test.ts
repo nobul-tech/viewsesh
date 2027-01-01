@@ -632,6 +632,13 @@ test('REQ-HRN-071 REQ-GOV-078 a write run that skips an unparsable governance-in
     return added[0];
   };
 
+  /** The skipped entry's position in overflows, as the agent-sync check names a row number. */
+  const ENTRY_POSITION = /entry\s*#?\s*\d+|index\s*\d+|overflows\[\d+\]/i;
+  /** Cross-negative: the warning names only its own reason, not another case's reason keyword. */
+  const lacksOtherReasons = (label: string, w: string, others: readonly RegExp[]): void => {
+    for (const re of others) assert.doesNotMatch(w, re, `REQ-HRN-071 ${label}: the warning names only its own reason, not ${re}; got ${w}`);
+  };
+
   // Each case is a subtest, so each reports its own result; every write run regenerates the index,
   // so a failing case leaves the next one a clean start.
 
@@ -640,6 +647,7 @@ test('REQ-HRN-071 REQ-GOV-078 a write run that skips an unparsable governance-in
     const w = skipWarning('unparsable index', () => writeRel(root, INDEX, '{ "overflows": [ RAWTEXT-unparsable\n'), true);
     assertFacts('REQ-HRN-071', 'unparsable index', w, [], [INDEX, /pars|JSON|read/i, /since/i, /HEAD/, /commit/i]);
     assert.equal(w.includes('RAWTEXT-unparsable'), false, 'REQ-HRN-071 unparsable index: the warning leaves out the raw file text');
+    lacksOtherReasons('unparsable index', w, [/array/i, /duplicate|repeat/i]);
   });
 
   // (2) overflows is not an array: every entry is lost and its since is rewritten from HEAD.
@@ -654,6 +662,7 @@ test('REQ-HRN-071 REQ-GOV-078 a write run that skips an unparsable governance-in
     );
     assertFacts('REQ-HRN-071', 'non-array overflows', w, [], [INDEX, /array/i, /since/i, /HEAD/, /commit/i]);
     assert.equal(w.includes('RAWKEY-nonarray'), false, 'REQ-HRN-071 non-array overflows: the warning leaves out the raw value');
+    lacksOtherReasons('non-array overflows', w, [/duplicate|repeat/i, /\bpars/i]);
   });
 
   // (3) An entry that is not an object.
@@ -666,8 +675,9 @@ test('REQ-HRN-071 REQ-GOV-078 a write run that skips an unparsable governance-in
         }),
       false,
     );
-    assertFacts('REQ-HRN-071', 'entry not an object', w, [], [INDEX, /entry/i, /object/i]);
+    assertFacts('REQ-HRN-071', 'entry not an object', w, [], [INDEX, /entry/i, /object/i, ENTRY_POSITION, /commit/i]);
     assert.equal(w.includes('RAWTEXT-entry'), false, 'REQ-HRN-071 entry not an object: the warning leaves out the raw entry');
+    lacksOtherReasons('entry not an object', w, [/duplicate|repeat/i, /\bpars/i]);
   });
 
   // (4) An entry without a string subject.
@@ -680,7 +690,8 @@ test('REQ-HRN-071 REQ-GOV-078 a write run that skips an unparsable governance-in
         }),
       false,
     );
-    assertFacts('REQ-HRN-071', 'entry without a string subject', w, [], [INDEX, /entry/i, /subject/i]);
+    assertFacts('REQ-HRN-071', 'entry without a string subject', w, [], [INDEX, /entry/i, /subject/i, ENTRY_POSITION, /commit/i]);
+    lacksOtherReasons('entry without a string subject', w, [/duplicate|repeat/i, /\bpars/i]);
   });
 
   // (5) An entry that repeats a subject.
@@ -693,7 +704,8 @@ test('REQ-HRN-071 REQ-GOV-078 a write run that skips an unparsable governance-in
         }),
       false,
     );
-    assertFacts('REQ-HRN-071', 'repeated subject', w, [], [INDEX, subject, /duplicate|repeat/i]);
+    assertFacts('REQ-HRN-071', 'repeated subject', w, [], [INDEX, subject, /duplicate|repeat/i, /commit/i]);
+    lacksOtherReasons('repeated subject', w, [/object/i, /\bpars/i, /array/i]);
   });
 });
 

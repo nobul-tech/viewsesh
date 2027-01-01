@@ -793,6 +793,10 @@ test('REQ-HRN-071 REQ-HRN-295 a write run that skips an ## Overflows table with 
   const namesSubjectOrRow = (label: string, w: string): void => {
     assert.ok(w.includes(subject) || /\brow\s*#?\s*\d+/i.test(w), `REQ-HRN-071 ${label}: the warning names the subject or the row number; got ${w}`);
   };
+  /** Cross-negative: the warning names only its own reason, not another case's reason keyword. */
+  const lacksOtherReasons = (label: string, w: string, others: readonly RegExp[]): void => {
+    for (const re of others) assert.doesNotMatch(w, re, `REQ-HRN-071 ${label}: the warning names only its own reason, not ${re}; got ${w}`);
+  };
 
   // Each case is a subtest, so each reports its own result; every write run regenerates the table,
   // so a failing case leaves the next one a clean start.
@@ -803,6 +807,7 @@ test('REQ-HRN-071 REQ-HRN-295 a write run that skips an ## Overflows table with 
     namesSubjectOrRow('changed header', header);
     assertFacts('REQ-HRN-071', 'changed header', header, [], [/header/i, /since/i, /HEAD/, /commit/i, CP]);
     assert.equal(header.includes('Started at'), false, 'REQ-HRN-071 changed header: the warning leaves out the raw header text');
+    lacksOtherReasons('changed header', header, [/empty/i, /duplicate|repeat/i]);
   });
 
   // (2) An empty Subject: the row is skipped and the subject's Since is rewritten from HEAD.
@@ -810,12 +815,24 @@ test('REQ-HRN-071 REQ-HRN-295 a write run that skips an ## Overflows table with 
     const empty = skipWarning('empty Subject', () => editOverflowRow(dir, subject, (parts) => setPart(parts, 1, '')), true);
     namesSubjectOrRow('empty Subject', empty);
     assertFacts('REQ-HRN-071', 'empty Subject', empty, [], [/empty|missing/i, /since/i, /HEAD/, /commit/i, CP]);
+    lacksOtherReasons('empty Subject', empty, [/header/i, /duplicate|repeat/i]);
   });
 
-  // (3) A repeated Subject: the second row is skipped.
+  // (3) A repeated Subject: the second row is skipped and the kept row keeps its Since.
   await t.test('repeated Subject', () => {
-    const repeated = skipWarning('repeated Subject', () => plantOverflowRow(dir, subject, subject), false);
-    assertFacts('REQ-HRN-071', 'repeated Subject', repeated, [], [subject, /duplicate|repeat/i]);
+    let keptSince: string | undefined;
+    const repeated = skipWarning(
+      'repeated Subject',
+      () => {
+        keptSince = readOverflows(dir)?.[0]?.since;
+        plantOverflowRow(dir, subject, subject);
+      },
+      false,
+    );
+    assert.ok(keptSince !== undefined && keptSince !== '', 'fixture precondition: the row had a Since before the repeated row was planted');
+    assert.equal(readOverflows(dir)?.[0]?.since, keptSince, 'REQ-HRN-295 repeated Subject: the kept row keeps the Since it had before the edit');
+    assertFacts('REQ-HRN-071', 'repeated Subject', repeated, [], [subject, /duplicate|repeat/i, /commit/i, CP]);
+    lacksOtherReasons('repeated Subject', repeated, [/header/i, /empty/i]);
   });
 
   // (4) --check names a changed header instead of reporting only a missing row.
@@ -826,7 +843,7 @@ test('REQ-HRN-071 REQ-HRN-295 a write run that skips an ## Overflows table with 
     const check = runSync(dir, { check: true });
     assert.equal(check.ok, false, 'REQ-HRN-295 --check with a changed header exits 1');
     assert.equal(fs.readFileSync(cpPath, 'utf8'), onDisk, 'REQ-HRN-295 --check with a changed header writes nothing');
-    assertFacts('REQ-HRN-071', '--check changed header', check.errors.join('\n'), [], [/header/i, CP]);
+    assertFacts('REQ-HRN-071', '--check changed header', check.errors.join('\n'), [], [/header/i, CP, /agents:sync|rerun|commit/i]);
   });
 });
 
