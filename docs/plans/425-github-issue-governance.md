@@ -241,7 +241,7 @@ reviews and merge:
   `tools/agent-sync/src/sync.ts`, wire OpenCode V2's in-process TypeScript
   plugin to `evaluateIssuePreflight`, and enroll Codex and OpenCode in
   `tools/harness-eval/src/{eval,scheduled,status}.ts` to complete five-harness
-  behavioral proof (`REQ-ISS-018`, `017`, `REQ-HOK-605`, `607`, `610`).
+  behavioral proof (`REQ-ISS-017`, `018`, `REQ-HOK-605`, `607`, `610`).
   Five-harness proof features remain `failing` in `docs/features.json` until
   all five harnesses pass (`P8`).
 

@@ -250,9 +250,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 ## Answering review findings
 
 The next review round reads every sentence you add as first-round text. In
-five RFC review loops on 2026-12-30 and 2026-12-31, 384 of the 431 findings
-raised in rounds 2 and later sat in text the previous revision had added or
-reworded, most of it new mechanisms, procedures and hardening clauses. Answer
+six RFC review loops ([research note 2f16-23][note]), 384 of the 431 finding
+rows raised in rounds 2 and later sat in text the previous revision had added
+or reworded, most of it new mechanisms, procedures and hardening clauses. Answer
 findings with as little new normative text as their resolution conditions
 allow, and give the text you do add the checks below.
 
@@ -359,6 +359,7 @@ After your edits and before you write the Disposition Ledger:
 
 [rollout]: ../../rfcs/0016-change-delivery-lifecycle.md#decision-rollout
 [sources]: ../../rfcs/0021-developer-experience-and-releases.md#sources-standard
+[note]: ../../docs/research/2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md
 
 ## Context profile: rfc-writer
 

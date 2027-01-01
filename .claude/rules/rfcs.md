@@ -11,8 +11,8 @@ paths:
 
 Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `docs/engineering/rfc-summary.md`, `docs/engineering/active-decisions.md` and
-`agents/prompts/rfc-writer.md` first, which the generated `rfc-writer` agent
-already holds (`P12`, `P17`, `P19`, `P20`, `P25`;
+`agents/prompts/rfc-writer.md` first; the generated `rfc-writer` agent holds
+the prompt (`P12`, `P17`, `P19`, `P20`, `P25`;
 `D7141-003`, `041`, `056`, `071`, `125`, `157`, `D40ff-008`, `D65ce-039`,
 `064`, `D8326-016`, `024`, `D8efc-001`, `002`, `D2ffd-001`, `002`, `004`,
 `D1062-001`, `002`, `006`). Follow

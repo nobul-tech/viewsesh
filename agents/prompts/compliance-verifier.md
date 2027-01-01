@@ -18,6 +18,9 @@ issue `#476` lands its record template (`RFC-0000` `REQ-GOV-030`). Leave
 target repository edits to the author and `git add`, `commit` and `push` to
 the calling session or mission (`D8efc-002`, `REQ-HRN-187`).
 
+v1.14 (2027-01-01, `#475`): cites `REQ-HRN-187` in place of superseded
+`REQ-HRN-183` and adds the `.grok/` and `.opencode/` generated directories to
+the trigger paths and step 5's generated-artifact match.
 v1.13 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): records file-write
 permission with calling-session commit ownership (`D8efc-002`, `REQ-HRN-187`)
 and the interim record rule (verdicts in the hand-back and pull request body,

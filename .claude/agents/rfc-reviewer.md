@@ -25,6 +25,9 @@ mission, Markdown formatting and link fixes to
 audits to [compliance-verifier.md](compliance-verifier.md) and code/test
 review (`REQ-PRC-010`, `REQ-PRC-134`) to [code-reviewer.md](code-reviewer.md).
 
+v2.8 (2027-01-01, `#475`): cites `REQ-HRN-186` and `REQ-HRN-187` in place of
+superseded `REQ-HRN-179` and `183`, names `agent:rfc-writer` and names the
+context profile this definition already holds instead of linking it.
 v2.7 (2026-12-31, mission M3159-002-r4-rfc0000-delta, `#426`): takes the
 supplement the target's `## Alternatives` cites as input and applies the
 halts per RFC in synchronized rounds.

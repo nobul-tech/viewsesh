@@ -57,8 +57,8 @@ relationships diagram (session 2432).
 
 1. [Hook-writer skill](../skills/hook-writer/SKILL.md) for the step-by-step
    authoring and qualification procedure.
-2. The hook-writer context profile, which this definition already holds after
-   the prompt, for the required reading set and selection rules.
+2. The hook-writer context profile, appended after this prompt in each
+   generated definition, for the required reading set and selection rules.
 3. [RFC-0017](../../rfcs/0017-harness-engineering.md) for the shared hook
    lifecycle, eleven-element hook RFC template (`Df9cf-055`), artifact
    categories and qualification gates.
@@ -92,11 +92,11 @@ relationships diagram (session 2432).
 ## Activation boundary
 
 This file, together with [agents/skills/hook-writer/SKILL.md](../skills/hook-writer/SKILL.md)
-and the hook-writer context profile, establishes the canonical `hook-writer`
-role definition. `npm run agents:sync` generates the native `hook-writer`
-definitions from the roster `agents/agent-types.json`; separate native launch
-evidence on each surface remains tracked under issue `#354` and
-`REQ-HRN-174`.
+and the hook-writer context profile (`agents/profiles/hook-writer.md`),
+establishes the canonical `hook-writer` role definition. `npm run agents:sync`
+generates the native `hook-writer` definitions from the roster
+`agents/agent-types.json`; separate native launch evidence on each surface
+remains tracked under issue `#354` and `REQ-HRN-174`.
 
 ## Operating limits
 

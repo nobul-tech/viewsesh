@@ -15,7 +15,7 @@
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
 | `researcher` | 6578 | 225000 | 218422 | {brief}, {named} |
 | `hook-writer` | 55136 | 360000 | 304864 | {brief}, {named} |
-| `issue-writer` | 75559 | 360000 | 284441 | {brief} |
+| `issue-writer` | 75575 | 360000 | 284425 | {brief} |
 
 ## session-commander
 
@@ -325,8 +325,8 @@ RFC-0041 and RFC-0042.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `agents/skills/issue-writer/SKILL.md` | 5182 |
+| `agents/skills/issue-writer/SKILL.md` | 5198 |
 | `docs/engineering/rfcs/0041-github-issue-governance-reference.md` | 28710 |
 | `rfcs/0041-github-issue-governance.md#Requirements` | 41667 |
 
-Read-in-full total: 75559 chars | Budget: 360000 chars | Room: 284441 chars
+Read-in-full total: 75575 chars | Budget: 360000 chars | Room: 284425 chars

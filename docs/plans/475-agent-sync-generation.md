@@ -8,6 +8,9 @@ write-permission and review-record work of [#426][426], now merged.
 Move this file to `docs/plans/completed/` once [#475][475] closes
 (`REQ-PRC-100`, `D65ce-045`).
 
+v1.12 (2027-01-01): independent doc review: "RFC structure", the task
+table and the [#354][354] line name RFC-0044 and follow `D2f16-047`
+(agent RFCs for `researcher` and `code-agent` only); cosmetic fixes.
 v1.11 (2027-01-01): adds "The generator change" below: the amendment of
 RFC-0005 and RFC-0041 and its review closed by ruling, the committed
 failing tests and their review, what the generator change implements by
@@ -61,7 +64,8 @@ v1.0 (2026-12-31): initial plan from the read-only audit of
   the generator, checks and fixes below.
 - [#354][354] (v0.0): migrates the repository hooks to one responsibility
   per command across all harnesses; its build step adds the named
-  `hook-writer` agent, which this work delivers under its own agent RFC.
+  `hook-writer` agent, which the first pull request of this work generates
+  (`D2f16-047`).
 - [#431][431] (v0.0): adds OpenCode under RFC-0039 and keeps its plugin and
   permission keys; this work generates the OpenCode agent definitions.
 - [#479][479] (v0.0, blocked by #475): leave prompt version history out of
@@ -86,7 +90,6 @@ v1.0 (2026-12-31): initial plan from the read-only audit of
 - [#525][525], [#530][530] and [#531][531]: held review findings per RFC,
   earlier reports for later review rounds, and review round caps in the RFC
   process; the RFC reviews of this work follow the decisions behind them.
-
 - [#546][546] (v0.0): queues fifteen non-blocking findings from the Round
   3 review of RFC-0044 for its next amendment, which applies each one
   under `rfc-reviewer` review.
@@ -178,29 +181,28 @@ Live probes on the maintainer's Mac (2026-12-31):
 
 ## RFC structure
 
-- **Master agent RFC** (Proposed, requirement area `REQ-AGT`; its number,
-  the next free one, enters `rfcs/README.md` with the RFC file): the roster
-  rules
-  (one roster file under `agents/` as the source of generated types), the
-  per-harness mechanics (directory, frontmatter,
-  tool grant form, model field and value form for Claude Code, Cursor editor
-  and agent CLI, Antigravity, Codex and OpenCode), dispatch coverage, the
-  self-read rule, the `subagent-context` pointer and the generator's checks.
-  Its `reference` supplement holds the per-agent RFC template, which the RFC
-  checks and the `rfc-writer` source the way the issue checks source the
-  RFC-0041 reference.
-- **New agent RFCs**, one each from the template, numbered after the
-  master agent RFC as the session commander assigns them: `rfc-writer`, `hook-writer`,
-  `researcher` (the `rfc-reviewer` pass worker) and `code-agent` (test
-  author and implementer). Each holds its role, dispatchers, inputs and
-  outputs, per-harness table and its own test and evaluation plan.
-- **RFC-0005 stays as it is wherever it can** (v1.7): superseded `REQ-HRN-183`
-  already narrowed the read-only clauses of superseded `REQ-HRN-179`,
-  superseded `REQ-HRN-271` and superseded `REQ-HRN-281`, so the master agent
-  RFC supersedes an RFC-0005 row only where its own rows contradict one, and
-  names each such row. `REQ-HRN-174`
-  stays until the `hook-writer` agent RFC takes it over. The
-  five existing types keep their role requirements in RFC-0005 (for example
+- **Master agent RFC** ([RFC-0044](../../rfcs/0044-agent-types.md),
+  Proposed, requirement area `REQ-AGT`): the roster rules (one roster file
+  under `agents/` as the source of generated types), the per-harness
+  mechanics (directory, frontmatter, tool grant form, model field and value
+  form for Claude Code, Cursor editor and agent CLI, Antigravity, Codex and
+  OpenCode), dispatch coverage, the self-read rule, the `subagent-context`
+  pointer and the generator's checks. Its `reference` supplement holds the
+  per-agent RFC template, which the RFC checks and the `rfc-writer` source
+  the way the issue checks source the RFC-0041 reference.
+- **New agent RFCs**, one each from the template, numbered after RFC-0044
+  as the session commander assigns them: `researcher` (the `rfc-reviewer`
+  pass worker) and `code-agent` (test author and implementer). Each holds
+  its role, dispatchers, inputs and outputs, per-harness table and its own
+  test and evaluation plan. `rfc-writer` and `hook-writer` need none
+  (`D2f16-047`).
+- **RFC-0005 stays as it is wherever it can** (v1.7): superseded
+  `REQ-HRN-183` already narrowed the read-only clauses of superseded
+  `REQ-HRN-179`, superseded `REQ-HRN-271` and superseded `REQ-HRN-281`, so
+  the master agent RFC supersedes an RFC-0005 row only where its own rows
+  contradict one, and names each such row. `REQ-HRN-174` stays in RFC-0005,
+  and the first pull request meets it (`D2f16-047`). The five existing
+  types keep their role requirements in RFC-0005 (for example
   `REQ-HRN-041`, `REQ-HRN-045`, `REQ-HRN-068`, `REQ-HRN-181`), and its
   "Antigravity subagents" table and agent rows of "What reaches each agent"
   become pointers to the master agent RFC.
@@ -215,7 +217,7 @@ and its owner's report has been checked against git.
 | Decisions | mission commander | `D2f16-001` to `D2f16-004`, `D2f16-021` and `D2f16-022` committed before any review (done on this branch) |
 | Rebase | mission commander | Done in v1.7: the work is replayed onto `main` after #426 merged, with the six decision rows under one version entry and the derived indexes regenerated |
 | Master agent RFC | `rfc-writer` author (Fable), then `rfc-reviewer` (Fable) | The master agent RFC with its template supplement and the superseding rows; RFC-0005 rows prefixed `Superseded by` (`REQ-GOV-026`); test plan rows with negative controls (`REQ-GOV-029`); `VERDICT: pass` (verdict block); accepted under `D7141-071` before implementation |
-| New agent RFCs | `rfc-writer` author (Fable), then `rfc-reviewer` (Fable), one pair per RFC | Four RFCs from the template, each `VERDICT: pass` (verdict blocks) |
+| New agent RFCs | `rfc-writer` author (Fable), then `rfc-reviewer` (Fable), one pair per RFC | Two RFCs from the template (`researcher`, `code-agent`; `D2f16-047`), each `VERDICT: pass` (verdict blocks) |
 | Failing tests | test author (Opus) | Requirement-named tests fail by assertion, including the requirement-scanning roster test, the dispatch-target scan, the `REQ-HRN-174` failure clause on a fixture without `hook-writer`, the self-read scan over prompts, skills and profiles, and the OpenCode outputs; changed assertions of superseded rows listed for `## Test changes`; no implementation file changed (command, exit status, commit SHA) |
 | Pre-implementation review | independent `code-reviewer` (Opus) | `PRE-IMPL-VERDICT: pass` covering the eight defect checks (`REQ-PRC-134`) |
 | Implementation | implementer (Opus, `code-agent` profile) | The committed tests pass unmodified; roster file, generator, prompts, profiles, skills, rules, hook, `REVIEW.md` rules, `.claude/workflows/doc-review.js` and the drift fixes change; generated outputs for all five harnesses committed (commit SHA) |
@@ -335,9 +337,9 @@ its requirement ID and failing by assertion before any generator change:
 `REQ-AGT-004` is proved by one recorded Antigravity launch, not by a unit
 test; its feature stays `failing`, mapped to [#544][544], until that
 launch passes. The first launch runs on the generator pull request's
-branch before it merges. The change
-claims more than one requirement, so an independent reviewer audits the
-committed tests before implementation (`REQ-PRC-134`).
+branch before it merges. The change claims more than one requirement, so
+an independent reviewer audits the committed tests before implementation
+(`REQ-PRC-134`).
 
 Fixture impact (`REF-0044-03`, "Tests"): once the generator meets
 `REQ-AGT-001`, every existing test that runs sync over a fixture tree and
@@ -357,8 +359,9 @@ roster and the two patterns, and names every changed test for
 - `tools/agent-sync/src/sync.ts`: read the roster in place of `SUBAGENTS`;
   emit `.grok/agents/` and `.opencode/agents/`; write the Antigravity
   `tools` line as the eight base tools plus the entry's
-  `antigravityTools`; write the Claude Code model by type name and no model key
-  for Cursor; add the dispatch, link, restricting-key and agent RFC checks.
+  `antigravityTools`; write the Claude Code model by type name and no model
+  key for Cursor; add the dispatch, link, restricting-key and agent RFC
+  checks.
 - `tools/agent-sync/src/codex.ts`: no model or feature key (as today).
 - `tools/governance/`: the template-heading check of `REQ-AGT-009`.
 - `agents/prompts/rfc-reviewer.md`, `agents/skills/rfc-reviewer/SKILL.md`,
@@ -591,18 +594,18 @@ pull request.
 [426]: https://github.com/nobul-tech/viewsesh/issues/426
 [431]: https://github.com/nobul-tech/viewsesh/issues/431
 [475]: https://github.com/nobul-tech/viewsesh/issues/475
+[479]: https://github.com/nobul-tech/viewsesh/issues/479
+[480]: https://github.com/nobul-tech/viewsesh/issues/480
+[481]: https://github.com/nobul-tech/viewsesh/issues/481
 [491]: https://github.com/nobul-tech/viewsesh/issues/491
 [495]: https://github.com/nobul-tech/viewsesh/issues/495
 [497]: https://github.com/nobul-tech/viewsesh/issues/497
 [498]: https://github.com/nobul-tech/viewsesh/issues/498
-[544]: https://github.com/nobul-tech/viewsesh/issues/544
-[545]: https://github.com/nobul-tech/viewsesh/issues/545
 [522]: https://github.com/nobul-tech/viewsesh/issues/522
 [525]: https://github.com/nobul-tech/viewsesh/issues/525
 [528]: https://github.com/nobul-tech/viewsesh/issues/528
 [530]: https://github.com/nobul-tech/viewsesh/issues/530
 [531]: https://github.com/nobul-tech/viewsesh/issues/531
+[544]: https://github.com/nobul-tech/viewsesh/issues/544
+[545]: https://github.com/nobul-tech/viewsesh/issues/545
 [546]: https://github.com/nobul-tech/viewsesh/issues/546
-[479]: https://github.com/nobul-tech/viewsesh/issues/479
-[480]: https://github.com/nobul-tech/viewsesh/issues/480
-[481]: https://github.com/nobul-tech/viewsesh/issues/481
