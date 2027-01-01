@@ -54271,6 +54271,7 @@
             "tools/agent-hooks/test/test-first.test.ts",
             "tools/agent-sync/test/soft-budgets.test.ts",
             "tools/ci/test/pr-preflight.test.ts",
+            "tools/governance/test/agent-rfc-skeleton.test.ts",
             "tools/governance/test/soft-caps.test.ts",
             "tools/harness-eval/test/validate-cases.test.ts",
             "tools/repo-check/test/harness-hooks.test.ts",

@@ -1,7 +1,10 @@
 // Tests for RFC-0044 REQ-AGT-009 (D2f16-021, D40ff-008), TC-0044-01 cases 09a and 09b and the "Real sources" note:
 // `npm run governance:sync -- --check` reads the skeleton fence of REF-0044-01 from
 // docs/engineering/rfcs/0044-agent-types-reference.md and fails naming a roster-named agent RFC that lacks a skeleton
-// heading, or the supplement when the fence is absent.
+// heading, or the supplement when the fence is absent. It also fails naming the supplement when the roster exists and the
+// supplement is absent, and, under RFC-0005 REQ-HRN-071, prints a `Warning:` notice with item, reason and owning check
+// (REQ-AGT-001 or REQ-AGT-008, `npm run agents:sync -- --check`) for each roster state it leaves to those requirements,
+// exiting 0.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -35,6 +38,16 @@ class Expectations {
     this.ok(run.status !== 0 && run.status !== null && run.status !== 3, `${label}: expected a failing exit, got ${run.status}; stderr:\n${run.stderr}`);
     const hit = run.stderr.split(/\r?\n/).some((line) => needles.every((n) => line.includes(n)));
     this.ok(hit, `${label}: expected one diagnostic line naming ${needles.join(' and ')}; stderr:\n${run.stderr}`);
+  }
+
+  /**
+   * Exit 0 with one `Warning:` line on stdout that holds every needle: the non-failing notice form governance:sync
+   * already prints for advisories (`Warning: <file> [<code>] <message>`).
+   */
+  warnsNaming(label: string, run: Run, needles: readonly string[]): void {
+    this.ok(run.status === 0, `${label}: expected exit 0 with the notice alone, got ${run.status}; stderr:\n${run.stderr}`);
+    const hit = run.stdout.split(/\r?\n/).some((line) => line.startsWith('Warning: ') && needles.every((n) => line.includes(n)));
+    this.ok(hit, `${label}: expected one stdout line starting "Warning: " naming ${needles.join(' and ')}; stdout:\n${run.stdout}`);
   }
 
   assertNone(): void {
@@ -271,5 +284,101 @@ test('REQ-AGT-009 every agent RFC the roster of this repository names holds ever
     for (const heading of wanted) x.ok(found.includes(heading), `${entry.rfc}: lacks the skeleton heading "${heading}"`);
   }
   x.passes('npm run governance:sync -- --check over this repository', governanceSync(REPO_ROOT, ['--check']));
+  x.assertNone();
+});
+
+const SKIP_CODE = 'agent-rfc-skeleton-skipped';
+const OWNING_CHECK = 'npm run agents:sync -- --check';
+
+/** A fixture whose agent RFC holds every skeleton heading, so only the case's own mutation can make the check speak. */
+function seedPassingRepo(t: TestContext): Fixture {
+  const supplement = realSupplement();
+  const skeleton = skeletonLines(supplement);
+  assert.ok(skeleton !== undefined, `premise: ${SUPPLEMENT_REL} holds a four-backtick skeleton fence under REF-0044-01`);
+  return seedRepo(t, supplement, agentRfcFromSkeleton(skeleton));
+}
+
+test('REQ-AGT-009 governance:sync --check fails naming the supplement and agent-rfc-skeleton-missing when the roster exists and the supplement is absent, and passes once it is restored', (t) => {
+  const x = new Expectations();
+  const repo = seedPassingRepo(t);
+  const supplement = repo.read(SUPPLEMENT_REL);
+  fs.rmSync(path.join(repo.root, ...SUPPLEMENT_REL.split('/')));
+  x.ok(fs.existsSync(path.join(repo.root, ...ROSTER_REL.split('/'))), `premise: the fixture holds ${ROSTER_REL}`);
+  governanceSync(repo.root);
+  x.failsNaming('supplement deleted, roster present', governanceSync(repo.root, ['--check']), [SUPPLEMENT_REL, 'agent-rfc-skeleton-missing']);
+
+  // Negative control: the supplement restored; the check passes and reports neither the failure nor a skip notice.
+  repo.write(SUPPLEMENT_REL, supplement);
+  governanceSync(repo.root);
+  const restored = governanceSync(repo.root, ['--check']);
+  x.passes('negative control: governance:sync --check with the supplement restored', restored);
+  const out = `${restored.stdout}\n${restored.stderr}`;
+  x.ok(!out.includes('agent-rfc-skeleton-missing'), `negative control: no agent-rfc-skeleton-missing once restored; output:\n${out}`);
+  x.ok(!out.includes(SKIP_CODE), `negative control: no ${SKIP_CODE} notice on a well-formed roster; output:\n${out}`);
+  x.assertNone();
+});
+
+test('REQ-AGT-009 REQ-HRN-071 governance:sync --check notices an absent roster with item, reason and owning check, and still exits 0', (t) => {
+  const x = new Expectations();
+  const repo = seedPassingRepo(t);
+  fs.rmSync(path.join(repo.root, ...ROSTER_REL.split('/')));
+  governanceSync(repo.root);
+  x.warnsNaming('roster absent', governanceSync(repo.root, ['--check']), [SKIP_CODE, ROSTER_REL, 'missing', OWNING_CHECK, 'REQ-AGT-001']);
+  x.assertNone();
+});
+
+test('REQ-AGT-009 REQ-HRN-071 governance:sync --check notices a roster that does not parse with item, reason and owning check, and still exits 0', (t) => {
+  const x = new Expectations();
+  const repo = seedPassingRepo(t);
+  repo.write(ROSTER_REL, '{ "types": [\n');
+  governanceSync(repo.root);
+  x.warnsNaming('roster not JSON', governanceSync(repo.root, ['--check']), [SKIP_CODE, ROSTER_REL, 'does not parse', OWNING_CHECK, 'REQ-AGT-001']);
+  x.assertNone();
+});
+
+test('REQ-AGT-009 REQ-HRN-071 governance:sync --check notices a roster whose types is not a list with item, reason and owning check, and still exits 0', (t) => {
+  const x = new Expectations();
+  const repo = seedPassingRepo(t);
+  repo.write(ROSTER_REL, `${JSON.stringify({ types: { researcher: { rfc: AGENT_RFC_REL } } }, null, 2)}\n`);
+  governanceSync(repo.root);
+  x.warnsNaming('roster types not a list', governanceSync(repo.root, ['--check']), [SKIP_CODE, ROSTER_REL, 'types', 'not a list', OWNING_CHECK, 'REQ-AGT-001']);
+  x.assertNone();
+});
+
+test('REQ-AGT-009 REQ-HRN-071 governance:sync --check notices a roster entry whose rfc lies outside rfcs/<file>.md with entry, value, reason and owning check, and still exits 0', (t) => {
+  const x = new Expectations();
+  const repo = seedPassingRepo(t);
+  const badRfc = 'docs/agent-researcher.md';
+  repo.write(ROSTER_REL, `${JSON.stringify({ types: [{ name: 'researcher', prompt: 'agents/prompts/researcher.md', rfc: badRfc }] }, null, 2)}\n`);
+  governanceSync(repo.root);
+  x.warnsNaming('entry rfc outside rfcs/<file>.md', governanceSync(repo.root, ['--check']), [
+    SKIP_CODE,
+    ROSTER_REL,
+    'researcher',
+    badRfc,
+    'rfcs/<file>.md',
+    OWNING_CHECK,
+    'REQ-AGT-008',
+  ]);
+  x.assertNone();
+});
+
+test('REQ-AGT-009 REQ-HRN-071 governance:sync --check notices a roster entry whose agent RFC file is absent with entry, path, reason and owning check, and still exits 0', (t) => {
+  const x = new Expectations();
+  const repo = seedPassingRepo(t);
+  // A path the roster names and the tree lacks; rfcs/9001-agent-researcher.md stays so the rfcs/README.md parity holds.
+  const absentRfc = 'rfcs/9002-agent-researcher.md';
+  repo.write(ROSTER_REL, `${JSON.stringify({ types: [{ name: 'researcher', prompt: 'agents/prompts/researcher.md', rfc: absentRfc }] }, null, 2)}\n`);
+  x.ok(!fs.existsSync(path.join(repo.root, ...absentRfc.split('/'))), `premise: the fixture lacks ${absentRfc}`);
+  governanceSync(repo.root);
+  x.warnsNaming('agent RFC file absent', governanceSync(repo.root, ['--check']), [
+    SKIP_CODE,
+    ROSTER_REL,
+    'researcher',
+    absentRfc,
+    'missing',
+    OWNING_CHECK,
+    'REQ-AGT-008',
+  ]);
   x.assertNone();
 });
