@@ -240,6 +240,15 @@ export function word(text: string): RegExp {
   return new RegExp(`(?<![A-Za-z0-9_])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_/])`);
 }
 
+/**
+ * A type named as a word outside any path: like `word`, and a `-`, `.` or `/` on either side does not count, so `researcher`
+ * matches `type researcher` and `researcher.` at the end of a sentence, and not `rfcs/9001-agent-researcher.md` or
+ * `agents/prompts/researcher.md`.
+ */
+export function typeWord(text: string): RegExp {
+  return new RegExp(`(?<![A-Za-z0-9_./-])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_/-]|\\.[A-Za-z0-9_])`);
+}
+
 /** A line number named as a whole number: 12 matches `:12` and `line 12`, and not `112` or the digits that end a requirement ID. */
 export function lineNumber(n: number): RegExp {
   return new RegExp(`(?<![0-9A-Za-z-])${n}(?![0-9])`);

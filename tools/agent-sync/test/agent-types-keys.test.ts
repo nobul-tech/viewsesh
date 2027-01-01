@@ -22,6 +22,7 @@ import {
   ROSTER_REL,
   rosterText,
   tomlTopLevelKeys,
+  typeWord,
   withFrontmatterLine,
   withoutFrontmatterKey,
   word,
@@ -196,8 +197,8 @@ test('REQ-AGT-005 Antigravity definitions carry model inherit, the other four pa
   tree.write(codexRel, `${tree.read(codexRel) ?? ''}model = "x"\n`);
   tree.write(agyRel, withFrontmatterLine(tree.read(agyRel) ?? '', 'model: pro', 'model'));
   const run = tree.check();
-  // The value x is one letter, so the line must name the key model beside it.
-  x.failsNaming(`(1) model = "x" added to ${codexRel}`, run, [codexRel, word('model'), word('x')]);
+  // The row asks the check to name the value or the key. The value x is one letter, so it counts only quoted as "x".
+  x.failsNaming(`(1) model = "x" added to ${codexRel}`, run, [codexRel, new RegExp(`${word('model').source}|"x"`)]);
   x.failsNaming(`(1) model: pro written into ${agyRel}`, run, [agyRel, word('pro')]);
   x.assertNone();
 });
@@ -297,23 +298,24 @@ test('REQ-AGT-008 the check passes when a new type names its own existing agent 
   x.passes('the check on a roster whose new type names its own existing agent RFC', tree.check());
 
   const { rfc: _rfc, ...withoutRfc } = researcher;
-  // Each control: its label, the researcher entry, a file to delete first, and what one diagnostic line names.
+  // Each control: its label, the researcher entry, a file to delete first, and what one diagnostic line names. The type
+  // needle skips researcher inside a path, so a line naming only rfcs/9001-agent-researcher.md does not name the type.
   const controls: readonly [string, unknown, string | undefined, readonly (string | RegExp)[]][] = [
-    ['(1) the RFC path removed', withoutRfc, undefined, [word('researcher'), /agent-researcher\.md|(?<![A-Za-z0-9_])rfc(?![A-Za-z0-9_])/]],
-    ['(2) the path kept and the file deleted', researcher, 'rfcs/9001-agent-researcher.md', [word('researcher'), 'rfcs/9001-agent-researcher.md']],
+    ['(1) the RFC path removed', withoutRfc, undefined, [typeWord('researcher'), /agent-researcher\.md|(?<![A-Za-z0-9_])rfc(?![A-Za-z0-9_])/]],
+    ['(2) the path kept and the file deleted', researcher, 'rfcs/9001-agent-researcher.md', [typeWord('researcher'), 'rfcs/9001-agent-researcher.md']],
     [
       '(3) the path of the fixture rfcs/0005-agent-harness.md',
       { ...researcher, rfc: 'rfcs/0005-agent-harness.md' },
       undefined,
-      [word('researcher'), 'rfcs/0005-agent-harness.md'],
+      [typeWord('researcher'), 'rfcs/0005-agent-harness.md'],
     ],
     [
       '(4) the path of the agent RFC of another type',
       { ...researcher, rfc: 'rfcs/9002-agent-code-agent.md' },
       undefined,
-      [word('researcher'), 'rfcs/9002-agent-code-agent.md'],
+      [typeWord('researcher'), 'rfcs/9002-agent-code-agent.md'],
     ],
-    ['(5) a path without the agent- form', { ...researcher, rfc: 'rfcs/9003-researcher.md' }, undefined, [word('researcher'), 'rfcs/9003-researcher.md']],
+    ['(5) a path without the agent- form', { ...researcher, rfc: 'rfcs/9003-researcher.md' }, undefined, [typeWord('researcher'), 'rfcs/9003-researcher.md']],
   ];
   for (const [label, changed, deleted, needles] of controls) {
     tree.write(ROSTER_REL, rosterText([...existing, changed]));
