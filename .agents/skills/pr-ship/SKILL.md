@@ -6,7 +6,7 @@ description: "Use when preparing, opening, editing or squash-merging a viewsesh 
 
 # Pull request shipping
 
-Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
+Ship one pull request (`D65ce-023`, `D0ea4-001`) under
 [RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md).
 
 ## Steps
@@ -19,7 +19,7 @@ Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
    `Scope:`) and `## Environment evidence` on harness/hook/workflow paths
    (`REQ-DLV-001`, `002`, `006`, `008`, `081`, `D65ce-038`).
 2. **Verify.** Run `npm run agents:sync` after `agents/` edits and commit.
-   Run [`verify`](../verify/SKILL.md), `git fetch origin main` and
+   Run [`verify`](../verify/SKILL.md) and
    `npm run guard -- --range origin/main..HEAD`.
 3. **Run reviews.** Run independently:
    [doc-reviewer.md](../../../agents/prompts/doc-reviewer.md) per changed
@@ -32,14 +32,12 @@ Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
 4. **Record verdicts.** List `- <path>: pass`/`fixed` in `## Doc review`,
    paste compliance blocks in `## Compliance review`, record code review before
    opening (`REQ-DLV-003`–`007`, `D65ce-022`).
-5. **Pre-flight.** On creation and every `--edit` rerun, run
-   `git fetch origin main` so the local base matches `pr.yml`, then
+5. **Pre-flight.** Run `git fetch origin main` (if it moved, update the
+   branch per `D2f16-040` or rerun step 2), then
    `npm run pr:preflight -- --body-file <scratch>/pr-body.md --title "<title>"`
    (`--network` on dep edits; `--edit` on unchanged title; `REQ-DLV-009`,
-   `013`, `015`). If the fetch moved `origin/main`, merge it into the branch
-   (`D2f16-040`) or rerun step 2 against the new base before opening or
-   editing the pull request. Checks `## AI assistance` and local attestation
-   JSON. Fix until green.
+   `013`, `015`). Checks `## AI assistance` and local attestation JSON. Fix
+   until green.
 6. **Push and open.** Push and run
    `gh pr create --base main --head <branch> --title "<title>" --body-file <scratch>/pr-body.md`.
 7. **Post code review.** Post verdict via
@@ -73,5 +71,4 @@ Follow this sequence for one pull request (`D65ce-023`, `D0ea4-001`) under
 ## Completion criteria
 
 - Merged, `attest check-commit` exits 0, post-merge `ci.yml` is green, and the
-  worktree is retired
-  ([DoD](../../../rfcs/0016-change-delivery-lifecycle.md#definition-of-done)).
+  worktree is retired (RFC-0016 definition of done).
