@@ -4530,7 +4530,7 @@
       "authors": [
         "session 2f16 (Claude Code) for the maintainer"
       ],
-      "chars": 25426,
+      "chars": 25287,
       "created": "2026-12-31",
       "decisions": [
         "D2f16-001",
@@ -4595,7 +4595,7 @@
         "v0.0"
       ],
       "title": "Agent types",
-      "version": "1.4"
+      "version": "1.3"
     }
   ],
   "schemaVersion": 1

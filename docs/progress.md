@@ -364,6 +364,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
     (`RFC-0007`).
   - [#457](https://github.com/nobul-tech/viewsesh/pull/457) (`5fcdd272`, part
     of [#425](https://github.com/nobul-tech/viewsesh/issues/425);
+    <!-- check-refs-allow: REQ-ISS-016 — history as merged -->
     `RFC-0041` `REQ-ISS-001`–`017`, `RFC-0042` `REQ-HOK-600`–`610`,
     `D1062-003`–`005`; [plan #425](plans/425-github-issue-governance.md)):
     implemented generated `.github/ISSUE_TEMPLATE/` web forms and
@@ -426,6 +427,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
   - Durable review persistence and review-report linting
     ([#426](https://github.com/nobul-tech/viewsesh/issues/426), `D8efc-002`,
     `D1062-001`; `RFC-0000` `REQ-GOV-030`–`034`, `RFC-0005`
+    <!-- check-refs-allow: REQ-HRN-183 — history as merged -->
     `REQ-HRN-183`–`184`): added unified `docs/engineering/reviews/` layout and
     single-source [RRR-TEMPLATE.md](engineering/reviews/RRR-TEMPLATE.md),
     implemented `tools/repo-check/src/review-reports.ts` (`check:review`;
@@ -437,6 +439,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
     field against committed `<head>`/`root` reports in `pr-body.ts` and
     `pr-review-check.ts` without echoing raw PR text, added
     `review-reports.ts` to `pr-preflight.ts`, and mapped `REQ-GOV-030`–`034`
+    <!-- check-refs-allow: REQ-HRN-183 — history as merged -->
     into `F-GOV-002` and `REQ-HRN-183`–`184` into `F-HRN-179` (kept `failing`
     per `P8`; open proofs in [features.json](features.json)).
 - **Next:**

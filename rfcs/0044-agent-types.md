@@ -2,7 +2,7 @@
 rfc: "0044"
 status: Proposed
 created: "2026-12-31"
-version: "1.4"
+version: "1.3"
 target:
   - v0.0
 description: "Master agent RFC: one roster under agents/ from which agents:sync generates every agent type for five harnesses with all tools, per-harness models, no self-reads and one RFC per new type."
@@ -19,13 +19,6 @@ superseded_by: []
 
 Versions:
 
-- v1.4 (2027-01-01, session 2f16, `#475`) gives lineage wording to the
-  citations of `REQ-HRN-179`, `183`, `271`, `281` and `REQ-ISS-016` in
-  `REQ-AGT-001`, `003` and `005`, Design, `REF-0044-02`, `REF-0044-03`
-  and `REF-0044-04`, which the RFC-0005 and RFC-0041 amendments superseded
-  by `REQ-HRN-186` to `189` and `REQ-ISS-018`: a citation-only cleanup
-  that keeps every `REQ-AGT` ID and changes no obligation (`D1062-001`).
-  Archives `v1.1` in the history supplement.
 - v1.3 (2027-01-01, session 2f16, `#475`) applies two rulings and Round 3
   findings `R3-RISK-01`, `02`, `06`, `07`, `R3-REC-04` and `13`:
   Antigravity definitions list a base set of eight tools plus the entry's
@@ -40,7 +33,12 @@ Versions:
   the `rfc-writer` hand-off, drops the roster's second top-level key in
   favor of records on `#544`, and edits `REQ-AGT-005`, `007` and `009` in
   place (`D2f16-017`).
-- Older versions (v1.0 to v1.1): see
+- v1.1 (2027-01-01, session 2f16, `#475`) answers Round 1 findings
+  `R1-OBJ-01`, `02`, `R1-COR-01` to `12`, `R1-RISK-01` to `10` and
+  `R1-REC-01` to `09`: edits `REQ-AGT-001` to `009` in place (`D2f16-017`),
+  omits the Antigravity `tools` key (`D2f16-045`, superseded by
+  `D2f16-046`) and adds `REQ-AGT-010`, `REF-0044-04` and `REF-0044-05`.
+- Older versions (v1.0): see
   [version history](../docs/engineering/rfcs/0044-agent-types-history.md#versions).
 
 ## Summary
