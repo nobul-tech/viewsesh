@@ -27,9 +27,13 @@ How an agent RFC lands:
   [rfcs/README.md](../../../rfcs/README.md#requirement-id-ranges) and adds
   the type's roster entry, so an entry may name a Proposed agent RFC. A
   change that rejects or supersedes an agent RFC removes its entry.
-- RFC-0044 lands first; the generator change and the agent RFCs follow.
-  `REQ-AGT-010` passes once the types that the `rfc-reviewer` prompt and
-  skill dispatch have roster entries.
+- RFC-0044 lands first, then the generator change, then the agent RFCs.
+  One change after the generator change adds the roster entries of the
+  pass-worker type and of `rfc-writer`, each with the agent RFC that
+  `REQ-AGT-008` asks of it, rewrites the instructions that
+  [REF-0044-04](#ref-0044-04) lists and carries the case 10 test, committed
+  failing first. Until that test passes, the feature that lists
+  `REQ-AGT-010` stays `failing` and `#475`, its issue, stays open.
 - The change that implements RFC-0044 points `agents/prompts/rfc-writer.md`
   at this section beside its hook RFC template pointer; that change's code
   reviewer owns a missing pointer.
@@ -130,8 +134,7 @@ The roster, with one existing type and one new type:
       "profile": "agents/profiles/rfc-writer.md",
       "rfc": "rfcs/NNNN-agent-rfc-writer.md"
     }
-  ],
-  "antigravityVerified": "<agy version>"
+  ]
 }
 ```
 
@@ -139,7 +142,7 @@ Definition forms by harness. "Keys" describes the frontmatter keys of a
 generated definition (TOML keys for Codex); rows of RFC-0044 require only
 what the "Tool grant" and "Model" columns cite. The body after the keys is
 the saved prompt and, where the roster entry has one, the profile. "Today"
-is the generator at `042c1157` (RFC-0044 S3).
+is the generator at `410b444a` (RFC-0044 S3).
 
 | Harness | Path | Keys after RFC-0044 | Tool grant | Model | Today |
 | --- | --- | --- | --- | --- | --- |
@@ -161,7 +164,7 @@ Evidence and limits:
   keys for `.grok/agents/`, so that form rests on the discovery probe alone.
 - **Antigravity:** a definition naming a full model ID is not loaded, and
   `pro` resolves to another model family (RFC-0044 S2, `agy` 1.6.6). At
-  `1d38431e` the generator emits a `tools` list of five names for four
+  `410b444a` the generator emits a `tools` list of five names for four
   types and six for `rfc-reviewer` (RFC-0044 S3).
 - **Codex and OpenCode:** both forms come from vendor pages (RFC-0044 S6,
   S7) and from tests. Neither harness is installed on the maintainer's Mac,
@@ -170,7 +173,7 @@ Evidence and limits:
 
 ## REF-0044-03
 
-Relation to RFC-0005 and RFC-0041 (both Accepted). RFC-0044 v1.1 edits
+Relation to RFC-0005 and RFC-0041 (both Accepted). RFC-0044 v1.2 edits
 neither. While RFC-0044 is Proposed, every row below binds as written. On
 acceptance, `REQ-AGT-001`, `003` and `005` narrow the clauses below under
 `P19`, the way `REQ-HRN-183` narrowed the read-only clauses.
@@ -182,6 +185,9 @@ acceptance, `REQ-AGT-001`, `003` and `005` narrow the clauses below under
 | Row `REQ-HRN-183`, "`write_file` and `edit_file` in the `tools` allowlist of `.agents/agents/*.md`" | Narrowed by `REQ-AGT-003`: the definitions carry no `tools` key, so the check stops asserting the two names |
 | Row `REQ-HRN-281`, Claude Code and Cursor frontmatter of Design, "Compliance verifier and RFC writer prompts" | Narrowed by `REQ-AGT-005` for the `model` key; the rest stands as `REQ-HRN-183` left it |
 | RFC-0005 Design, "Antigravity subagents" table | Narrowed by `REQ-AGT-003`; the RFC-0005 amendment rewrites it as a pointer to [REF-0044-02](#ref-0044-02) |
+| RFC-0005 Design, "Antigravity subagents": the generated `issue-writer` definition "receives `write_file` and `edit_file` under `REQ-HRN-183`" | Narrowed by `REQ-AGT-003`: the definition carries no `tools` key; the amendment rewrites the sentence with the table above it |
+| RFC-0005 "Security and privacy", rollback of `REQ-HRN-183`, steps 1 and 2: remove `write_file` and `edit_file` from the Antigravity `tools` and invert the Antigravity branch of the write-permission check | Narrowed by `REQ-AGT-003`: a definition has no list to remove names from. The amendment rewrites the Antigravity part of both steps: a rollback there writes a `tools` list without the removed names, so the requirement that supersedes `REQ-HRN-183` for the rollback also supersedes the Antigravity clause of `REQ-AGT-003`. The Claude Code, Cursor and Codex parts stand |
+| RFC-0005 "Security and privacy", "Read-only pass workers" | Unchanged. `research` stays the pass-worker type where the harness offers it, which `REQ-AGT-010` keeps for Antigravity; the pass-worker agent RFC takes over the Claude Code clause |
 | RFC-0005 Design, "Doc reviewer" (`.cursor/agents/doc-reviewer.md`, `model: inherit`) and "`model: inherit` in the first three" | Narrowed by `REQ-AGT-005`: `fable` or `opus` on Claude Code, no `model` key on Cursor |
 | Row `REQ-HRN-183`, "OpenCode native generation follows in `#431`", and RFC-0005 Design, "OpenCode interim" | Narrowed by `REQ-AGT-001`, which generates `.opencode/agents/`; apart from the allowlist clause above, every other clause of the row stands. The OpenCode plugin and permission keys stay with `#431` |
 | RFC-0041 row `REQ-ISS-016`, OpenCode native agent generation in the `#431` milestone and the `issue-writer` tool allow-list | Narrowed by `REQ-AGT-001` (that generation lands with RFC-0044) and by `REQ-AGT-003` (a generated `issue-writer` definition carries no tool allow-list); its other clauses stand |
@@ -198,14 +204,24 @@ unchanged, and the overlaps stand recorded in the `REQ-AGT` rows and in the
 table above. In the amendment, `REQ-HRN-179`, `REQ-HRN-183`, `REQ-HRN-271`
 and `REQ-HRN-281` take `Superseded by` fresh `REQ-HRN` rows that carry their
 surviving clauses and cite `REQ-AGT-003` and `REQ-AGT-005`, and the amended
-`Versions:` entries list the narrowed clauses.
+`Versions:` entries list the narrowed clauses. The same pull request moves
+every other consumer of those four IDs to the successor IDs: the literal
+citations in role prompts, profiles and the `rfc-reviewer` skill, the
+literal that sync and the check look for, test fixtures, the feature
+entries that list an ID and the names of requirement-named tests whose
+assertions stay the same.
 
-Tests. Tests in `tools/agent-sync/test/sync.test.ts` whose names start with
-`REQ-HRN-005`, `REQ-HRN-179`, `REQ-HRN-183`, `REQ-HRN-271`, `REQ-HRN-281` or
-`REQ-HRN-283` and that assert `model: inherit` on Claude Code or Cursor, or
-an Antigravity `tools` line or a name in it, change in that pull request.
-Its author lists each under `## Test changes`, citing the `REQ-AGT` row and
-the superseding RFC-0005 row it follows (`REQ-BLD-045`, `REQ-BLD-097`).
+Tests. Every requirement-named test under `tools/` that fails once the
+generator meets the `REQ-AGT` rows changes in that pull request, in
+whichever file it sits. At `410b444a` the tests that assert `model: inherit`
+on a Claude Code or Cursor definition, or an Antigravity `tools` line or a
+name in it, carry `REQ-HRN-005`, `REQ-HRN-179`, `REQ-HRN-183`,
+`REQ-HRN-271`, `REQ-HRN-281`, `REQ-HRN-283` or `REQ-ISS-016` in their names
+and sit in `sync.test.ts`, `agent-write-perms.test.ts` and
+`issue-writer-sync.test.ts` under `tools/agent-sync/test/`. The author
+lists each changed test under `## Test changes`, citing the `REQ-AGT` row
+and, where one exists, the superseding row it follows (`REQ-BLD-045`,
+`REQ-BLD-097`).
 
 ## REF-0044-04
 
@@ -227,7 +243,7 @@ Where each scope item of `#475` lives:
 | Launch evidence per surface in pull requests | `#491` |
 | An open Task issue for every failing feature | `#498` |
 
-Dispatch instructions of the `rfc-reviewer` sources at `1d38431e`, none
+Dispatch instructions of the `rfc-reviewer` sources at `410b444a`, none
 written as a dispatch reference (`REQ-AGT-010`):
 
 | File and lines | Instruction | Type named |
@@ -239,39 +255,51 @@ written as a dispatch reference (`REQ-AGT-010`):
 | `agents/skills/rfc-reviewer/SKILL.md` 99 to 105 | Antigravity orchestration paths | `self`, `research`, `rfc-reviewer` |
 | `agents/skills/rfc-reviewer/SKILL.md` 121 to 122 | Claude Code substitute for the pass workers | `research`, `general-purpose` |
 
-The implementing change writes each as a dispatch reference to a roster
-type or rewords it to name no type; `general-purpose` and `self` are
-harness built-ins, which a dispatch reference cannot name (RFC-0044,
+The change named under [REF-0044-01](#ref-0044-01) writes each as a
+dispatch reference to a roster type or rewords it to name no type, apart
+from the Antigravity paths of lines 99 to 105, which stay: `self` and
+`research` are built-in types on Antigravity, as `general-purpose` is on
+Claude Code, and a dispatch reference cannot name a built-in (RFC-0044,
 "Alternatives").
 
 Path lists. The change that first generates `.grok/agents/` or
 `.opencode/agents/` adds the new directory, in the same pull request, to
 each list that names the generated directories: `.gitattributes` (checked
-by `REQ-HRN-066`); the hard rule and the `agents:sync` command row of
-`AGENTS.md`; the harness paths of `REVIEW.md`; the `paths` and the first
-invariant of `agents/rules/harness.md`; the `paths` of
-`.github/workflows/harness-eval.yml`; `COMPLIANCE_TRIGGER_PREFIXES` in
+by `REQ-HRN-066`); the opening paragraph, the hard rule and the
+`agents:sync` command row of `AGENTS.md`, with the rule's source sentence
+in `agents/hard-rules.json`; the harness paths of `REVIEW.md`; the `paths`
+and the first invariant of `agents/rules/harness.md`; the `paths` of
+`.github/workflows/harness-eval.yml`; `PFX_ART` in
+`tools/harness-eval/src/scheduled.ts`; `GENERATED_PREFIXES` in
+`tools/md-lint/src/generated.ts`; `COMPLIANCE_TRIGGER_PREFIXES` in
 `tools/md-lint/src/pr-review-check.ts`; and the directory lists in
 `agents/prompts/compliance-verifier.md` and `agents/prompts/rfc-writer.md`.
-Its code reviewer owns a missed list; `#495` owns `.grok/` targets other
-than agent definitions.
+Its code reviewer reruns the search behind this list and owns a missed
+list: `git grep -n -e '\.agents/' -e '\.codex/'` outside `docs/`, `rfcs/`,
+`fixtures/`, test directories and the generated directories. The other
+hits at `410b444a` are the generator itself, single files, the Antigravity
+rule directory and Codex sources, and stay as they are. `#495` owns
+`.grok/` targets other than agent definitions.
 
-Residual risks, proofs still owed and retests. "Tracking issue" is `#475`
-while it is open and then the issue of the second unresolved question of
-RFC-0044.
+Residual risks, proofs still owed and retests:
 
 | Risk or gap | Owner | Trigger | Action and record |
 | --- | --- | --- | --- |
 | Antigravity launch model: the `REQ-AGT-006` sentence informs the planner, and a session's model is set when it starts, so a roster type can run on another model family | The session commander who starts the session | Case 04 evidence, or a launch record, that names a session model outside the stated family | Restart on the stated family and repeat the launch; the evidence names the session model |
-| Antigravity release retest (`D2f16-004`): the `model` field and what an omitted `tools` key grants can change with `agy` | Session commander | `agy --version` differs from `antigravityVerified` in the roster | Repeat case 04 and the model-field probe of [TC-0044-01](0044-agent-types-test-plan.md#tc-0044-01), then update `antigravityVerified` with the evidence RFC-0044 "Security and privacy" names |
+| Antigravity release retest (`D2f16-004`): the `model` field and what an omitted `tools` key grants can change with `agy` | Session commander | `agy --version` differs from the version of the last passing launch recorded on `#544`, or `#544` records no passing launch | Repeat case 04 and the model-field probe of [TC-0044-01](0044-agent-types-test-plan.md#tc-0044-01), then record the launch on `#544` with the evidence RFC-0044 "Security and privacy" names; that section gives the tools a launch holds to `#545` |
 | Self-read route 1: a skill links the prompt or profile that its same-named agent inlines (`issue-writer`, `rfc-reviewer`, `hook-writer`); the links serve sessions that follow the skill without the definition, so they stay | Session commander | A transcript spot-check that shows a generated agent reading its own prompt or profile through its skill | Reword the skill line to say the generated agent already holds the file |
 | Self-read route 2: `agents/rules/rfcs.md` names `agents/prompts/rfc-writer.md` in a code span as a first read | The author of the `rfc-writer` agent RFC | The `rfc-writer` roster entry | That RFC names the rule line under "Sources and dispatchers", and its change rewords it |
 | Self-read route 3: `subagent-context` gives a Claude Code subagent its profile's path (`REQ-HRN-255`) | Session commander | The RFC-0005 amendment of [REF-0044-03](#ref-0044-03) | Decide there whether the clause drops the path for roster types |
-| Area-rule budget: once Accepted, RFC-0044 and each Accepted agent RFC must be named in an area rule (`REQ-HRN-069`), and the `code-agent` profile had 9,329 characters of room at `1d38431e` (`docs/engineering/context-profiles.md`) | The session commander who records acceptance | `npm run agents:sync` fails `REQ-HRN-254` when a rule names the RFC | Name the `#Requirements` section alone and move non-normative text to supplements (`D2f16-034`); `#528` turns the budget into a tracked soft limit |
-| Claude Code: no launch of a definition with `model: fable` or `model: opus` has been observed | Session commander | Merge of the generator change | One launch per model after merge, recorded on the tracking issue. Recovery: revert the generator's Claude Code model line and run sync |
-| Cursor agent CLI 2.x: the `.grok/agents/` form rests on the discovery probe and, once present, hides `.claude/agents/` from the CLI | `#495` | Merge of the generator change | One launch of a generated definition, recorded on the tracking issue. Recovery: remove `.grok/agents/` from the generator and run sync, so the CLI reads `.claude/agents/` again |
+| Area-rule budget: once Accepted, RFC-0044 and each Accepted agent RFC must be named in an area rule (`REQ-HRN-069`), and the `code-agent` profile had 9,329 characters of room at `410b444a` (`docs/engineering/context-profiles.md`) | The session commander who records acceptance | `npm run agents:sync` fails `REQ-HRN-254` when a rule names the RFC | Name the `#Requirements` section alone and move non-normative text to supplements (`D2f16-034`); `#528` turns the budget into a tracked soft limit |
+| Claude Code: no launch of a definition with `model: fable` or `model: opus` has been observed | Session commander | Merge of the generator change | One launch per model after merge, recorded on `#544`. Recovery: revert the generator's Claude Code model line and run sync |
+| Cursor agent CLI 2.x: the `.grok/agents/` form rests on the discovery probe and, once present, hides `.claude/agents/` from the CLI | `#495` | Merge of the generator change | One launch of a generated definition, recorded on `#544`. Recovery: remove `.grok/agents/` from the generator and run sync, so the CLI reads `.claude/agents/` again |
 | Cursor editor: unevaluated (`D65ce-066`), so dropping the `model` key from `.cursor/agents/` is unobserved | Session commander | The editor joins harness evaluation | Launch one definition there. Recovery: restore the key in the generator and run sync |
 | Codex and OpenCode: no launch observed | `#216`, `#431` | The harness is installed on the maintainer's Mac | The launch each agent RFC names under "Evaluation launch" |
+
+A recovery above reverts generator behavior that a `REQ-AGT` row requires.
+After it, that row's requirement-named tests fail as written and the
+feature that lists the row stays `failing` on its open issue until the
+session commander brings a change of the row to the commander.
 
 ## REF-0044-05
 

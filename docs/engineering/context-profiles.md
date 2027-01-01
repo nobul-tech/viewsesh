@@ -123,7 +123,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0041-github-issue-governance.md` | 379612 | 600000 | 220388 |
 | `rfcs/0042-hook-issue-preflight.md` | 358504 | 600000 | 241496 |
 | `rfcs/0043-ephemeral-macos-vm-runners.md` | 479711 | 600000 | 120289 |
-| `rfcs/0044-agent-types.md` | 334354 | 600000 | 265646 |
+| `rfcs/0044-agent-types.md` | 336582 | 600000 | 263418 |
 
 ## rfc-reviewer
 
@@ -189,7 +189,7 @@ review report.
 | `rfcs/0041-github-issue-governance.md` | 170322 | 360000 | 189678 |
 | `rfcs/0042-hook-issue-preflight.md` | 149214 | 360000 | 210786 |
 | `rfcs/0043-ephemeral-macos-vm-runners.md` | 270421 | 360000 | 89579 |
-| `rfcs/0044-agent-types.md` | 125064 | 360000 | 234936 |
+| `rfcs/0044-agent-types.md` | 127292 | 360000 | 232708 |
 
 ## code-agent
 
