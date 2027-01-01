@@ -33,8 +33,8 @@ Versions:
   ruling under `D2f16-026`, `REQ-ISS-016` keeps its ID although its
   budget-overflow clause still names superseded `REQ-HRN-254`: the clause is
   stricter than the soft budgets of `REQ-HRN-294`, so it fails safe, and the
-  agent definition sync change supersedes the row with a successor that
-  adopts `REQ-HRN-294`. It archives `v1.7` verbatim into
+  agent definition sync change (#475) is to supersede the row with a
+  successor that adopts `REQ-HRN-294`. It archives `v1.7` verbatim into
   `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
 - v1.9 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
   non-behavioral `D1062-001` superseded-decision cleanup replacing tentative

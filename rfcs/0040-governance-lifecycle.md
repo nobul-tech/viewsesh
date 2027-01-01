@@ -991,7 +991,7 @@ None.
   `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples
   (`EX-0040-03`).
 - [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.9`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.10`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
   environment verification cases (`TC-0040-01`) and unit, property and
   negative-control verification matrix (`TC-0040-02`).

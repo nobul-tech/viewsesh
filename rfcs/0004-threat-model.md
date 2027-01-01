@@ -34,10 +34,10 @@ Versions:
 - v1.37 (2027-01-01, `#528`; citation-only cleanup under `D1062-001`, IDs
   kept, zero normative changes): in `T16` the RFC-0040 index citations
   read `REQ-GOV-072`, `074`, `077` and `078`, the successors of superseded
-  `REQ-GOV-071` and superseded `REQ-GOV-073` (`D2f16-048`), in the
-  requirement list and the compiled-index residual risk; archives `v1.34`
-  in `0004-threat-model-history.md` and sets its `## Supplements` range to
-  `v1.0` to `v1.34`.
+  `REQ-GOV-071` and `073` (`D2f16-048`), in the requirement list and the
+  compiled-index residual risk; archives `v1.34` in
+  `0004-threat-model-history.md` and sets this RFC's `## Supplements` history
+  range to `v1.0` to `v1.34`.
 - v1.36 (2026-12-31, mission M2f16-036-codeql-pr-b, `#502`; citations and
   `T13` residual text, retained IDs per `D1062-001`, no requirement
   changed): repoints `REQ-SEC-199`'s version-scoped approval citation and

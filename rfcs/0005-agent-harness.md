@@ -459,16 +459,16 @@ invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 125, 157, D40ff-008, D65ce-039, D65ce-060 to 064, D2432-001, D8326-003 to 005,
 D8326-010, D8326-014, D8326-016, D8326-024, D8efc-001, D8efc-002,
 D2ffd-001, D2ffd-002, D2ffd-004, D1062-001, D1062-002, D1062-006 and
-D2f16-048, which supersedes D8326-013 (S1, S6,
-S7, S8, S9). Its principles are P12,
-P17, P19, P20 and P25. The rule carries these invariants.
+D2f16-048, which supersedes D8326-013 (S1, S6, S7, S8, S9, S10). Its
+principles are P12, P17, P19, P20 and P25. The rule carries these
+invariants.
 
 | ID | Invariant | Check |
 | ---- | ----------- | ------- |
 | RFC-1 | A changed requirement of an Accepted RFC takes a new ID. Start the old requirement cell with `Superseded by` and all direct successor IDs (D7141-041). Adding only `[environment]` beside the existing proof tag (D65ce-064) or applying non-behavioral legacy RFI/superseded-ID reference cleanup (`D1062-001`, `REQ-GOV-026`) preserves the ID; list each retained ID in the version entry. | `review` |
 | RFC-2 | Each new ID lies in the range `rfcs/README.md` reserves for its RFC. | REQ-BLD-039 |
 | RFC-3 | Each ID is defined in one requirement table. | REQ-BLD-038 |
-| RFC-4 | The RFC keeps the YAML frontmatter and summary parts required for compilation ("RFC summary"; [RFC-0040](0040-governance-lifecycle.md) REQ-GOV-060, 077, 075). | REQ-GOV-077 |
+| RFC-4 | The RFC keeps the YAML frontmatter and summary parts required for compilation ("RFC summary"; [RFC-0040](0040-governance-lifecycle.md) REQ-GOV-060, 075, 077). | REQ-GOV-077 |
 | RFC-5 | Each version entry names its mission and changes, retaining at most the latest three inline and archiving older entries verbatim in `-history.md` with one trailing archive pointer (REQ-GOV-016, D8326-004). | `review` |
 | RFC-6 | Requirement text keeps precise EARS prohibitions; other new text is plain and positive, as "Plain and positive instructions" asks (D7141-125). | `review` |
 | RFC-7 | Commit new `D*` rows in `docs/decisions.md` before review (`REQ-GOV-034`). Run the independent subagent-orchestrating `rfc-reviewer` convergence loop until 0 `OBJ`, 0 `COR` and 0 unresolved feedback remain (with deadlock breaker escalating via `## Unresolved questions` and session RFI), persist each round's report under `docs/engineering/reviews/rfcs/` per `RRR-TEMPLATE.md` (`npm run check:review`, `npm run audit:reviews`) and record the passing 14-field `## RFC review` verdict block with `REPORT:` or a valid mechanical exemption (`D8326-016`, `D8efc-002`, `REQ-GOV-021` to `025`, `030` to `034`). | REQ-GOV-025 |
@@ -661,8 +661,8 @@ Specialist non-reviewer profiles `hook-writer` (`REQ-HRN-174`) and
 `D2f16-048`).** A `budget`, like the research summary's 8,000-character cap,
 keeps its figure and blocks nothing: a total over it is reported and listed
 under `## Overflows` in `docs/engineering/context-profiles.md` until
-non-normative text moves to supplements (`D8326-004`). Work stops only above
-the context-window bound, derived in `REF-0005-12` for the default window.
+non-normative text moves to supplements (`D8326-004`). A profile's work stops
+only above the context-window bound, derived in `REF-0005-12` for the default window.
 The author of each change reads the overflow lines a run prints, and
 whenever a change moves a subject's size, the `--check` form of
 `REQ-HRN-295` makes its author regenerate the row, which is when the

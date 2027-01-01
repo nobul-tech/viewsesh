@@ -937,7 +937,7 @@ Historical character-count snapshots (`ce3e010` through `e3a9fdb` and
 principles `v1.42`) live in
 [REF-0014-02](../docs/engineering/rfcs/0014-harness-evaluation-reference.md#ref-0014-02).
 
-The soft budget rests on cost: context files raise inference cost "by
+The always-loaded budget rests on cost: context files raise inference cost "by
 over 20% on average" (Gloaguen et al.,
 [arXiv 2602.11988](https://arxiv.org/abs/2602.11988)), while McMillan
 found file size had no detectable effect on adherence. Superseded
@@ -956,12 +956,11 @@ Antigravity's 24,000-byte per-file limit stays, as the harness imposes it
 **Transition from administrative caps to physical limits (`REQ-HRN-163`,
 `D2432-003`, `Df9cf-051`).** `D2432-003` supersedes administrative reading
 caps (`D40ff-005`, superseded `D65ce-011`, superseded `D65ce-013`,
-`D65ce-052`): cumulative
-context sizes (including inherited selections) are measured for planning
-only, while physical harness boundaries (Antigravity's 24,000-byte rule
-file ceiling, `REQ-HRN-276`, per-read ceilings and hook serialization
-limits, `Df9cf-057`) remain enforced failures. `REQ-HRN-152` stays
-intact until `REQ-HRN-163` is adopted and `Df9cf-051`'s temporary
+`D65ce-052`): cumulative context sizes (including inherited selections) are
+measured for planning only, while physical harness boundaries (Antigravity's
+24,000-byte rule file ceiling, `REQ-HRN-276`, per-read ceilings and hook
+serialization limits, `Df9cf-057`) remain enforced failures. `REQ-HRN-152`
+stays intact until `REQ-HRN-163` is adopted and `Df9cf-051`'s temporary
 405,000-character `session-commander` compatibility limit is retired.
 
 ### Live probes
