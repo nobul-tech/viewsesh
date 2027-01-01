@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 113 | 87 | 26 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 113 | 90 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 168 | 117 | 51 |
@@ -48,7 +48,7 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 26 | 4 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 29 | 1 |
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 17 | 0 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 11 | 0 |
 | [0043](../rfcs/0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed | 24 | 0 | 24 |
@@ -280,6 +280,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-076 | 0040 | `tools/governance/test/governance-sync.test.ts` |
+| REQ-GOV-077 | 0040 | `tools/governance/test/soft-caps.test.ts` |
+| REQ-GOV-078 | 0040 | `tools/governance/test/soft-caps.test.ts` |
+| REQ-GOV-079 | 0040 | `tools/agent-sync/test/soft-budgets.test.ts` |
 | REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
@@ -469,6 +472,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-293 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-294 | 0005 | `tools/agent-sync/test/soft-budgets.test.ts` |
+| REQ-HRN-295 | 0005 | `tools/agent-sync/test/soft-budgets.test.ts` |
+| REQ-HRN-296 | 0005 | `tools/agent-sync/test/soft-budgets.test.ts` |
 | REQ-HRN-306 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-307 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-310 | 0014 | `tools/harness-eval/test/codex-evidence.test.ts` |
@@ -1250,9 +1256,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
 | REQ-GOV-034 | 0000 |
-| REQ-GOV-077 | 0040 |
-| REQ-GOV-078 | 0040 |
-| REQ-GOV-079 | 0040 |
 | REQ-GOV-100 | 0040 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
@@ -1304,9 +1307,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-236 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
-| REQ-HRN-294 | 0005 |
-| REQ-HRN-295 | 0005 |
-| REQ-HRN-296 | 0005 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |
 | REQ-LOG-026 | 0013 |

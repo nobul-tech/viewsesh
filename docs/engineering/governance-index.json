@@ -37293,8 +37293,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/governance/test/soft-caps.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -37349,8 +37353,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/governance/test/soft-caps.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
         }
       },
       "features": [
@@ -37408,8 +37417,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/soft-budgets.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61520,8 +61533,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/soft-budgets.test.ts"
+          ],
+          "kinds": [
+            "example",
+            "property"
+          ]
         }
       },
       "features": [
@@ -61573,8 +61591,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/soft-budgets.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -61625,8 +61647,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/soft-budgets.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
