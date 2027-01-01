@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-08"
 accepted_by: D7141-076
 created: "2026-12-08"
-version: "1.11"
+version: "1.12"
 target:
   - v0.0
 description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
@@ -29,6 +29,10 @@ superseded_by: []
 
 Versions:
 
+- v1.12 (2027-01-01, session 2f16, `#475`) moves the three `REQ-HRN-183`
+  citations in `### Durable review records` to its successor
+  `REQ-HRN-187`, a citation-only cleanup that leaves every row and its
+  tests unchanged (`D1062-001`).
 - v1.11 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`,
   IDs kept, zero normative changes: superseded `REQ-GOV-071` becomes
   `REQ-GOV-077`, superseded `REQ-HRN-254` becomes `REQ-HRN-294` and

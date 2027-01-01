@@ -2,7 +2,7 @@
 rfc: "0018"
 status: Proposed
 created: "2026-12-13"
-version: "1.4"
+version: "1.5"
 target:
   - v0.1
 description: "Claude Code native harness integration covering loading order, permissions, hook shims, evaluation launches and attestation."
@@ -21,6 +21,11 @@ superseded_by: []
 
 Versions:
 
+- v1.5 (2027-01-01, session 2f16, `#475`) moves the `REQ-HRN-281`
+  citation of the Claude Code `subagents` delivery to its successor
+  `REQ-HRN-189`, a citation-only cleanup (`D1062-001`), and archives `v1.2`
+  in `-history.md` (`REQ-GOV-016`). All 7 `REQ-HCC-*` rows stay unchanged.
+
 - v1.4 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`, zero
   normative changes; all 7 `REQ-HCC-*` rows stay unchanged. In "Artifact
   delivery", `context-profiles`, cites `REQ-HRN-294` for superseded
@@ -33,12 +38,7 @@ Versions:
   and archives `v1.0` in `-history.md` (`REQ-GOV-016`). All 7 `REQ-HCC-*`
   rows stay unchanged.
 
-- v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
-  the Claude Code test cases (`TC-0018-01`) into `-test-plan.md` and adds
-  `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 7 `REQ-HCC-*`
-  rows and launch headings stay unchanged.
-
-- Older versions (v1.0 to v1.1): see
+- Older versions (v1.0 to v1.2): see
   [version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md#versions).
 
 ## Summary
@@ -579,7 +579,7 @@ Verification cases for `RFC-0018` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md):
-  archived `RFC-0018` changelog entries (`v1.0` to `v1.1`).
+  archived `RFC-0018` changelog entries (`v1.0` to `v1.2`).
 - [Test plan](../docs/engineering/rfcs/0018-harness-claude-code-test-plan.md)
   (`TC-0018-01`): verification cases for `REQ-HCC-001` to `007` and the
   manual release gate.

@@ -2,7 +2,7 @@
 rfc: "0020"
 status: Proposed
 created: "2026-12-13"
-version: "1.3"
+version: "1.4"
 target:
   - v0.0
   - v0.1
@@ -22,6 +22,12 @@ superseded_by: []
 
 Versions:
 
+- v1.4 (2027-01-01, session 2f16, `#475`) moves the `REQ-HRN-271`
+  and `REQ-HRN-281` citations of the tool restrictions and `subagents`
+  delivery to their successors `REQ-HRN-188` and `REQ-HRN-189`, a
+  citation-only cleanup (`D1062-001`), and archives `v1.1` in `-history.md`
+  (`REQ-GOV-016`). All 10 `REQ-HAG-*` rows stay unchanged.
+
 - v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
   replaces the undefined `#274` requirement placeholder and unregistered
   feature ID with plain prose (`D1062-001`), aligns frontmatter `target`
@@ -34,27 +40,7 @@ Versions:
   `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 10 `REQ-HAG-*`
   rows stay unchanged.
 
-- v1.1 (2026-12-21, mission M6c72-003-rfc0020-antigravity for
-  M8326-006-native-harnesses): recovers RFC-0020 from `65ce-13-rfcs`
-  (`34f37b3e`) and reconciles it with merged Phase 7 (`RFC-0005` v1.27,
-  `RFC-0014` v1.11, `RFC-0017` v1.6 at `0e75f277`), Phase 8 hook contracts
-  (`RFC-0024` through `RFC-0035`), `D8326-003`/`D8326-004`, `#275` item 4 and
-  all ten `REQ-HAG-001` to `010` dispositions. Updates `## Design` to
-  `RFC-0017` v1.6's ten artifact categories (replacing `guides` with
-  `instructions`, documenting `area-rules` transition into `data` and
-  `area-context`, and adding `data` and `tools`), separates Antigravity App
-  2.0 and `agy` CLI evidence, credits Dec 18 checks on `257a7795` within
-  verified scope (noting the `#151` ingest-guidance probe failure), records
-  withdrawal of the Antigravity SDK approach (`Df9cf-034`), adds `hook-writer`
-  (`REQ-HRN-174`), aligns `REQ-HAG-002` to `004` with `REQ-HRN-160`/`164`
-  outcome precedence and dedicated quota issue title, keeps `REQ-HAG-007`,
-  `008` and `#310` shell reach strictly distinct, records `REQ-DLV-023` reach
-  prerequisites in `REQ-HAG-010`, and moves bulky non-normative matrices and
-  probe tables to
-  [0020-harness-antigravity-reference.md](../docs/engineering/rfcs/0020-harness-antigravity-reference.md)
-  (`REF-0020-01` to `03`).
-
-- Older versions (v1.0): see
+- Older versions (v1.0 to v1.1): see
   [version history](../docs/engineering/rfcs/0020-harness-antigravity-history.md#versions).
 
 ## Summary

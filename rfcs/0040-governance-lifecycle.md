@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-28"
 accepted_by: D1062-002
 created: "2026-12-27"
-version: "1.13"
+version: "1.14"
 target:
   - v0.0
   - v0.1
@@ -26,6 +26,13 @@ superseded_by: []
 
 Versions:
 
+- v1.14 (2027-01-01, session 2f16, `#475`) adds `check-refs-allow`
+  waivers (`REQ-GOV-085`) where the `REQ-GOV-087` row, the `doc-refs.ts`
+  Design prose and the matching `0040-governance-lifecycle-test-plan.md`
+  row name reserved ranges that span `REQ-HRN-179`, `REQ-HRN-183` and
+  `REQ-ISS-016`, which the RFC-0005 and RFC-0041 amendments superseded; no
+  word or obligation changes (`D1062-001`). Archives `v1.11` in
+  `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
 - v1.13 (2027-01-01, `#528`, `D2f16-048`) adds the form of the `since`
   lookup (`REQ-GOV-078`) to the hardening list of `## Security and privacy`,
   with zero normative changes, and archives `v1.10` in
@@ -43,26 +50,7 @@ Versions:
   citation cleanups
   of superseded `D8326-013`, `REQ-GOV-071` and `REQ-GOV-093`; and archives
   `v1.9` in `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
-- v1.11 (2026-12-30, mission M1187-001-rfc0040-and-d1062-008) supersedes
-  `REQ-GOV-081` -> `REQ-GOV-087`, `REQ-GOV-082` -> `REQ-GOV-088`,
-  `REQ-GOV-083` -> `REQ-GOV-089` and `REQ-GOV-084` -> `REQ-GOV-094`
-  (`D1062-008`, `#454`, `REQ-GOV-026`) adding flat single-level
-  `^docs/engineering/tool-evaluations/[^/]+\.md$` snapshots (pure path-based
-  matching, case-insensitive ASCII basename exclusions `readme.md`,
-  `agents.md` and `claude.md` across both `tool-evaluations/` and `research/`,
-  and `caseSensitive: true` on-disk case validation for explicit `check:refs`
-  targets) to `isImmutableArchive`; retains `REQ-GOV-085` as a logged
-  `REQ-GOV-026`/`D1062-001` non-behavioral reference cleanup (`081`->`087`,
-  `084`->`094`, `082`->`088`, `083`->`089`); pins leading-clause
-  `requirements[id].superseded_by` extraction in Governance index schema;
-  updates `## Requirements`, `## Design`, `## Alternatives`, `## Security and
-  privacy`, `## Test plan`, `## Supplements`, `## Sources`,
-  `0040-governance-lifecycle-test-plan.md` (per-row `REQ-GOV-029` negative
-  controls and `REQ-BLD-236` seeding clauses),
-  `0040-governance-lifecycle-examples.md`, `rfcs/README.md` and
-  `docs/features.json` (`F-GOV-003`); and archives `v1.8` in
-  `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
-- Older versions (v1.0 to v1.10): see
+- Older versions (v1.0 to v1.11): see
   [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
 ## Summary
@@ -992,7 +980,7 @@ None.
   `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples
   (`EX-0040-03`).
 - [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.10`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.11`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
   environment verification cases (`TC-0040-01`) and unit, property and
   negative-control verification matrix (`TC-0040-02`).
