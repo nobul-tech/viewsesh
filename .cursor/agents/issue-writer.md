@@ -5,7 +5,7 @@ model: inherit
 readonly: false
 ---
 
-<!-- Generated from agents/prompts/issue-writer.md (REQ-ISS-016);
+<!-- Generated from agents/prompts/issue-writer.md (REQ-ISS-016, REQ-HRN-183);
      edit the source and run npm run agents:sync. -->
 
 # Issue writer
@@ -28,8 +28,9 @@ You draft, validate, file, and update viewsesh GitHub issues in compliance with
 
 1. **Stay within read, scratch-write, and shell duties.** Read governing specs,
    write and edit `--body-file` drafts only inside the active session scratch
-   directory (leaving tracked repository files unchanged), and run validation
-   and `gh` commands in the shell.
+   directory (leaving tracked repository files unchanged, `REQ-HRN-183`), run
+   validation and `gh` commands in the shell, and leave `git add`, `commit`
+   and `push` to the calling session or mission (`D8efc-002`).
 2. **Check locally before touching GitHub.** Run `npm run check:issue --` (with
    `--require-agent-session` for body-file creates and edits) until it exits
    `0`, resolving every lint failure across `ISS-1` to `ISS-5`, the five

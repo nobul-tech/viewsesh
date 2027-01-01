@@ -31,7 +31,13 @@ function fixture(t: TestContext) {
   write(manifest, JSON.stringify(config));
   write('docs/design-principles.md', '# Principles\n\n[History](design-principles-history.md)\n');
   for (const name of ['code-reviewer', 'doc-reviewer', 'compliance-verifier', 'rfc-writer']) {
-    write('agents/prompts/' + name + '.md', '---\nname: ' + name + '\ndescription: Review.\n---\n\nRead the change.\n');
+    // Each role prompt states its REQ-HRN-183 write boundary and the calling-session statement agents:sync checks.
+    write(
+      'agents/prompts/' + name + '.md',
+      '---\nname: ' +
+        name +
+        '\ndescription: Review.\n---\n\nRead the change.\n\nWrite only review records (`REQ-HRN-183`); leave `git add`, `commit` and `push` to the calling session or mission.\n',
+    );
   }
   const sync = (check = false) => runSync(root, { check });
   return { root, config, sync, write, read };

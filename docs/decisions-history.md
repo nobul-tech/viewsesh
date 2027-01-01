@@ -5,6 +5,11 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.89 (2026-12-31, M2f16-017-codeql-gate-split) records `D2f16-010`
+(CodeQL Action bundle lookup fixed test-first, loud `pin-bump` failure;
+`#482`) and `D2f16-011` (`pin-bump` alone moves the CodeQL Action;
+`#482`) and moves v1.86 to [history](decisions-history.md).
+
 v1.88 (2026-12-31, M2f16-030-standing-rules-decisions) records `D2f16-033`
 (any agent may delete a local branch once its pull request is merged and the
 attestation check passes on its squash commit), `D2f16-034` (context budgets

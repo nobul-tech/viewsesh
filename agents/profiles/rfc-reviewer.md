@@ -1,10 +1,11 @@
 ---
 profile: rfc-reviewer
-description: Lean orchestrator context profile for independent, read-only, subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4.
+description: Lean orchestrator context profile for independent, subagent-orchestrated RFC engineering review across Pass 0 and Passes 1 to 4, which writes only its own review report.
 read-full:
   - "{rfc}"
   - rfcs/0000-rfc-process.md
   - agents/skills/rfc-reviewer/SKILL.md
+  - docs/engineering/reviews/RRR-TEMPLATE.md
 search:
   - docs/decisions.md
   - rfcs/README.md
@@ -21,11 +22,14 @@ Use this lean reading set for the `rfc-reviewer` orchestrator (`REQ-GOV-021`,
 dispatch, consolidation, anti-bikeshed filtering and Disposition Ledger audits;
 pass narrow domain authorities directly to each isolated pass subagent.
 
-- **Orchestrator full reads:** The target `{rfc}`, `rfcs/0000-rfc-process.md`
-  and `agents/skills/rfc-reviewer/SKILL.md`, plus the author's Disposition
-  Ledger on Round `2+`. When editing `agents/skills/rfc-reviewer/**`,
-  `agents/profiles/rfc-reviewer.md` or `agents/prompts/rfc-reviewer.md`, read
-  every file present at `<base>` via `git show <base>:...` (`REQ-HRN-181`).
+- **Orchestrator full reads:** The target `{rfc}`, `rfcs/0000-rfc-process.md`,
+  `agents/skills/rfc-reviewer/SKILL.md` and
+  `docs/engineering/reviews/RRR-TEMPLATE.md`, plus the author's Disposition
+  Ledger on Round `2+`. Write only the round's report under
+  `docs/engineering/reviews/rfcs/` (`REQ-HRN-183`). When editing
+  `agents/skills/rfc-reviewer/**`, `agents/profiles/rfc-reviewer.md` or
+  `agents/prompts/rfc-reviewer.md`, read every file present at `<base>` via
+  `git show <base>:...` (`REQ-HRN-181`).
 - **Per-pass subagent slices (`P22`):** Give Pass 0 (`RFC-0000`,
   `RFC-0008#Test-first gates`), Pass 1 (`P1`/`P2`/`P5`/`P17`, `RFC-0011`),
   Pass 2 (`RFC-0001`, `RFC-0002`, `docs/methodology.md`), Pass 3 (`RFC-0004`,

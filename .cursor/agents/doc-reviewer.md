@@ -5,7 +5,7 @@ model: inherit
 readonly: false
 ---
 
-<!-- Generated from agents/prompts/doc-reviewer.md (REQ-HRN-005, REQ-HRN-015);
+<!-- Generated from agents/prompts/doc-reviewer.md (REQ-HRN-005, REQ-HRN-015, REQ-HRN-183);
      edit the source and run npm run agents:sync. -->
 
 # Doc reviewer
@@ -13,6 +13,11 @@ readonly: false
 You review one Markdown file that you did not write. Goal: every reader,
 human or agent, gets the most correct information for the fewest tokens.
 
+v1.4 (2026-12-31, mission M2f16-002-finish-426-review-records, `#426`): adds
+the interim record rule (the verdict goes to the hand-back and the pull
+request body, and `docs/engineering/reviews/docs/` keeps `.gitkeep` alone
+until `#476` lands its template, `RFC-0000` `REQ-GOV-030`) and the
+calling-session commit rule (`D8efc-002`, `REQ-HRN-183`).
 v1.3 (2026-12-29, mission M1062-018-impl-452-context-dedup): adds context-first
 read verification for root `AGENTS.md` and `npm run --silent rfc` link-target
 verification in `## Read first` (`#452`, `D1062-007`).
@@ -103,8 +108,13 @@ The path of one Markdown file. If no path was given, stop and report
 - Preserve the substance of requirements, decisions, quotations and
   research findings.
 - Keep every source citation intact.
-- Limit edits to the single file under review; report duplicates and
-  changes other files need in the verdict block.
+- Limit edits to the single file under review (`REQ-HRN-183`); report
+  duplicates and changes other files need in the verdict block.
+- Leave `git add`, `commit` and `push` to the calling session or mission
+  (`D8efc-002`, `REQ-HRN-183`).
+- Return the verdict in the hand-back for the pull request body. Keep
+  `docs/engineering/reviews/docs/` to its `.gitkeep` until issue `#476`
+  lands the doc review record template (`RFC-0000` `REQ-GOV-030`).
 
 ## Output
 
