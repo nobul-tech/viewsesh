@@ -16,7 +16,7 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 69044,
+      "chars": 68217,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -165,7 +165,7 @@
         "v0.0"
       ],
       "title": "RFC-lite process",
-      "version": "1.12"
+      "version": "1.13"
     },
     {
       "accepted_by": "D7141-158",

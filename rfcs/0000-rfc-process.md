@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-08"
 accepted_by: D7141-076
 created: "2026-12-08"
-version: "1.12"
+version: "1.13"
 target:
   - v0.0
 description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
@@ -29,6 +29,13 @@ superseded_by: []
 
 Versions:
 
+- v1.13 (2027-01-01, `#517`): citation-only cleanup under `D1062-001`, IDs
+  kept, zero normative changes: `0000-rfc-process-reference.md`
+  (`REF-0000-02`) rewrites the historical `### Index` in the past tense,
+  drops the never-built `npm run supersession` plan and its pointer to
+  closed `#357`, and names the `RFC-0040` commands that replaced it
+  (`npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
+  `npm run rfc`); archives `v1.10` in `0000-rfc-process-history.md`.
 - v1.12 (2027-01-01, session 2f16, `#475`) moves the three `REQ-HRN-183`
   citations in `### Durable review records` to its successor
   `REQ-HRN-187`, a citation-only cleanup that leaves every row and its
@@ -42,26 +49,7 @@ Versions:
   successor rows the same way, and `0000-rfc-process-test-plan.md` drops
   superseded `REQ-GOV-071` and `073` from its `RFC-0040` range, adds their
   successors `REQ-GOV-077` and `078`, and leaves out `REQ-GOV-079`.
-- v1.10 (2026-12-31, missions M4589-001-docs-and-rfcs,
-  M2f16-002-finish-426-review-records and M2f16-016-finish-426-ship, `#426`)
-  adds `REQ-GOV-030` to `034` (`D8efc-002`, `D2ffd-002`, `D1062-001`
-  superseding `D2ffd-003`, which superseded `D8326-021`): closed
-  `docs/engineering/reviews/` storage with immutable committed reports,
-  single-source `RRR-TEMPLATE.md` (`P17`), `npm run check:review` and
-  `npm run audit:reviews`, the 14th verdict field `REPORT:` with merge-base
-  template authority, one block per pull request, binding of every
-  triggered RFC file, hostile-input bounds, synchronized multi-RFC rounds,
-  `RRR-TEMPLATE.md` as a governed path of `REQ-PRC-026` and pre-review
-  `docs/decisions.md` commitment, with rows refined in place during review
-  (`D2f16-017`, `REQ-GOV-027`); adds `### Durable review records` with its
-  rollback and residual-risk subsections, the security table and
-  `TC-0000-02` (`REQ-GOV-029`), points `### RFC review contract` at the
-  template and records `D2f16-023` there, leaves frozen Accepted rows
-  intact (`D7141-041`), moves to `0000-rfc-process-reference.md` the
-  alternatives (extended there) and, unchanged apart from link targets,
-  historical and guidance prose (`REF-0000-02`, `REF-0000-03`), and
-  archives `v1.7` to `v1.9` in `0000-rfc-process-history.md`.
-- Older versions (v1.0 to v1.9): see
+- Older versions (v1.0 to v1.10): see
   [version history](../docs/engineering/rfcs/0000-rfc-process-history.md).
 
 ## Summary
