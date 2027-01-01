@@ -2474,13 +2474,12 @@ test('REQ-GOV-079 environment: real repository five-harness canonical and synced
     /\|\s*`rfcs`\s*\|\s*`RFC-4`\s*\|\s*`REQ-GOV-077`\s*\|\s*passing\s*\|/,
     'docs/engineering/rule-checks.md RFC-4 row must point to passing REQ-GOV-077',
   );
-  // The rfc-writer prompt and profile keep their older summary-cap pointer until the agent definition sync change sweeps
-  // them (docs/plans/528-soft-budgets.md, Stale citations); agents/rules/rfcs.md already cites REQ-GOV-077.
+  // The rules file, the rfc-writer prompt and the rfc-writer profile all cite REQ-GOV-077 for the summary caps.
   for (const rel of ['agents/rules/rfcs.md', 'agents/prompts/rfc-writer.md', 'agents/profiles/rfc-writer.md']) {
     const content = readRel(REPO_ROOT, rel);
     assert.doesNotMatch(content, /\bREQ-HRN-259\b/, `${rel} must not cite superseded REQ-HRN-259`);
     assert.doesNotMatch(content, /\bREQ-HRN-260\b/, `${rel} must not cite superseded REQ-HRN-260`);
-    const capPointer = rel === 'agents/rules/rfcs.md' ? /\bREQ-GOV-077\b/ : /\bREQ-GOV-07[17]\b/;
+    const capPointer = /\bREQ-GOV-077\b/;
     assert.match(content, capPointer, `${rel} must cite the rfc-summary.md cap requirement (${capPointer})`);
   }
 
