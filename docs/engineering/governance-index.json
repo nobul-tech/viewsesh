@@ -1687,7 +1687,7 @@
     },
     "D2f16-045": {
       "active": true,
-      "by": "session commander 2f16",
+      "by": "commander",
       "date": "2026-12-31",
       "id": "D2f16-045",
       "linked_issues": [
@@ -1697,7 +1697,7 @@
         "REQ-AGT-003",
         "REQ-AGT-004"
       ],
-      "rationale": "A tool name that Antigravity does not map can leave a subagent unable to reply, and a subagent defined without a tool list gets a reduced set. Listing the largest set a launch has proven gives each agent every tool known to work there without risking an agent that cannot answer.",
+      "rationale": "Omitting the field is the simplest way to grant every tool and leaves no list to maintain as Antigravity adds tools. It replaces the explicit lists, which limited each agent to the names written down.",
       "superseded_by": null,
       "supersedes_back": []
     },
