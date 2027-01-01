@@ -131,7 +131,7 @@
     {
       "id": "F-HRN-179",
       "title": "Canonical rfc-reviewer skill, profile, prompt, four-harness write-enabled subagent sync, dupes exemption and CI gate wiring",
-      "requirements": ["REQ-HRN-179", "REQ-HRN-180", "REQ-HRN-181", "REQ-HRN-183", "REQ-HRN-184", "REQ-HRN-185"],
+      "requirements": ["REQ-HRN-186", "REQ-HRN-180", "REQ-HRN-181", "REQ-HRN-187", "REQ-HRN-184", "REQ-HRN-185"],
       "status": "failing",
       "tests": [
         "tools/agent-sync/test/agent-write-perms.test.ts",
@@ -3016,6 +3016,14 @@
       "tests": []
     },
     {
+      "id": "F-HRN-188",
+      "title": "Antigravity reviewer definitions and compliance-verifier definitions with the roster's tool list and models (RFC-0005)",
+      "requirements": ["REQ-HRN-188", "REQ-HRN-189"],
+      "status": "failing",
+      "note": "RFC-0005 v1.38 (#475) replaces the Antigravity tools allowlist and the Claude Code and Cursor model value of the earlier rows with the tool list and models of Proposed RFC-0044. Stays failing under P8 until the generator change of #475 writes those definitions and its requirement-named tests pass.",
+      "tests": []
+    },
+    {
       "id": "F-HRN-173",
       "title": "Context selection-before-measurement, hook-writer exception, area-rules migration and tools guides (RFC-0005)",
       "requirements": ["REQ-HRN-173", "REQ-HRN-174", "REQ-HRN-175", "REQ-HRN-176", "REQ-HRN-177", "REQ-HRN-178"],
@@ -3179,7 +3187,7 @@
     {
       "id": "F-ISS-004",
       "title": "Five-harness issue-writer artifacts and RFC-0014 behavioral evaluations (RFC-0041)",
-      "requirements": ["REQ-ISS-016", "REQ-ISS-017"],
+      "requirements": ["REQ-ISS-018", "REQ-ISS-017"],
       "status": "failing",
       "note": "Core #425 canonical issue-writer skill, prompt, and profile, four-harness agents:sync outputs, opencode.jsonc instructions baseline, ISS-1 to ISS-5 rules in agents/rules/build.md, and eight offline-isolated tools/harness-eval/cases/ files are implemented and passing local tests (#425, D8efc-003, D8efc-004). Stays failing under P8 pending #431 OpenCode native agent-sync and five-harness live behavioral evaluation proof.",
       "tests": ["tools/agent-sync/test/issue-writer-sync.test.ts", "tools/harness-eval/test/issue-eval-cases.test.ts"]

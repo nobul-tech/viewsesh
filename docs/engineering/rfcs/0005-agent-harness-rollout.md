@@ -113,7 +113,8 @@ Still needed for v1.9, in Phase 3 implementation:
   `.cursor/agents/compliance-verifier.md` and `.agents/hooks.json`, and
   enforce source-rule frontmatter validation, the 24,000-character
   always-loaded check and the 24,000-byte Antigravity rule cap
-  (REQ-HRN-268 to 271, REQ-HRN-276, 280, 281, REQ-HRN-286 superseding
+  (REQ-HRN-268 to 270, REQ-HRN-188 superseding REQ-HRN-271, REQ-HRN-276,
+  280, REQ-HRN-189 superseding REQ-HRN-281, REQ-HRN-286 superseding
   REQ-HRN-272, REQ-HRN-289 superseding REQ-HRN-275, and REQ-HRN-284
   superseding REQ-HRN-277).
 - `tools/agent-hooks/`: add `--via agy` normalization, `credential-guard`
@@ -126,10 +127,10 @@ Still needed for v1.9, in Phase 3 implementation:
 - `.gitattributes`: mark `.agents/rules/**`, `.agents/agents/**`,
   `.agents/skills/**` and `.agents/hooks.json` as `linguist-generated=true`
   (REQ-HRN-066).
-- `docs/features.json`: features for REQ-HRN-268 to 271, REQ-HRN-274,
-  REQ-HRN-276 and REQ-HRN-278 to 281, `failing` until their tests pass, and
-  for 272, 273, 275 and 277, since superseded by REQ-HRN-286, REQ-HRN-287,
-  REQ-HRN-289 and REQ-HRN-284.
+- `docs/features.json`: features for REQ-HRN-268 to 270, REQ-HRN-274,
+  REQ-HRN-276 and REQ-HRN-278 to 280, `failing` until their tests pass, and
+  for 271, 272, 273, 275, 277 and 281, since superseded by REQ-HRN-188,
+  REQ-HRN-286, REQ-HRN-287, REQ-HRN-289, REQ-HRN-284 and REQ-HRN-189.
 
 Made alongside v1.10 (mission 717a-2-decisions-allow-rules, in the same pull
 request): `docs/decisions.md` v1.45 (D717a-001 to 007),

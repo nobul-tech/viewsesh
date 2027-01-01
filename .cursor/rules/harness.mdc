@@ -55,7 +55,7 @@ reopen the required sources before resuming work. Keep legacy static
 (`Proposed` `RFC-0025`) and surface qualification passes (`D2432-008`,
 `Df9cf-041`, `Df9cf-059`). Generate native `hook-writer` definitions across
 Claude Code, Cursor, Antigravity, and Codex (`REQ-HRN-174`, `Df9cf-038`,
-`Df9cf-062`). Sync `issue-writer` (`REQ-ISS-016`, including the
+`Df9cf-062`). Sync `issue-writer` (`REQ-ISS-018`, including the
 `opencode.jsonc` instructions baseline) and wire `issue-preflight`
 (`REQ-HOK-600` to `610`) directly in `enforce` mode on verified surfaces
 (`D8efc-003`, `D2ffd-006`, `D1062-004`). Record multi-session progress and

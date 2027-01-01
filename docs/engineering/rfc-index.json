@@ -626,7 +626,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 174812,
+      "chars": 179135,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -763,19 +763,21 @@
             "043..053",
             "056..074",
             "080..082",
-            "171..185",
+            "171..178",
+            "180..182",
+            "184..189",
             "250..253",
             "255",
             "263",
-            "265..271",
+            "265..270",
             "274",
             "276",
-            "278..281",
+            "278..280",
             "283..287",
             "289..296",
             "306..307"
           ],
-          "superseded": 21,
+          "superseded": 25,
           "superseded_ids": [
             "REQ-HRN-009",
             "REQ-HRN-010",
@@ -783,6 +785,8 @@
             "REQ-HRN-042",
             "REQ-HRN-054",
             "REQ-HRN-055",
+            "REQ-HRN-179",
+            "REQ-HRN-183",
             "REQ-HRN-254",
             "REQ-HRN-256",
             "REQ-HRN-257",
@@ -792,10 +796,12 @@
             "REQ-HRN-261",
             "REQ-HRN-262",
             "REQ-HRN-264",
+            "REQ-HRN-271",
             "REQ-HRN-272",
             "REQ-HRN-273",
             "REQ-HRN-275",
             "REQ-HRN-277",
+            "REQ-HRN-281",
             "REQ-HRN-282",
             "REQ-HRN-288"
           ]
@@ -856,7 +862,7 @@
         "v0.1"
       ],
       "title": "Agent harness",
-      "version": "1.37"
+      "version": "1.38"
     },
     {
       "accepted_by": null,
@@ -4220,7 +4226,7 @@
         "mission M2ffd-007-rfc0041-rfc0042-issue-governance (OpenCode) for session commander 2ffd and the maintainer",
         "v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
       ],
-      "chars": 67461,
+      "chars": 69279,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
@@ -4270,10 +4276,13 @@
         "ISS": {
           "active": 17,
           "active_ranges": [
-            "001..017"
+            "001..015",
+            "017..018"
           ],
-          "superseded": 0,
-          "superseded_ids": []
+          "superseded": 1,
+          "superseded_ids": [
+            "REQ-ISS-016"
+          ]
         }
       },
       "requires": [
@@ -4334,7 +4343,7 @@
         "v0.0"
       ],
       "title": "GitHub issue governance",
-      "version": "1.10"
+      "version": "1.11"
     },
     {
       "accepted_by": "D1062-004",
