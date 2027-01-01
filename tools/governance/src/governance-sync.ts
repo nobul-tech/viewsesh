@@ -1227,8 +1227,8 @@ const AGENT_SYNC_CHECK = 'npm run agents:sync -- --check';
  * `agent-rfc-skeleton-missing`. Each roster state the check leaves to another requirement earns one non-failing
  * `agent-rfc-skeleton-skipped` warning (RFC-0005 REQ-HRN-071) naming the item, the reason and the owning check
  * (`npm run agents:sync -- --check`): an absent roster, a roster that does not parse, or `types` that is not a list
- * (REQ-AGT-001); an entry whose `rfc` is not a string (`null` included), lies outside `rfcs/<file>.md`, or names an absent
- * file (REQ-AGT-008). An entry without an `rfc` key, or one that is not an object, names nothing to read and stays silent.
+ * (REQ-AGT-001); an entry whose `rfc` is not a string (`null` included; REQ-AGT-001, as the roster loader reports it);
+ * an entry whose `rfc` lies outside `rfcs/<file>.md` or names an absent file (REQ-AGT-008). An entry without an `rfc` key, or one that is not an object, names nothing to read and stays silent.
  */
 function validateAgentRfcSkeletons(rootReal: string): { diagnostics: GovernanceSyncDiagnostic[]; warnings: GovernanceSyncWarning[] } {
   const diagnostics: GovernanceSyncDiagnostic[] = [];
@@ -1286,7 +1286,7 @@ function validateAgentRfcSkeletons(rootReal: string): { diagnostics: GovernanceS
     const label = typeof entry.name === 'string' ? `Roster entry ${JSON.stringify(entry.name)}` : `Roster entry at index ${index}`;
     const rfc = entry.rfc;
     if (typeof rfc !== 'string') {
-      skip(`${label} has an rfc value that is not a string`, 'REQ-AGT-008');
+      skip(`${label} has an rfc value that is not a string`, 'REQ-AGT-001');
       return;
     }
     if (!/^rfcs\/[^/\\]+\.md$/.test(rfc)) {
