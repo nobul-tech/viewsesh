@@ -546,7 +546,7 @@ function buildFilterWhere(f: q.SearchFilters, sessionId?: bigint): Ro<{ clauses:
   return { clauses, params };
 }
 
-/** Executes a read-only, 2 s bounded hybrid keyword + semantic search returning a score-free typed `SearchResultModel` and logging only counts and durations (REQ-SRC-002..033, 084, 100..166, 192..194, 233..234, 261..262, 321..339, REQ-SEC-456, 457, 467, 468, 472, 473). @pre Readable `viewsesh.db`. @post Read-only bounded query, score-free model, count/duration logs only. @undefinedBehaviour Throws if `libraryDbPath` unreadable. */
+/** Executes a read-only, 2 s bounded hybrid keyword + semantic search returning a score-free typed `SearchResultModel` and logging only counts and durations (REQ-SRC-002..033, 084, 100..166, 192..194, 233..234, 261..262, 321..339, REQ-SEC-456, 457, 467, 468, 473, and superseded REQ-SEC-472 until #379 moves its logging to REQ-SEC-474). @pre Readable `viewsesh.db`. @post Read-only bounded query, score-free model, count/duration logs only. @undefinedBehaviour Throws if `libraryDbPath` unreadable. */
 export async function searchLibrary(options: SearchQueryOptions): Promise<SearchResultModel> {
   const now = options.nowMs ?? (() => Date.now());
   const [startMs, timeoutMs] = [now(), Math.max(1, options.timeoutMs ?? sem.DEFAULT_QUERY_TIMEOUT_MS)];

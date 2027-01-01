@@ -200,9 +200,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     Sub-issue `#477` below is one of them; the `F-GOV-001` and `F-GOV-004`
     trackers moved to `#556` and `#557` through `#518`.
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
-    `#424`): make `check:refs` and `audit:refs` resolve bare-number
-    continuations such as `REQ-BLD-043, 044`, which currently hide
-    superseded IDs from the checker.
+    `#424`): make `check:refs` and `audit:refs` resolve a bare three-digit
+    number that continues a list after a full requirement ID, a form that
+    currently hides superseded IDs from the checker.
   - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
     automate throwaway macOS virtual-machine runners under `D1062-010`; its
     first runner job waits on

@@ -97,7 +97,8 @@ Still to make, each by its own pull request:
 - [RFC-0005](../../../rfcs/0005-agent-harness.md) (Accepted): v1.7, on `main`
   since 2026-12-10 (pull request #44, `a71d4b8`), specifies the context
   profiles REQ-HRN-245 and 246 probe (REQ-HRN-250 to 253 and 255,
-  since-superseded REQ-HRN-254 and since-superseded REQ-HRN-256 and 257),
+  since-superseded REQ-HRN-254, since-superseded REQ-HRN-256 and
+  since-superseded REQ-HRN-257),
   supersedes REQ-HRN-055 by
   REQ-HRN-255, which REQ-HRN-214 cites, supersedes REQ-HRN-054 by
   REQ-HRN-266, and adds `gates:review` (REQ-HRN-263 and since-superseded

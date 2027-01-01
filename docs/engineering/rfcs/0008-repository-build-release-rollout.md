@@ -42,7 +42,8 @@ CONTRIBUTING.md (people sign off under their own address; bots need
 neither trailer) and `PRIVACY.md` (the update check, RFC-0010).
 
 Made since by the session commander: RFC-0004 v1.8 maps the
-since-superseded REQ-BLD-087, 088 and 093 (now REQ-BLD-233, 131 and 132)
+since-superseded REQ-BLD-087, since-superseded REQ-BLD-088 and
+since-superseded REQ-BLD-093 (now REQ-BLD-233, 131 and 132)
 and REQ-BLD-091 (T13), REQ-BLD-089 (T2 and T13) and REQ-BLD-090 and 092
 (T15); mission 7141-49 wrote the Node and Python records (on `main`
 since root commit `d505f5d`).
@@ -106,8 +107,9 @@ Made by mission 305f-15-ci with v1.17, in pull request #47:
 `.github/tool-pins.json`; `.gitignore` (`.tools/`); the `tools/ci`
 workspace (`ci:fetch-tool`, `ci:secret-scan`, `secret-scan`,
 `ci:workflow-lint`, `ci:versions`); `tools/repo-check`'s checks of
-REQ-BLD-009, 010, 030, 053 and 095 and the since-superseded REQ-BLD-093,
-now REQ-BLD-132, with `yaml` 2.9.1 (D7141-136); the Node setup action
+REQ-BLD-009, 010, 030 and 053, the since-superseded REQ-BLD-095, now
+REQ-BLD-239, and the since-superseded REQ-BLD-093, now REQ-BLD-132, with
+`yaml` 2.9.1 (D7141-136); the Node setup action
 `.github/actions/setup-node`; `ci.yml` and `platforms.yml`, which set up
 Node through it, install gitleaks, actionlint and `gh` through
 `ci:fetch-tool`, scan and lint through the contract scripts, run
@@ -169,8 +171,8 @@ Made by mission 717a-8-macos-signing in v1.21 (D7141-153, D7141-156):
 `npm run release:sign` and D717a-005 target versions) and
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.23 (REQ-SEC-165 superseding
 REQ-SEC-162; T13, T16 and T21 updated to map REQ-BLD-117 to 127 in place
-of superseded REQ-BLD-065 and 096 and restate residual risks for local
-Mac signing).
+of superseded REQ-BLD-065 and superseded REQ-BLD-096 and restate residual
+risks for local Mac signing).
 
 Made by mission 717a-26-unified-rfc-amendments-and-decisions in v1.22
 (D717a-012 to 017): [docs/decisions.md](../../decisions.md) v1.47,
@@ -195,7 +197,8 @@ D65ce-041): [RFC-0000](../../../rfcs/0000-rfc-process.md) v1.1 ("Proof tags"),
 Made by mission 65ce-27-wave-5f-6-forge in v1.27 (D65ce-018, D65ce-036):
 [RFC-0004](../../../rfcs/0004-threat-model.md) v1.26 (REQ-SEC-199 superseding
 REQ-SEC-166; T13 maps REQ-SEC-199 and the since-superseded REQ-BLD-190,
-191 and 194, now REQ-BLD-233, 275 and 276), the
+since-superseded REQ-BLD-191 and since-superseded REQ-BLD-194, now
+REQ-BLD-233, 275 and 276), the
 [Forge record](../tool-evaluations/electron-forge.md)
 v1.2 ("D65ce-018 install"), `agents/rules/build.md` and
 `agents/hard-rules.json` (`BLD-1` and `HR-7` check REQ-SEC-199), and
@@ -355,8 +358,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   REQ-SRC-118, 173 and 174 and its Test plan row from superseded REQ-BLD-065
   to REQ-BLD-118, 121, 124, 125 and 127.
 - `docs/features.json` (`F-BLD-061`, v0.1, D717a-005): replace superseded
-  REQ-BLD-065 and 096 with REQ-BLD-117 to 127 when `release.yml` and
-  `npm run release:sign` are implemented.
+  REQ-BLD-065 and superseded REQ-BLD-096 with REQ-BLD-117 to 127 when
+  `release.yml` and `npm run release:sign` are implemented.
 - Release signing and two-stage workflow scaffolding (v0.1, D717a-005):
   `.github/release-config.json`, `tools/ci/src/release-sign.ts`
   (`npm run release:sign`, REQ-BLD-118, 122 to 126), two-stage

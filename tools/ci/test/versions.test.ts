@@ -252,7 +252,7 @@ test('REQ-BLD-104 expectedVersions throws naming a release the pins file holds w
   assert.throws(() => expectedVersions(repo, true, pins), /floor/);
 });
 
-test('REQ-BLD-104 pythonCandidates follows RFI 305f-9: python3.<minor>, python3, python, then on Windows py -<minor> and py -3', () => {
+test('REQ-BLD-104 pythonCandidates gives the order in which the Df9cf-007 search tries commands for the first matching Python minor: python3.<minor>, python3, python, then on Windows py -<minor> and py -3', () => {
   assert.deepEqual(pythonCandidates('3.15', 'linux'), [['python3.15'], ['python3'], ['python']]);
   assert.deepEqual(pythonCandidates('3.15', 'darwin'), [['python3.15'], ['python3'], ['python']]);
   assert.deepEqual(pythonCandidates('3.15', 'win32'), [['python3.15'], ['python3'], ['python'], ['py', '-3.15'], ['py', '-3']]);
