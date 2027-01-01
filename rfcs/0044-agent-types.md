@@ -2,7 +2,7 @@
 rfc: "0044"
 status: Proposed
 created: "2026-12-31"
-version: "1.2"
+version: "1.3"
 target:
   - v0.0
 description: "Master agent RFC: one roster under agents/ from which agents:sync generates every agent type for five harnesses with all tools, per-harness models, no self-reads and one RFC per new type."
@@ -19,6 +19,14 @@ superseded_by: []
 
 Versions:
 
+- v1.3 (2027-01-01, session 2f16, `#475`) applies two rulings and Round 3
+  findings `R3-RISK-01`, `02`, `06`, `07`, `R3-REC-04` and `13`:
+  Antigravity definitions list a base set of eight tools plus the entry's
+  `antigravityTools` (`D2f16-046`), and `rfc-writer` and `hook-writer` need
+  no agent RFC (`D2f16-047`). Edits `REQ-AGT-003`, `004` and `008` in place
+  (`D2f16-017`). v1.2 also widened the malformed roster without naming it:
+  a `types` value that is not a list, and a `..` segment in a `prompt` or
+  `profile` path.
 - v1.2 (2027-01-01, session 2f16, `#475`) answers Round 2 findings
   `R1-OBJ-01`, `R1-RISK-07`, `R1-RISK-10`, `R2-COR-01` to `03`,
   `R2-RISK-01` to `06` and `R2-REC-01` to `08`: extends `REQ-AGT-010` to
@@ -28,13 +36,10 @@ Versions:
 - v1.1 (2027-01-01, session 2f16, `#475`) answers Round 1 findings
   `R1-OBJ-01`, `02`, `R1-COR-01` to `12`, `R1-RISK-01` to `10` and
   `R1-REC-01` to `09`: edits `REQ-AGT-001` to `009` in place (`D2f16-017`),
-  omits the Antigravity `tools` key (`D2f16-045`) and adds `REQ-AGT-010`,
-  `REF-0044-04` and `REF-0044-05`.
-- v1.0 (2026-12-31, session 2f16, `#475`; `D2f16-001` to `D2f16-004`,
-  `D2f16-021`) states the first proposal, target v0.0: `REQ-AGT-001` to
-  `009`, the agent RFC template (`REF-0044-01`), the definition forms
-  (`REF-0044-02`) and `TC-0044-01` with paired negative controls
-  (`REQ-GOV-029`).
+  omits the Antigravity `tools` key (`D2f16-045`, superseded by
+  `D2f16-046`) and adds `REQ-AGT-010`, `REF-0044-04` and `REF-0044-05`.
+- Older versions (v1.0): see
+  [version history](../docs/engineering/rfcs/0044-agent-types-history.md#versions).
 
 ## Summary
 
@@ -56,8 +61,8 @@ carry (S2, S3). `D2f16-001` to `D2f16-004` rule on each gap, and `D2f16-021`
 asks for this master RFC plus one RFC per new agent type, so that adding an
 agent amends no shared Accepted RFC (S1). Issue `#475` tracks it, and
 [REF-0044-04][ref4] says where each item of its scope lives. Detecting a
-required type that the roster lacks, such as `hook-writer`, is outside this
-RFC: the `hook-writer` agent RFC and the roster test listed there decide it.
+required type that the roster lacks is outside this RFC: the roster test
+that [REF-0044-04][ref4] lists as an item of `#475` decides it.
 
 ## Requirements
 
@@ -72,12 +77,12 @@ reference and type span.
 | --- | --- | --- |
 | REQ-AGT-001 | Narrowing under `P19` the deferral of OpenCode agent generation to `#431` in `REQ-HRN-183` and `REQ-ISS-016`, `agents/agent-types.json` shall be the one roster of generated agent types, each entry naming its type, its saved prompt and, where it has one, its context profile, and sync shall generate for every roster type one definition at each of `.claude/agents/<name>.md`, `.cursor/agents/<name>.md`, `.grok/agents/<name>.md`, `.agents/agents/<name>.md` and `.opencode/agents/<name>.md` and, where the tree holds `agents/codex.json`, at `.codex/agents/<name>.toml`; if the roster is missing or malformed, or an entry's prompt or profile file is missing, then sync and the check shall exit non-zero and write no file, naming the roster or the entry and its key or path, and if a definition on disk is missing, differs from the generated text or has no roster type, then the check shall exit non-zero naming the path, and in each case the author shall restore the source or delete the leftover definition, run sync and rerun the check (`D2f16-001`, `D40ff-008`). [example] | v0.0 |
 | REQ-AGT-002 | Every dispatch reference in a Markdown file under `agents/prompts/`, `agents/profiles/`, `agents/skills/` or `agents/rules/` shall name a roster type; if a dispatch reference names any other type, then the check shall exit non-zero naming the file, line and type, and the author shall add the type under `REQ-AGT-008` or reword the instruction, run sync and rerun the check (`D2f16-001`, `D40ff-008`). [example] | v0.0 |
-| REQ-AGT-003 | Narrowing under `P19` the Antigravity `tools` literal of `REQ-HRN-179`, the `tools` allowlist of `REQ-HRN-271`, the `write_file` and `edit_file` allowlist clause of `REQ-HRN-183` and the tool allow-list of `REQ-ISS-016`, every generated definition shall carry no `tools` key in `.claude/agents/`, `.cursor/agents/` or `.agents/agents/` (`D2f16-045`); no `readonly`, `tools` or `disallowedTools` key in `.grok/agents/`; no `features` key in `.codex/agents/`; and no `permissions`, `permission` or `tools` key in `.opencode/agents/`; if the generated text or the file on disk breaks one of these clauses, then the check shall exit non-zero naming the file and the key, and the author shall correct the generator, run sync and rerun the check (`D2f16-002`, `D40ff-008`). [example] | v0.0 |
-| REQ-AGT-004 | When the session commander launches a generated definition on Antigravity under case 04 of [TC-0044-01][tc1], the launch shall end within that case's time limit with a reply, a written file, an edited line, a shell command's output file and a child agent's file; if the launch exceeds the limit, or the reply or one of those files or the edit is absent, then the qualification run shall fail naming the definition and what is missing, and the session commander shall report the definition, what is missing and the `agy` version to the commander, leave the definition unchanged until the commander rules, and then repeat the launch (`D2f16-002`, `D2f16-045`, `D40ff-008`). [example] [environment] | v0.0 |
+| REQ-AGT-003 | Narrowing under `P19` the Antigravity `tools` literal of `REQ-HRN-179`, the `tools` allowlist of `REQ-HRN-271` and the tool allow-list of `REQ-ISS-016`, every generated definition shall carry no `tools` key in `.claude/agents/` or `.cursor/agents/`; in `.agents/agents/`, one `tools` key whose list holds the base set of `D2f16-046`, spelled with the tool names the installed build accepts as [REF-0044-02][ref2] gives them, then the `antigravityTools` of the type's roster entry, and no other name; no `readonly`, `tools` or `disallowedTools` key in `.grok/agents/`; no `features` key in `.codex/agents/`; and no `permissions`, `permission` or `tools` key in `.opencode/agents/`; if the generated text or the file on disk breaks one of these clauses, then the check shall exit non-zero naming the file and the key, and the author shall correct the generator or the roster entry, run sync and rerun the check (`D2f16-002`, `D2f16-046`, `D40ff-008`). [example] | v0.0 |
+| REQ-AGT-004 | When the session commander launches a generated definition on Antigravity under case 04 of [TC-0044-01][tc1], the launch shall end within that case's time limit with a reply, a written file, an edited line, a shell command's output file and a child agent's file; if the launch exceeds the limit, or the reply or one of those files or the edit is absent, then the qualification run shall fail naming the definition and what is missing, and the session commander shall report the definition, what is missing and the `agy` version to the commander, leave the definition unchanged until the commander rules, and then repeat the launch (`D2f16-002`, `D2f16-046`, `D40ff-008`). [example] [environment] | v0.0 |
 | REQ-AGT-005 | Narrowing under `P19` the `model: inherit` that `REQ-HRN-281` and RFC-0005 Design give Claude Code and Cursor definitions, every generated definition shall carry `model: fable` for `rfc-writer` and `rfc-reviewer` and `model: opus` for every other roster type in `.claude/agents/`, `model: inherit` in `.agents/agents/`, and no `model` key in `.cursor/agents/`, `.grok/agents/`, `.codex/agents/` or `.opencode/agents/`; if the generated text or the file on disk carries another model value, lacks a `model` key these clauses require or holds one where none belongs, then the check shall exit non-zero naming the file and the value or key, and the author shall correct the generator, run sync and rerun the check (`D2f16-004`, `D40ff-008`). [example] | v0.0 |
 | REQ-AGT-006 | The `description` of every definition in `.agents/agents/` shall end with `Launch from a session on Carbon at high effort.` for `rfc-writer` and `rfc-reviewer` and with `Launch from a session on Neon at high effort.` for every other roster type; if the generated text or the file on disk lacks that ending, then the check shall exit non-zero naming the file and the missing sentence, and the author shall correct the generator, run sync and rerun the check (`D2f16-004`, `D40ff-008`). [example] | v0.0 |
 | REQ-AGT-007 | The body of a generated definition shall hold no inline Markdown link that resolves ([Self-reads](#self-reads)) to the saved prompt or the profile that the definition inlines; if a body holds such a link, then the check shall exit non-zero naming each generated file that holds it, its line and the source file, and the author shall reword the source, run sync and rerun the check (`D2f16-003`, `D40ff-008`). [example] | v0.0 |
-| REQ-AGT-008 | Each roster entry other than `doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-reviewer` and `issue-writer` shall name its agent RFC as `rfcs/<NNNN>-agent-<name>.md`, with `<name>` equal to the entry's type, and that file shall exist; if an entry names no RFC, a path of another form or name, or a file that is absent, then the check shall exit non-zero naming the type and the path, and the author shall write that RFC from `REF-0044-01`, correct the entry and rerun the check (`D2f16-021`, `D40ff-008`). [example] | v0.0 |
+| REQ-AGT-008 | Each roster entry other than `doc-reviewer`, `code-reviewer`, `compliance-verifier`, `rfc-reviewer`, `issue-writer`, `rfc-writer` and `hook-writer` shall name its agent RFC as `rfcs/<NNNN>-agent-<name>.md`, with `<name>` equal to the entry's type, and that file shall exist; if an entry names no RFC, a path of another form or name, or a file that is absent, then the check shall exit non-zero naming the type and the path, and the author shall write that RFC from `REF-0044-01`, correct the entry and rerun the check (`D2f16-021`, `D2f16-047`, `D40ff-008`). [example] | v0.0 |
 | REQ-AGT-009 | Each agent RFC that a roster entry names shall hold every `##` and `###` heading line of the skeleton fence, the first four-backtick fence under `REF-0044-01`, which `npm run governance:sync -- --check` shall read from `docs/engineering/rfcs/0044-agent-types-reference.md`; if such an agent RFC lacks a skeleton heading, then that command shall exit non-zero naming the RFC and the heading, and the author shall add the section and rerun it, and if `REF-0044-01` holds no skeleton fence, then that command shall exit non-zero naming the supplement, and the author shall restore the fence and rerun it (`D2f16-021`, `D40ff-008`). [example] | v0.0 |
 | REQ-AGT-010 | `agents/prompts/rfc-reviewer.md` and `agents/skills/rfc-reviewer/SKILL.md`, whose dispatch instructions [REF-0044-04][ref4] lists, shall each hold a dispatch reference, no type span ([Dispatch references](#dispatch-references)) that names `rfc-writer` and, outside the skill's section "Antigravity pass-worker runtime notes", where `research` is an Antigravity built-in type, no type span that names `research`; if either file holds such a span or no dispatch reference, then the repository test of case 10 in [TC-0044-01][tc1] shall fail naming the file with the line and the span, or with the missing reference, and the author shall write the instruction as a dispatch reference to a roster type or reword it to name no type, and rerun the test (`D2f16-001`, `D40ff-008`). [example] | v0.0 |
 
@@ -89,8 +94,9 @@ reference and type span.
   harness can launch by name as a subagent.
 - **Roster:** `agents/agent-types.json`, shown in [REF-0044-02][ref2]: a
   JSON object whose one top-level key, `types`, is a list that holds one
-  entry per type: `name`, `prompt`, an optional `profile` and, for a new
-  type, `rfc`. The roster replaces the `SUBAGENTS` constant of
+  entry per type: `name`, `prompt`, an optional `profile`, an optional
+  `antigravityTools` (a list of tool-name strings, [Tools](#tools)) and,
+  for a new type, `rfc`. The roster replaces the `SUBAGENTS` constant of
   `tools/agent-sync/src/sync.ts`, which holds five types today (S3).
 - **Malformed:** the roster (1) is not a valid JSON object, lacks `types`,
   holds another top-level key or holds a `types` value that is not a list;
@@ -104,11 +110,10 @@ reference and type span.
   frontmatter of [REF-0044-02][ref2], then the saved prompt and, where the
   entry has one, the profile body, as the generator writes them today (S3).
 - **Existing types:** `doc-reviewer`, `code-reviewer`,
-  `compliance-verifier`, `rfc-reviewer` and `issue-writer`. They need no RFC
-  of their own (`D2f16-021`); `REQ-AGT-001` to `007` apply to them as to
-  every roster type. Whether four more names join this list is an
-  [unresolved question](#unresolved-questions); its answer changes this
-  bullet and the names in `REQ-AGT-008` only.
+  `compliance-verifier`, `rfc-reviewer` and `issue-writer`, which sync
+  generates today, and `rfc-writer` and `hook-writer`, which have saved
+  prompts (`D2f16-047`). They need no RFC of their own (`D2f16-021`);
+  `REQ-AGT-001` to `007` apply to them as to every roster type.
 
 Sync writes `.claude/agents/`, `.cursor/agents/`, `.agents/agents/` and
 `.codex/agents/` today; this RFC adds `.grok/agents/`, which the Cursor agent
@@ -148,15 +153,17 @@ Cursor subagents inherit the parent's tools (S8), a Codex role file must
 define `name`, `description` and `developer_instructions` (S7) and OpenCode
 agents start from an allow-all base policy (S6). On Antigravity a `tools`
 list is the permitted set and a default set applies when the key is omitted
-(S5); a definition omits the key, which `D2f16-045` takes to grant every
-tool. A launch probe on `agy` 1.6.6 on 2026-12-31 found a definition
-without the key holding no write, edit, shell or delegation tool (S2); the
-decision postdates that probe, so `REQ-AGT-004` is what shows the installed
-build's behavior. It proves the four effects on a real launch and does not
-show which tool produced each. On any other launch, a session whose agent
-lacks a tool its role needs reports the agent, the tool and the `agy`
-version to the commander, as `D2f16-045` states. Role prompts keep stating
-what each role changes (`REQ-HRN-183`).
+(S5); a launch probe on `agy` 1.6.6 on 2026-12-31 found a definition
+without the key holding no write, edit, shell or delegation tool (S2). So
+each Antigravity definition lists the eight base tools of `D2f16-046`, in
+the order and spelling of [REF-0044-02][ref2], then the entry's
+`antigravityTools` in roster order. `REQ-AGT-004` proves four effects on a
+real launch and does not show which tool produced each. A failed first
+case 04 launch holds the generator pull request from merging until the
+commander rules. On any other launch, a session whose agent lacks a tool
+its role needs reports the agent, the tool and the `agy` version to the
+commander, as `D2f16-046` states. Role prompts keep stating what each role
+changes (`REQ-HRN-183`).
 
 ### Models
 
@@ -215,10 +222,11 @@ the tests it changes.
   Drawback of the chosen rule: shared instructions cannot dispatch a
   built-in by token. The session commander reverses it if an agent RFC
   needs a built-in type.
-- **An explicit `tools` list on Antigravity:** limits each agent to the
-  names written down and needs upkeep as Antigravity adds tools;
-  `D2f16-045` rules it out. Drawback of the chosen rule: what an omitted
-  key grants rests on the installed build ([Tools](#tools)). A failed
+- **No `tools` key on Antigravity:** leaves no list to keep current, but
+  on `agy` 1.6.6 a definition without the key held no write, edit, shell
+  or delegation tool ([Tools](#tools)); `D2f16-046` rules it out. Drawback
+  of the chosen list: a tool outside it is withheld until a roster entry
+  lists it, and the list needs upkeep as Antigravity adds tools. A failed
   `REQ-AGT-004` launch, reported to the commander, is the reversal trigger.
 - **The dispatch span, the link-only self-read check and `model: inherit`
   on Antigravity:** rejected options, drawbacks and reversal triggers are
@@ -235,7 +243,7 @@ definitions:
 | --- | --- |
 | `.claude/agents/`, `.cursor/agents/` | Credential-read denies in the checked-in settings (`REQ-SEC-155`, `REQ-HRN-080`); their effect on the Cursor editor, the one surface that reads `.cursor/agents/`, is unobserved (`D65ce-066`) |
 | `.agents/agents/` | The `credential-guard` hook (`REQ-SEC-164`) |
-| `.grok/agents/` | Residual risk: the `Read(//**/<name>)` denies stay inert on the agent CLI 2.x, where built-in sensitive-file checks, `corpus-guard` and git hooks cover the declared gap (RFC-0005 "Harness permissions and allow rules"). Owner: `REQ-HRN-171` with `REQ-HCU-010` of Proposed RFC-0019. Trigger: the dual-reader probe those rows name. Whether a project `.grok/` directory changes which settings load is unobserved; the session commander adds that question to `#495` before the first generated `.grok/` file |
+| `.grok/agents/` | Residual risk: the `Read(//**/<name>)` denies stay inert on the agent CLI 2.x, where built-in sensitive-file checks, `corpus-guard` and git hooks cover the declared gap (RFC-0005 "Harness permissions and allow rules"). Owner: `REQ-HRN-171` with `REQ-HCU-010` of Proposed RFC-0019. Trigger: the dual-reader probe those rows name. Whether a project `.grok/` directory changes which settings load is unobserved; `#495` records that question |
 | `.codex/agents/` | Residual risk: the controls of Proposed RFC-0023 are unobserved on a launch. Owner: `#216`. Trigger: its first live qualification |
 | `.opencode/agents/` | Residual risk: `opencode.jsonc` holds no credential-read deny and agents start allow-all (S6). Owner: `#431`. Trigger: the first OpenCode launch of a generated definition |
 
@@ -246,9 +254,10 @@ repository, and an agent's writes outside it and its own commit or push
 stay uncovered.
 
 Residual risk: the generated `credential-guard` matcher covers `read_file`,
-`write_file`, `edit_file`, `run_command` and MCP calls (`REQ-SEC-164`, S3),
-and `D2f16-045` takes an Antigravity definition to hold every tool, so a
-tool of another name that reads files passes unguarded. The risk is
+`write_file`, `edit_file`, `run_command` and MCP calls (`REQ-SEC-164`, S3).
+The other four base tools of `D2f16-046` are outside it, as a tool in an
+entry's `antigravityTools` can be, so a listed tool of another name that
+reads files, as `grep_search` may, passes unguarded. The risk is
 accepted without a comparison of each launch's tools against the matcher.
 Owner: `#545`, which lists the tools a launched agent reports against the
 matcher and widens it. Revisit trigger: each case 04 launch, which the
@@ -266,10 +275,7 @@ to an open Task issue (`D2f16-022`). One lists `REQ-AGT-001` to `003` and
 
 ## Unresolved questions
 
-- Do `rfc-writer`, `hook-writer`, `researcher` and `code-agent`, which
-  have sources under `agents/` and no generated definition, count as
-  existing agent types under `D2f16-021`? Owner: the commander, who has been
-  asked. Suggested: no; existing means the five types generated on `main`.
+None.
 
 ## Supplements
 
@@ -279,12 +285,14 @@ to an open Task issue (`D2f16-022`). One lists `REQ-AGT-001` to `003` and
   residual risks (`REF-0044-04`) and further alternatives (`REF-0044-05`).
 - [0044-agent-types-test-plan.md](../docs/engineering/rfcs/0044-agent-types-test-plan.md):
   verification cases and negative controls (`TC-0044-01`).
+- [0044-agent-types-history.md](../docs/engineering/rfcs/0044-agent-types-history.md):
+  archived `Versions:` entries.
 
 ## Sources
 
 - S1: `docs/decisions.md` at `042c1157`, `D2f16-001` to `D2f16-004`,
-  `D2f16-021` and `D2f16-022`, and at `0b44b3ae`, `D2f16-045`; the pull
-  request for `#475` carries these rows to `main`.
+  `D2f16-021` and `D2f16-022`, and at `3982f3f3`, `D2f16-046` and
+  `D2f16-047`; the pull request for `#475` carries these rows to `main`.
 - S2: `docs/plans/475-agent-sync-generation.md` at `042c1157`, "Audit
   summary" and its live probes; the same pull request carries the plan.
 - S3: `tools/agent-sync/src/sync.ts` and `tools/agent-sync/src/codex.ts` at

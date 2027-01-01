@@ -164,7 +164,7 @@ and reserves its own `REQ-AGT` block here when written.
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
 | `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`017` defined, `018`–`099` open, Accepted D1062-003, D2ffd-004–006, #425, v0.0) |
 | `REQ-VMR-001` to `099` | 0043 (ephemeral macOS VM runners, Proposed, D2f16-018, D2f16-020, #474, v0.0) |
-| `REQ-AGT-001` to `049` | 0044 (agent types: roster, generation, tools, models, self-reads and the agent RFC template, `001`–`010` defined, Proposed, D2f16-001 to D2f16-004, D2f16-021, D2f16-045, #475, v0.0) |
+| `REQ-AGT-001` to `049` | 0044 (agent types: roster, generation, tools, models, self-reads and the agent RFC template, `001`–`010` defined, Proposed, D2f16-001 to D2f16-004, D2f16-021, D2f16-046, D2f16-047, #475, v0.0) |
 
 ## Reservation history
 

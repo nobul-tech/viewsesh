@@ -1693,10 +1693,7 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [
-        "REQ-AGT-003",
-        "REQ-AGT-004"
-      ],
+      "linked_requirements": [],
       "rationale": "Omitting the field is the simplest way to grant every tool and leaves no list to maintain as Antigravity adds tools. It replaces the explicit lists, which limited each agent to the names written down.",
       "superseded_by": "D2f16-046",
       "supersedes_back": []
@@ -1709,7 +1706,10 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-003",
+        "REQ-AGT-004"
+      ],
       "rationale": "A launch probe on `agy` 1.6.6 showed that a definition without the field held no write, edit, shell or delegation tool, so omission does not grant every tool on the installed build. A named base set gives every agent the tools its work needs, and an agent type that needs more says so in its own list.",
       "superseded_by": null,
       "supersedes_back": [
@@ -1724,7 +1724,9 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-008"
+      ],
       "rationale": "The two roles have saved prompts and profiles that instructions already dispatch, so generating them at once fixes the original miss without waiting for two more RFCs. `researcher` and `code-agent` have no saved prompt yet, so each is designed in its own RFC.",
       "superseded_by": null,
       "supersedes_back": []
@@ -12749,7 +12751,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 73,
+          "line": 78,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12796,7 +12798,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 74,
+          "line": 79,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12817,7 +12819,7 @@
       "active": true,
       "decisions": [
         "D2f16-002",
-        "D2f16-045",
+        "D2f16-046",
         "D40ff-008"
       ],
       "evidence": {
@@ -12844,7 +12846,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 75,
+          "line": 80,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12865,7 +12867,7 @@
       "active": true,
       "decisions": [
         "D2f16-002",
-        "D2f16-045",
+        "D2f16-046",
         "D40ff-008"
       ],
       "evidence": {
@@ -12893,7 +12895,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 76,
+          "line": 81,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12941,7 +12943,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 77,
+          "line": 82,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -12988,7 +12990,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 78,
+          "line": 83,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13035,7 +13037,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 79,
+          "line": 84,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13056,6 +13058,7 @@
       "active": true,
       "decisions": [
         "D2f16-021",
+        "D2f16-047",
         "D40ff-008"
       ],
       "evidence": {
@@ -13082,7 +13085,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 80,
+          "line": 85,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13129,7 +13132,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 81,
+          "line": 86,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -13176,7 +13179,7 @@
           "tagsSatisfied": false
         },
         "specification": {
-          "line": 82,
+          "line": 87,
           "rfc": "0044",
           "status": "Proposed"
         },
@@ -126885,7 +126888,7 @@
       "rfc": "0044",
       "status": "Proposed",
       "superseded_requirements": 0,
-      "version": "1.2"
+      "version": "1.3"
     }
   },
   "schemaVersion": 1
