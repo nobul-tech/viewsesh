@@ -157,8 +157,8 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `#503` and `#541` hold the merge-base decision check, the Node and Python
     advisory databases and the cover check for record-path packages.
   - [#528](https://github.com/nobul-tech/viewsesh/issues/528) in
-    [#554](https://github.com/nobul-tech/viewsesh/pull/554) (open, held for
-    the commander's merge; squash SHA once merged): `D2f16-048` makes
+    [#554](https://github.com/nobul-tech/viewsesh/pull/554) (squash
+    `f26c18f4`): `D2f16-048` makes
     profile budgets and summary caps soft limits; `npm run agents:sync` and
     `npm run governance:sync` record each overflow, and only a profile over
     the 1,750,000-character context-window bound fails (RFC-0005
@@ -170,6 +170,14 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     lifecycle, and the failing features `F-GOV-001`, `F-GOV-004`,
     `F-PRC-095`, `F-DLV-060` and `F-BLD-220` now name open Tasks (`#556`,
     `#557`, `#241`, `#316`, `#354`) in place of `#424` and `#518`.
+  - [#475](https://github.com/nobul-tech/viewsesh/issues/475), first part,
+    in its agent-sync pull request (open, held for the commander's merge):
+    RFC-0044, accepted under `D2f16-049`, defines the roster of agent types,
+    and `npm run agents:sync` generates every roster type on all five
+    harnesses with all tools and the decided models. New rows of RFC-0005
+    and RFC-0041 supersede the agent-generation rows RFC-0044 narrows. The
+    held launch tests keep `#475` open, and `F-AGT-004` stays `failing` on
+    `#544`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that
