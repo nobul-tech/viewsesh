@@ -38739,12 +38739,10 @@
         },
         "testExistence": {
           "files": [
-            "tools/repo-check/test/doc-refs-continuations.test.ts",
             "tools/repo-check/test/doc-refs-tool-eval-archive.test.ts",
             "tools/repo-check/test/doc-refs.test.ts"
           ],
           "kinds": [
-            "example",
             "property"
           ]
         }

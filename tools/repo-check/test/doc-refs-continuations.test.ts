@@ -1,17 +1,14 @@
-// RFC-0040 REQ-GOV-087, REQ-GOV-088 and REQ-GOV-085 tests for tools/repo-check/src/doc-refs.ts: a bare three-digit
-// number continuing a comma or `and` list after a full requirement ID or range end resolves to the full ID of the
-// same area and takes the nonexistent and superseded checks, and TypeScript test titles take the session question
-// label check (#477; D1062-001, D40ff-008, D8326-024, P25). Fixture text lives in string literals only.
+// RFC-0040 REQ-GOV-087 and REQ-GOV-085 tests for tools/repo-check/src/doc-refs.ts: a bare three-digit number
+// continuing a comma or `and` list after a full requirement ID or range end resolves to the full ID of the same
+// area and takes the nonexistent and superseded checks (#477; D1062-001, D40ff-008, P25). A lineage keyword
+// exempts only the ID immediately after it, so continuations after a lineage head take the normal checks, exactly
+// as a second full ID in the same list does. Fixture text lives in string literals only.
 
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { type DocRefFinding, type DocRefsResult, runDocRefs } from '../src/doc-refs.ts';
 import { fixtureRepo, json, type Tree } from './fixture-repo.ts';
 import { assertPropSeedContract, createPrng, resolvePropSeed, seedHint } from './prop-seed.ts';
-
-// The session question label is built at run time so this file's own titles and lines stay free of one.
-const QUESTION_PREFIX = ['R', 'F', 'I'].join('');
-const SESSION_LABEL = `${QUESTION_PREFIX} 7141-64`;
 
 const GENERATED_GITATTRIBUTES = [
   'docs/engineering/active-decisions.md linguist-generated=true',
@@ -331,20 +328,30 @@ test('REQ-GOV-087 resolves superseded and nonexistent IDs in comma, range-end, a
     assertBlockingFinding(res, { file, line: 3, rule: f.rule, token: f.token, successor: f.successor, label: f.label });
   });
 
+  // The finding sits on the line that carries the bare continuation number (line 4), not the anchor line.
   const wrappedRes = runDocRefs({ root, files: ['docs/forms/wrapped.md'] });
   assert.equal(wrappedRes.exitCode, 1, `a continuation wrapped onto the next prose line must exit 1; findings=${describeFindings(wrappedRes)}`);
-  assert.ok(
-    wrappedRes.envelope.findings.some((f) => f.rule === 'superseded-req' && f.token === 'REQ-BLD-044'),
-    `wrapped continuation: expected superseded-req for REQ-BLD-044; got ${describeFindings(wrappedRes)}`,
-  );
+  assertBlockingFinding(wrappedRes, {
+    file: 'docs/forms/wrapped.md',
+    line: lineOf(wrapped, '044 in one paragraph'),
+    rule: 'superseded-req',
+    token: 'REQ-BLD-044',
+    successor: 'REQ-BLD-128',
+    label: 'wrapped continuation',
+  });
 });
 
-test('REQ-GOV-087 keeps valid continuations, years, counts, lineage syntax, reserved ranges, fences, archives and other ID families unflagged while continuations take the checks', (t: TestContext) => {
+test('REQ-GOV-087 keeps valid continuations, years, short counts, lineage heads, list boundaries, reserved ranges, fences, archives and other ID families unflagged while continuations take the checks', (t: TestContext) => {
   const negatives: Tree = {
     'docs/neg/valid.md': '# Valid\n\nCites REQ-BLD-043, 128 and 131, and REQ-BLD-008 to 013, 043.\n',
     'docs/neg/years.md': '# Years\n\nCites REQ-BLD-043, 2026 and REQ-BLD-043 and 2027 releases.\n',
     'docs/neg/counts.md': '# Counts\n\nCites REQ-BLD-043, 12 cases and REQ-BLD-043 and 7 more.\n',
-    'docs/neg/lineage.md': '# Lineage\n\nThis rule replaces REQ-BLD-043, 044 and retires REQ-BLD-043 and 088.\n',
+    // The lineage keyword exempts the superseded head ID; the active continuation after it stays clean.
+    'docs/neg/lineage.md': '# Lineage\n\nThis rule replaces REQ-BLD-044, 128 and retires REQ-BLD-088 and 131.\n',
+    // A sentence end, a semicolon or an intervening word ends the list, so 044 and 045 below are not continuations.
+    'docs/neg/sentence-end.md': '# Sentence end\n\nCites REQ-BLD-043. 044 runs were counted. Cites REQ-BLD-043. 045 more.\n',
+    'docs/neg/semicolon.md': '# Semicolon\n\nCites REQ-BLD-043; 044 runs were counted, and REQ-BLD-043; 045 more.\n',
+    'docs/neg/intervening.md': '# Intervening words\n\nCites REQ-BLD-043 with 044 retries and REQ-BLD-043 and then 045 more.\n',
     'docs/neg/reserved.md': '# Reserved\n\nHarness IDs `REQ-HRN-001` to `099`, `170` to `199` stay reserved.\n',
     'docs/neg/fenced.md': '# Fenced\n\n```text\nREQ-BLD-043, 044 and 045\n```\n',
     'docs/neg/other-ids.md': '# Other IDs\n\nCites D7141-001, 999 and RFC-0008, 0099 without requirement continuations.\n',
@@ -371,6 +378,63 @@ test('REQ-GOV-087 keeps valid continuations, years, counts, lineage syntax, rese
     label: 'positive superseded',
   });
   assertBlockingFinding(posRes, { file: positive, line: 3, rule: 'nonexistent-id', token: 'REQ-BLD-045', label: 'positive nonexistent' });
+});
+
+test('REQ-GOV-087 exempts only the ID immediately after a lineage keyword, so a superseded or nonexistent continuation after a lineage head blocks', (t: TestContext) => {
+  const files: Tree = {
+    'docs/lineage/sanity-head.md': '# Lineage head\n\nThis rule replaces REQ-BLD-044 outright.\n',
+    'docs/lineage/sanity-full-list.md': '# Lineage full list\n\nThis rule replaces REQ-BLD-043, REQ-BLD-044 outright.\n',
+    'docs/lineage/replaces.md': '# Replaces\n\nThis rule replaces REQ-BLD-043, 044 outright.\n',
+    'docs/lineage/retires.md': '# Retires\n\nThis rule retires REQ-BLD-043 and 088 outright.\n',
+    'docs/lineage/replaces-nonexistent.md': '# Replaces nonexistent\n\nThis rule replaces REQ-BLD-043, 045 outright.\n',
+  };
+  const root = fixtureRepo(t, makeTree(files));
+
+  // Registry sanity (passes today): the keyword exempts the head ID, and a second full ID in the list still blocks.
+  assertClean(runDocRefs({ root, files: ['docs/lineage/sanity-head.md'] }), 'lineage head');
+  const full = runDocRefs({ root, files: ['docs/lineage/sanity-full-list.md'] });
+  assert.equal(full.exitCode, 1, `a second full ID after a lineage head must block; findings=${describeFindings(full)}`);
+  assertBlockingFinding(full, {
+    file: 'docs/lineage/sanity-full-list.md',
+    line: 3,
+    rule: 'superseded-req',
+    token: 'REQ-BLD-044',
+    successor: 'REQ-BLD-128',
+    label: 'full-ID list after lineage head',
+  });
+
+  // Continuations take the same checks as the full-ID list above.
+  const cases = [
+    { file: 'docs/lineage/replaces.md', rule: 'superseded-req', token: 'REQ-BLD-044', successor: 'REQ-BLD-128' },
+    { file: 'docs/lineage/retires.md', rule: 'superseded-req', token: 'REQ-BLD-088', successor: 'REQ-BLD-131' },
+    { file: 'docs/lineage/replaces-nonexistent.md', rule: 'nonexistent-id', token: 'REQ-BLD-045', successor: undefined },
+  ] as const;
+  for (const c of cases) {
+    const res = runDocRefs({ root, files: [c.file] });
+    assert.equal(res.exitCode, 1, `${c.file}: a continuation after a lineage head must block; findings=${describeFindings(res)}`);
+    assertBlockingFinding(res, { file: c.file, line: 3, rule: c.rule, token: c.token, successor: c.successor, label: c.file });
+  }
+});
+
+test('REQ-GOV-087 resolves a three-digit count after a REQ list in an active file as an ID of that area (REQ-BLD-043, 500 ms reports nonexistent REQ-BLD-500)', (t: TestContext) => {
+  const file = 'docs/perf/three-digit-count.md';
+  const files: Tree = {
+    'docs/perf/sanity.md': '# Sanity\n\nCites REQ-BLD-500 in full.\n',
+    [file]: '# Three-digit count\n\nThe budget in REQ-BLD-043, 500 ms stays fixed.\n',
+  };
+  const root = fixtureRepo(t, makeTree(files));
+
+  // Registry sanity (passes today): the full ID is nonexistent here.
+  const sanity = runDocRefs({ root, files: ['docs/perf/sanity.md'] });
+  assert.ok(
+    sanity.envelope.findings.some((f) => f.rule === 'nonexistent-id' && f.token === 'REQ-BLD-500'),
+    `registry sanity: expected nonexistent-id REQ-BLD-500; got ${describeFindings(sanity)}`,
+  );
+
+  // Only three-digit numbers resolve (#477 constraint), so a three-digit count is read as a continuation ID.
+  const res = runDocRefs({ root, files: [file] });
+  assert.equal(res.exitCode, 1, `a three-digit count after a REQ list must block; findings=${describeFindings(res)}`);
+  assertBlockingFinding(res, { file, line: 3, rule: 'nonexistent-id', token: 'REQ-BLD-500', label: 'three-digit count' });
 });
 
 // ============================================================================
@@ -403,66 +467,159 @@ test('REQ-GOV-085 check-refs-allow waiver naming a resolved continuation ID supp
 const DEFAULT_CONTINUATION_PROP_SEED = 47_702_087;
 const PROP_CASES = 120;
 
-type PropCase = { text: string; expect: Array<{ rule: 'superseded-req' | 'nonexistent-id'; token: string; successor?: string }> };
+type Expect = { rule: 'superseded-req' | 'nonexistent-id'; token: string; successor?: string };
+type PropClass = 'comma' | 'and' | 'range' | 'range-edge' | 'chain' | 'oxford' | 'multi' | 'boundary' | 'malformed';
+type PropCase = { cls: PropClass; text: string; expect: Expect[] };
+
+// Cases cycle through every class, so any replay seed covers all of them.
+const PROP_CLASSES: readonly PropClass[] = ['comma', 'and', 'range', 'range-edge', 'chain', 'oxford', 'multi', 'boundary', 'malformed'];
+
+// Numbers that block when cited: superseded rows and undefined numbers of the synthetic registry.
+const BLD_FLAGGED: readonly number[] = [...BLD_SUPERSEDED.keys(), ...BLD_UNDEFINED];
+const BLD_ANY: readonly number[] = [...BLD_ACTIVE, ...BLD_FLAGGED];
+// Boundary values: 000 and 999, the lowest defined row 008 and its undefined neighbour 007, the highest defined row
+// 239 (superseded) and its undefined neighbour 240, the top undefined number 289 and 290 past it, and the active
+// anchor-range edges 200 and 219. 001 stays out: it is the reserved range-start token of the fixture's ranges table.
+const BLD_BOUNDARY: readonly number[] = [0, 999, 7, 8, 239, 240, 289, 290, 200, 219];
 
 function pick<T>(rand: () => number, items: readonly T[]): T {
   return items[Math.floor(rand() * items.length)];
 }
 
-function genCase(rand: () => number): PropCase {
-  const bt = rand() < 0.3 ? '`' : '';
-  const anchorNum = pick(
-    rand,
-    BLD_ACTIVE.filter((n) => n >= 200),
-  );
-  const anchor = `${bt}REQ-BLD-${pad3(anchorNum)}${bt}`;
-  const kind = pick(rand, ['superseded', 'nonexistent', 'active'] as const);
-  let target: number;
-  if (kind === 'superseded') target = pick(rand, [...BLD_SUPERSEDED.keys()]);
-  else if (kind === 'nonexistent') target = pick(rand, BLD_UNDEFINED);
-  else target = pick(rand, BLD_ACTIVE);
-  const tgt = `${bt}${pad3(target)}${bt}`;
-  const mid = `${bt}${pad3(pick(rand, BLD_ACTIVE))}${bt}`;
-  const form = pick(rand, ['comma', 'range', 'and', 'chain', 'oxford'] as const);
-  let cite: string;
-  if (form === 'comma') cite = `${anchor}, ${tgt}`;
-  else if (form === 'and') cite = `${anchor} and ${tgt}`;
-  else if (form === 'chain') cite = `${anchor}, ${mid} and ${tgt}`;
-  else if (form === 'oxford') cite = `${anchor}, ${mid}, and ${tgt}`;
-  else {
-    const endNum = anchorNum + 1 + Math.floor(rand() * (219 - anchorNum));
-    cite = endNum > anchorNum && endNum <= 219 ? `${anchor} to ${bt}${pad3(endNum)}${bt}, ${tgt}` : `${anchor}, ${tgt}`;
-  }
-  const token = `REQ-BLD-${pad3(target)}`;
-  const expect: PropCase['expect'] = [];
-  if (kind === 'superseded') expect.push({ rule: 'superseded-req', token, successor: `REQ-BLD-${pad3(BLD_SUPERSEDED.get(target) ?? 0)}` });
-  if (kind === 'nonexistent') expect.push({ rule: 'nonexistent-id', token });
-  return { text: `Generated citation ${cite} stays in one list.`, expect };
+/** The test's own oracle: the findings a citation of REQ-BLD-<n> must raise in the synthetic registry. */
+function expectFor(n: number): Expect[] {
+  const token = `REQ-BLD-${pad3(n)}`;
+  if (BLD_ACTIVE.includes(n)) return [];
+  const succ = BLD_SUPERSEDED.get(n);
+  if (succ !== undefined) return [{ rule: 'superseded-req', token, successor: `REQ-BLD-${pad3(succ)}` }];
+  return [{ rule: 'nonexistent-id', token }];
 }
 
-test('REQ-GOV-087 property: >= 100 seeded continuation citations flag exactly their superseded and nonexistent targets with successor-naming Fix and Retest', (t: TestContext) => {
+function genCase(rand: () => number, cls: PropClass): PropCase {
+  const bt = rand() < 0.3 ? '`' : '';
+  const q = (s: string): string => `${bt}${s}${bt}`;
+  // Range classes keep the anchor below 219 so every range interior and end stays active.
+  const rangeClass = cls === 'range' || cls === 'range-edge';
+  const anchorNum = pick(
+    rand,
+    BLD_ACTIVE.filter((n) => n >= 200 && (!rangeClass || n < 219)),
+  );
+  const anchor = q(`REQ-BLD-${pad3(anchorNum)}`);
+  const taken = new Set<number>([anchorNum]);
+  const expect: Expect[] = [];
+  /** Picks a number not yet on the line, records its expected findings and returns it as a continuation token. */
+  const cont = (pool: readonly number[]): string => {
+    const n = pick(
+      rand,
+      pool.filter((x) => !taken.has(x)),
+    );
+    taken.add(n);
+    expect.push(...expectFor(n));
+    return q(pad3(n));
+  };
+
+  let cite: string;
+  switch (cls) {
+    case 'comma':
+      cite = `${anchor}, ${cont(BLD_ANY)}`;
+      break;
+    case 'and':
+      cite = `${anchor} and ${cont(BLD_ANY)}`;
+      break;
+    case 'range': {
+      const end = anchorNum + 1 + Math.floor(rand() * (219 - anchorNum));
+      taken.add(end);
+      cite = `${anchor} to ${q(pad3(end))}, ${cont(BLD_ANY)}`;
+      break;
+    }
+    case 'range-edge':
+      taken.add(anchorNum + 1);
+      cite = `${anchor} to ${q(pad3(anchorNum + 1))}, ${cont(BLD_ANY)}`;
+      break;
+    case 'chain': {
+      const mid = cont(BLD_ANY);
+      cite = `${anchor}, ${mid} and ${cont(BLD_ANY)}`;
+      break;
+    }
+    case 'oxford': {
+      const mid = cont(BLD_ANY);
+      cite = `${anchor}, ${mid}, and ${cont(BLD_ANY)}`;
+      break;
+    }
+    case 'multi': {
+      // Two or more flagged continuations on one line, the first two always in the middle of the chain.
+      const first = cont(BLD_FLAGGED);
+      const second = cont(BLD_FLAGGED);
+      cite = `${anchor}, ${first}, ${second} and ${cont(BLD_ANY)}`;
+      break;
+    }
+    case 'boundary':
+      cite = `${anchor}${rand() < 0.5 ? ',' : ' and'} ${cont(BLD_BOUNDARY)}`;
+      break;
+    case 'malformed': {
+      // One-, two- and four-digit numbers and years after a REQ list are not continuations and stay unflagged.
+      const size = pick(rand, ['one', 'two', 'four', 'year'] as const);
+      let n: number;
+      if (size === 'one') n = 1 + Math.floor(rand() * 9);
+      else if (size === 'two') n = 10 + Math.floor(rand() * 90);
+      else if (size === 'four') n = 1000 + Math.floor(rand() * 9000);
+      else n = 2019 + Math.floor(rand() * 12);
+      const shape = pick(rand, ['comma', 'and', 'after-list'] as const);
+      if (shape === 'comma') cite = `${anchor}, ${q(String(n))} cases`;
+      else if (shape === 'and') cite = `${anchor} and ${q(String(n))} more`;
+      else cite = `${anchor}, ${cont(BLD_ACTIVE)} and ${q(String(n))} releases`;
+      break;
+    }
+    default:
+      throw new Error(`unknown property class ${String(cls)}`);
+  }
+  return { cls, text: `Generated ${cls} citation ${cite} stays in one list.`, expect };
+}
+
+test('REQ-GOV-087 property: >= 100 seeded continuation citations across comma, and, range, range-edge, chain, Oxford, multi-target, boundary and malformed classes flag exactly their superseded and nonexistent targets with successor-naming Fix and Retest', (t: TestContext) => {
   assertPropSeedContract(DEFAULT_CONTINUATION_PROP_SEED);
   const seed = resolvePropSeed(DEFAULT_CONTINUATION_PROP_SEED);
   t.diagnostic(`REQ-GOV-087 continuation property ${seedHint(seed)}`);
   const rand = createPrng(seed);
 
-  const cases: PropCase[] = Array.from({ length: PROP_CASES }, () => genCase(rand));
+  const cases: PropCase[] = Array.from({ length: PROP_CASES }, (_, i) => genCase(rand, PROP_CLASSES[i % PROP_CLASSES.length]));
   assert.ok(cases.length >= 100, 'property suite must generate at least 100 inputs (REQ-BLD-236)');
+  for (const cls of PROP_CLASSES)
+    assert.ok(
+      cases.some((c) => c.cls === cls),
+      `generator must cover class ${cls} ${seedHint(seed)}`,
+    );
   assert.ok(
     cases.some((c) => c.expect.some((e) => e.rule === 'superseded-req')) &&
       cases.some((c) => c.expect.some((e) => e.rule === 'nonexistent-id')) &&
-      cases.some((c) => c.expect.length === 0),
-    `generator must cover superseded, nonexistent and active targets ${seedHint(seed)}`,
+      cases.some((c) => c.expect.length === 0) &&
+      cases.some((c) => c.expect.length >= 2),
+    `generator must cover superseded, nonexistent, clean and multi-target lines ${seedHint(seed)}`,
   );
 
   const file = 'docs/generated/continuations.md';
+  const sanityFile = 'docs/generated/boundary-sanity.md';
+  const sanityLines = ['# Boundary sanity', '', ...BLD_BOUNDARY.map((n) => `- Cites REQ-BLD-${pad3(n)} in full.`), ''];
   const lines = ['# Generated continuations', ''];
   const caseLine: number[] = [];
   for (const c of cases) {
     caseLine.push(lines.length + 1);
     lines.push(c.text, '');
   }
-  const root = fixtureRepo(t, makeTree({ [file]: lines.join('\n') }));
+  const root = fixtureRepo(t, makeTree({ [file]: lines.join('\n'), [sanityFile]: sanityLines.join('\n') }));
+
+  // Registry sanity (passes today): each boundary value written as a full ID raises exactly the oracle's findings.
+  const sanity = runDocRefs({ root, files: [sanityFile] });
+  for (const n of BLD_BOUNDARY) {
+    const want = expectFor(n);
+    const got = sanity.envelope.findings.filter((f) => f.token === `REQ-BLD-${pad3(n)}` && f.severity === 'error');
+    assert.deepEqual(
+      got.map((f) => f.rule),
+      want.map((e) => e.rule),
+      `registry sanity for full ID REQ-BLD-${pad3(n)}; got ${describeFindings(sanity)}`,
+    );
+  }
+
   const res = runDocRefs({ root, files: [file] });
 
   const expectedCount = cases.reduce((n, c) => n + c.expect.length, 0);
@@ -482,38 +639,4 @@ test('REQ-GOV-087 property: >= 100 seeded continuation citations flag exactly th
       assert.equal(hit.retest, `npm run check:refs -- ${file}`, `case ${i} Retest ${seedHint(seed)}`);
     }
   });
-});
-
-// ============================================================================
-// REQ-GOV-088: test titles carry no session question label
-// ============================================================================
-
-test('REQ-GOV-088 fails a TypeScript test, it or describe title citing a session question label while D-ID titles, generic nouns and string literals pass', (t: TestContext) => {
-  const labelled = [
-    "import test, { describe, it } from 'node:test';",
-    `test('REQ-GOV-001 follows ${SESSION_LABEL} for the oracle pick', () => {});`,
-    `describe('REQ-GOV-001 group per ${SESSION_LABEL}', () => {`,
-    `  it('REQ-GOV-001 case from ${SESSION_LABEL}', () => {});`,
-    '});',
-    '',
-  ].join('\n');
-  const clean = [
-    "import test from 'node:test';",
-    "test('REQ-GOV-001 follows D1062-001 for the oracle pick', () => {});",
-    "test('REQ-GOV-001 closes open questions raised as a session question', () => {});",
-    `test('REQ-GOV-001 keeps literals inert', () => { const s = '${SESSION_LABEL}'; void s; });`,
-    '',
-  ].join('\n');
-  const labelledFile = 'tools/sample/test/labelled.test.ts';
-  const cleanFile = 'tools/sample/test/clean.test.ts';
-  const root = fixtureRepo(t, makeTree({ [labelledFile]: labelled, [cleanFile]: clean }));
-
-  assertClean(runDocRefs({ root, files: [cleanFile] }), 'D-ID titles, generic nouns and string literals');
-
-  const res = runDocRefs({ root, files: [labelledFile] });
-  assert.equal(res.exitCode, 1, `a test title citing a session question label must exit 1; findings=${describeFindings(res)}`);
-  for (const line of [2, 3, 4]) {
-    const hit = assertBlockingFinding(res, { file: labelledFile, line, rule: 'rfi-citation', token: SESSION_LABEL, label: `title on line ${line}` });
-    assert.match(hit.fix, /D\*|#<n>/, `title on line ${line}: Fix must direct a permanent D* or #<n> identifier; got ${JSON.stringify(hit.fix)}`);
-  }
 });

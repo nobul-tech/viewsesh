@@ -298,7 +298,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs-continuations.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-087 | 0040 | `tools/repo-check/test/doc-refs-continuations.test.ts`, `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
-| REQ-GOV-088 | 0040 | `tools/repo-check/test/doc-refs-continuations.test.ts`, `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-088 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-089 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-090 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-GOV-091 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |

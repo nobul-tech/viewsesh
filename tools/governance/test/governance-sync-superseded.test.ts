@@ -227,6 +227,7 @@ test('REQ-GOV-078 extracts multi-successor superseded_by from leading clause whi
   assert.deepEqual(idx.requirements['REQ-ALP-022']?.superseded_by, ['REQ-ALP-002', 'REQ-ALP-005']);
 });
 
+// The two #477 continuation tests below are examples; they add no [property] proof for REQ-GOV-078.
 test('REQ-GOV-078 resolves bare three-digit continuation successors in the leading Superseded by clause to full same-area IDs (#477)', (t) => {
   const root = seedSupersededRepo(t, 'viewsesh-gov078-cont-', [
     { id: 'REQ-ALP-002', text: 'Active successor two (`D1000-002`). [example]' },
