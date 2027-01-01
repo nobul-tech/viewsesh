@@ -24,7 +24,8 @@ directly, and then you commit in your own worktree.
 v1.14 (2027-01-01, `#475`): adds `## Answering review findings` and
 `## Self-check before hand-back` for revisions that answer review findings
 (research note `2f16-23`, treatment v2) and the held-findings duty of
-`D2f16-035` as step 7 of `## Authoring RFCs`.
+`D2f16-035` as step 7 of `## Authoring RFCs`, and marks the `REQ-GOV-077`
+cap soft and the `REQ-HRN-276` cap hard (`D2f16-048`).
 v1.13 (2027-01-01, `#475`): states the `REQ-HRN-187` write boundary, points
 agent RFCs at the `REF-0044-01` template and names the `.grok/` and
 `.opencode/` generated directories.
@@ -224,11 +225,12 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    selection-before-measurement planning while keeping RFCs lean within
    `REQ-HRN-294` profile budgets (`D8326-003`: `600,000` characters for
    `rfc-writer`, `360,000` for `code-agent`). Keep `REQ-GOV-077` (`40,000`
-   characters for `docs/engineering/rfc-summary.md`, `1,000` per row) and
-   `REQ-HRN-276` (`24,000` bytes per `.agents/rules/` file, including
-   `.agents/rules/design-principles.md`) caps unchanged via telegraphic
-   tightening (`D2f16-048`). Under `D1062-007`, omit design-principles load
-   directives from role prompts and delegation briefs; have critical roles
+   characters for `docs/engineering/rfc-summary.md`, `1,000` per row; soft,
+   overflow recorded) unraised and `REQ-HRN-276` (`24,000` bytes per
+   `.agents/rules/` file, including `.agents/rules/design-principles.md`;
+   hard) via telegraphic tightening (`D2f16-048`). Under `D1062-007`, omit
+   design-principles load directives from role prompts and delegation
+   briefs; have critical roles
    verify the deployed rule (`.agents/rules/design-principles.md` or the
    active harness always-on rule) is loaded in context, citing
    `docs/design-principles.md` only when editing or auditing that canonical
@@ -381,9 +383,9 @@ so every requirement, ID range and decision stays aligned across specifications.
   `docs/engineering/research-summary.md` or `docs/engineering/rfcs/`
   supplements as needed (keeping them out of `read-full`).
 - **Lean RFC planning (`D8326-003`, `REQ-HRN-173`):** Keep the 600,000-char
-  budget and `REQ-GOV-077` / `REQ-HRN-276` caps fixed via telegraphic tightening
-  (`D2f16-048`). Move bulky non-normative material (`diagrams`, `examples`,
-  `reference`, `rollout`, `history`, `test-plan`) to
+  budget, soft `REQ-GOV-077` and hard `REQ-HRN-276` caps via telegraphic
+  tightening (`D2f16-048`). Move bulky non-normative material (`diagrams`,
+  `examples`, `reference`, `rollout`, `history`, `test-plan`) to
   `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` under `## Supplements`, with
   the three-line header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`,
   `TC-<NNNN>-<NN>`, or `## Versions`), zero `## Sources` H2 and zero `REQ-*`

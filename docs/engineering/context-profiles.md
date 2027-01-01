@@ -15,7 +15,7 @@
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
 | `researcher` | 6578 | 225000 | 218422 | {brief}, {named} |
 | `hook-writer` | 55136 | 360000 | 304864 | {brief}, {named} |
-| `issue-writer` | 75575 | 360000 | 284425 | {brief} |
+| `issue-writer` | 75743 | 360000 | 284257 | {brief} |
 
 ## session-commander
 
@@ -120,7 +120,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0037-mcp-server.md` | 343503 | 600000 | 256497 |
 | `rfcs/0038-tdd-and-verification.md` | 348906 | 600000 | 251094 |
 | `rfcs/0040-governance-lifecycle.md` | 431844 | 600000 | 168156 |
-| `rfcs/0041-github-issue-governance.md` | 382905 | 600000 | 217095 |
+| `rfcs/0041-github-issue-governance.md` | 383309 | 600000 | 216691 |
 | `rfcs/0042-hook-issue-preflight.md` | 359979 | 600000 | 240021 |
 | `rfcs/0043-ephemeral-macos-vm-runners.md` | 481186 | 600000 | 118814 |
 | `rfcs/0044-agent-types.md` | 338913 | 600000 | 261087 |
@@ -186,7 +186,7 @@ review report.
 | `rfcs/0037-mcp-server.md` | 132987 | 360000 | 227013 |
 | `rfcs/0038-tdd-and-verification.md` | 138390 | 360000 | 221610 |
 | `rfcs/0040-governance-lifecycle.md` | 221328 | 360000 | 138672 |
-| `rfcs/0041-github-issue-governance.md` | 172389 | 360000 | 187611 |
+| `rfcs/0041-github-issue-governance.md` | 172793 | 360000 | 187207 |
 | `rfcs/0042-hook-issue-preflight.md` | 149463 | 360000 | 210537 |
 | `rfcs/0043-ephemeral-macos-vm-runners.md` | 270670 | 360000 | 89330 |
 | `rfcs/0044-agent-types.md` | 128397 | 360000 | 231603 |
@@ -214,7 +214,7 @@ area.
 | `cli` | `rfcs/0001-architecture.md#Command line` (4192), `rfcs/0013-application-files-and-logging.md#Requirements` (24083) | 28275 | 360000 | 331725 |
 | `updates` | `rfcs/0010-updates.md` (51813) | 51813 | 360000 | 308187 |
 | `app-security` | `rfcs/0004-threat-model.md` (77837) | 77837 | 360000 | 282163 |
-| `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (105810), `rfcs/0008-repository-build-release.md#Design` (116826), `rfcs/0008-repository-build-release.md#Security and privacy` (9422), `rfcs/0040-governance-lifecycle.md#Requirements` (57793), `rfcs/0041-github-issue-governance.md#Requirements` (41667) | 342299 | 360000 | 17701 |
+| `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (105810), `rfcs/0008-repository-build-release.md#Design` (116826), `rfcs/0008-repository-build-release.md#Security and privacy` (9422), `rfcs/0040-governance-lifecycle.md#Requirements` (57793), `rfcs/0041-github-issue-governance.md#Requirements` (41835) | 342467 | 360000 | 17533 |
 | `harness` | `rfcs/0005-agent-harness.md` (179177), `rfcs/0007-agent-attestation.md#Requirements` (15446), `rfcs/0014-harness-evaluation.md#Requirements` (37172), `rfcs/0015-agentic-development.md#Requirements` (35173), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24974), `rfcs/0017-harness-engineering.md` (39127), `rfcs/0023-harness-codex.md#Requirements` (7404), `rfcs/0042-hook-issue-preflight.md#Requirements` (21052) | 359525 | 360000 | 475 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (9379), `rfcs/0008-repository-build-release.md#Test isolation` (4711), `rfcs/0015-agentic-development.md#Verification` (4503), `fixtures/AGENTS.md` (1758) | 26048 | 360000 | 333952 |
 | `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (4582), `rfcs/0000-rfc-process.md` (69044), `rfcs/0008-repository-build-release.md#Traceability` (1257), `rfcs/0040-governance-lifecycle.md#Summary` (162), `rfcs/TEMPLATE.md` (4393), `rfcs/README.md` (19550), `docs/engineering/rfc-summary.md` (12307), `docs/engineering/active-decisions.md` (208332) | 319627 | 360000 | 40373 |
@@ -327,6 +327,6 @@ RFC-0041 and RFC-0042.
 | --- | ---: |
 | `agents/skills/issue-writer/SKILL.md` | 5198 |
 | `docs/engineering/rfcs/0041-github-issue-governance-reference.md` | 28710 |
-| `rfcs/0041-github-issue-governance.md#Requirements` | 41667 |
+| `rfcs/0041-github-issue-governance.md#Requirements` | 41835 |
 
-Read-in-full total: 75575 chars | Budget: 360000 chars | Room: 284425 chars
+Read-in-full total: 75743 chars | Budget: 360000 chars | Room: 284257 chars

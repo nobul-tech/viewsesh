@@ -10,6 +10,8 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
+v1.8 (2027-01-01, `#475`): labels `REQ-ISS-016` superseded in the test
+changes, since `REQ-ISS-018` supersedes it.
 v1.7 (2027-01-01): adds the two `REQ-HRN-071` tests for reported
 overflow-record skips to the test changes.
 v1.6 (2027-01-01): the test changes match the branch's test diffs.
@@ -146,7 +148,7 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
 - `REQ-HRN-250`: the `compliance-verifier` profile test drops superseded
   `REQ-HRN-254`; its over-budget control now exits 0 with an
   `## Overflows` row.
-- `REQ-ISS-016`: two comments cite `REQ-HRN-294` and superseded
+- Superseded `REQ-ISS-016`: two comments cite `REQ-HRN-294` and superseded
   `REQ-HRN-254`; the assertions stay as on `main`, because the row keeps its
   ID by ruling under `D2f16-026` (Round 5 finding `R5-COR-01`).
 - `REQ-GOV-077`: the summary test, retitled from superseded `REQ-GOV-071`;

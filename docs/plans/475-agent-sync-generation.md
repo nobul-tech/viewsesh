@@ -8,6 +8,9 @@ write-permission and review-record work of [#426][426], now merged.
 Move this file to `docs/plans/completed/` once [#475][475] closes
 (`REQ-PRC-100`, `D65ce-045`).
 
+v1.13 (2027-01-01): after the replay onto `main`, names this branch's
+entries by their renumbered versions: RFC-0005 v1.38, RFC-0041 v1.11 and
+decisions v1.95.
 v1.12 (2027-01-01): independent doc review: "RFC structure", the task
 table and the [#354][354] line name RFC-0044 and follow `D2f16-047`
 (agent RFCs for `researcher` and `code-agent` only); cosmetic fixes.
@@ -404,8 +407,8 @@ request.
 ### What the branch holds
 
 - **RFC-0044 v1.3** (Proposed) with its supplements and review reports.
-- **The amendment:** RFC-0005 v1.36 adds `REQ-HRN-186` to `189` and
-  RFC-0041 v1.10 adds `REQ-ISS-018`. Each supersedes one Accepted row,
+- **The amendment:** RFC-0005 v1.38 adds `REQ-HRN-186` to `189` and
+  RFC-0041 v1.11 adds `REQ-ISS-018`. Each supersedes one Accepted row,
   which keeps its text, and takes the Antigravity tool list, the roster
   and the model values from rows of Proposed RFC-0044. RFC-0005 "Layout"
   names `.grok/agents/` and `.opencode/agents/`, "Antigravity subagents"
@@ -554,7 +557,7 @@ superseding row it follows. The pull request also owes the line for
   other task in the table is open; record each task's outcome, evidence and
   decision IDs here as it finishes (`REQ-PRC-100`).
 - 2026-12-31: work replayed onto `main` after #426 merged; the six decision
-  rows sit under decisions v1.92. After the replay the `rfc-writer` profile
+  rows sit under decisions v1.95. After the replay the `rfc-writer` profile
   has 48,538 characters of room, `rfc-reviewer` 2,944 and the `harness`
   area 9,329.
 - 2026-12-31: RFC-0044 proposed and reviewed twice (both `fail`; 33
@@ -574,7 +577,7 @@ superseding row it follows. The pull request also owes the line for
   room, `rfc-reviewer` 2,944, `code-agent` 9,329, `session-commander`
   65,920 and the `rfcs` area 54,671.
 - 2027-01-01: branch replayed onto `main` twice (its decision rows now sit
-  under decisions v1.94); RFC-0005 v1.36 and RFC-0041 v1.10 supersede five
+  under decisions v1.95); RFC-0005 v1.38 and RFC-0041 v1.11 supersede five
   rows; shared Round 5 reviewed the three RFCs, three corrections were
   ruled and verified, and three closure records are committed; 38 failing
   tests committed with `PRE-IMPL-VERDICT: pass`; `F-AGT-001`, `F-AGT-004`
