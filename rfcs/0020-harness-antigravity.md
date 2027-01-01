@@ -330,8 +330,9 @@ comparisons live in `docs/engineering/harness-matrix.md` (`D65ce-008`).
   `edit_file`; each role's write boundary is a prompt instruction under
   `REQ-HRN-187`). **Verified**: CLI `agy` 1.5.28 with a read-only reviewer
   tool list (40ff-1, probe 3b); the write-enabled lists and `hook-writer`
-  remain `pending` native launch qualification on CLI and App 2.0
-  (`REQ-AGT-004` of Proposed RFC-0044, launch records on `#544`).
+  remain `pending` native launch qualification on CLI (`REQ-AGT-004` of
+  Proposed RFC-0044, launch records on `#544`) and on App 2.0 (its own
+  interactive record, REF-0020-03).
   **Probe**: `REQ-HRN-156`, `REQ-HRN-174`.
 
 #### `skills`

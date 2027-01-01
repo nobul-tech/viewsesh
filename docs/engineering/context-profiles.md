@@ -100,7 +100,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0017-harness-engineering.md` | 352753 | 600000 | 247247 |
 | `rfcs/0018-harness-claude-code.md` | 359403 | 600000 | 240597 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 363265 | 600000 | 236735 |
-| `rfcs/0020-harness-antigravity.md` | 357520 | 600000 | 242480 |
+| `rfcs/0020-harness-antigravity.md` | 357567 | 600000 | 242433 |
 | `rfcs/0021-developer-experience-and-releases.md` | 355774 | 600000 | 244226 |
 | `rfcs/0022-api-policy-and-budgets.md` | 348058 | 600000 | 251942 |
 | `rfcs/0023-harness-codex.md` | 353978 | 600000 | 246022 |
@@ -166,7 +166,7 @@ review report.
 | `rfcs/0017-harness-engineering.md` | 142237 | 360000 | 217763 |
 | `rfcs/0018-harness-claude-code.md` | 148887 | 360000 | 211113 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 152749 | 360000 | 207251 |
-| `rfcs/0020-harness-antigravity.md` | 147004 | 360000 | 212996 |
+| `rfcs/0020-harness-antigravity.md` | 147051 | 360000 | 212949 |
 | `rfcs/0021-developer-experience-and-releases.md` | 145258 | 360000 | 214742 |
 | `rfcs/0022-api-policy-and-budgets.md` | 137542 | 360000 | 222458 |
 | `rfcs/0023-harness-codex.md` | 143462 | 360000 | 216538 |
