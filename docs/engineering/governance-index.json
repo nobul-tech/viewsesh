@@ -1039,6 +1039,58 @@
       "superseded_by": null,
       "supersedes_back": []
     },
+    "D2f16-001": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-001",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "The Claude Code reviewer prompt dispatched `research` and `rfc-writer` agent types that no generated definition provided, so each run substituted other types by hand, and a hook-writer definition already required was never generated on any harness. One generated roster makes every dispatch instruction resolvable on every harness.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-002": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-002",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "Read-only frontmatter kept reviewers from writing their own review records and pushed callers to substitute general-purpose agents. Holding the security boundary in settings and hooks, not in per-agent tool lists, gives each role the tools it needs without weakening credential protection.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-003": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-003",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "Generated definitions inline the role prompt and profile, so an instruction to read them again spends context on duplicate text, the waste the check-context-first rule already targets. Base-revision reads stay because they load different text.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
+    "D2f16-004": {
+      "active": true,
+      "by": "commander",
+      "date": "2026-12-30",
+      "id": "D2f16-004",
+      "linked_issues": [
+        "#475"
+      ],
+      "linked_requirements": [],
+      "rationale": "Generated agents inherited their caller's model, so a role's model depended on who launched it. Naming the model per role where the commander chose one makes each role run on that model whoever launches it, and leaves the harnesses he did not specify on their own defaults.",
+      "superseded_by": null,
+      "supersedes_back": []
+    },
     "D2f16-005": {
       "active": true,
       "by": "commander",

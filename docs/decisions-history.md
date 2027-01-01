@@ -5,6 +5,17 @@ This archive preserves earlier version entries from the
 added or corrected (D2f16-048). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.92 (2026-12-31, M2f16-032-finish-decisions-pr,
+M2f16-038-decisions-pr-2) records `D2f16-038` (Markdown, HTML or JSON over
+plain `.txt`, which stays for logs and other raw output), `D2f16-039`
+(research Markdown is linted by script without an agent doc-review verdict,
+and research agents review the notes they write; `#533`), `D2f16-040` (a
+private branch is replayed onto `main`, while an open or stacked one has
+`main` merged in with no rebase or force-push; `#264`) and `D2f16-044` (the
+size caps on generated summary and index files are soft limits like the
+profile budgets; `#528`) and moves v1.89 to
+[history](decisions-history.md).
+
 v1.91 (2026-12-31, M2f16-002, M2f16-016, M2f16-035) records `D2f16-017`
 (requirement rows added on an unmerged branch stay editable until the
 squash-merge adopts them, review after), `D2f16-023` (a review finding open
