@@ -10,8 +10,10 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
-v1.1 (2026-12-31): names the owner of the sequence and records the second
-review round's deferred findings. v1.0 (2026-12-31): first version, written
+v1.2 (2026-12-31): the Sources line follows the third review round. v1.1
+(2026-12-31): names the owner of the sequence, has step 2 commit the
+regenerated files and records the second review round's deferred findings.
+v1.0 (2026-12-31): first version, written
 with the requirement rows and the first review round.
 
 ## Where the work stands
@@ -124,9 +126,10 @@ From `0005-agent-harness-review-v1.36-2027-01-01-04-32.md`:
 - `R2-REC-02`: "Context profiles" says what the brief names stays
   selected up to the bound; the next edit of that sentence cites
   `REQ-HRN-173`, whose report-the-gap action applies above the bound.
-- Sources: the pull request replaces the branch commit cited in row `S10`
-  of RFC-0005, and in source `S5` of RFC-0040, with a commit on `main`, and
-  `REF-0005-12` gains a dated vendor figure for the context window.
+- Sources: the owner of the sequence adds a dated vendor figure for the
+  context window to `REF-0005-12` with the code. Row `S10` of RFC-0005 and
+  source `S5` of RFC-0040 cite a commit on `main` plus `D2f16-048`, so they
+  need no later change (`R3-RISK-01` of the `04-54` reports).
 
 From `0040-governance-lifecycle-review-v1.12-2027-01-01-03-56.md`:
 

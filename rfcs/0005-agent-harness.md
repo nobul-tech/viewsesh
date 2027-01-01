@@ -1737,4 +1737,4 @@ Resolved historical questions live in
 | S7 | `docs/research/8326-21-rfc-reviewer.md` v2.0 and `docs/decisions.md` (`D8326-016`, `2026-12-22`) | `5fa8b4c8` |
 | S8 | `docs/decisions.md` v1.78 (`D2ffd-002`, `D2ffd-004` to `006`, `D1062-002` to `004`, `2026-12-28`) | `9ae8974d` plus `D1062-002` to `004` |
 | S9 | `docs/decisions.md` v1.81 (`D8efc-002`, `D8efc-004`, `D1062-001` superseding `D2ffd-003`, which superseded `D8326-021`, `D1062-007`) and issue `#426` | `3daf5793` |
-| S10 | `docs/decisions.md` (`D2f16-034`, `D2f16-044`, `D2f16-048`) and issue `#528` | `d3833396` |
+| S10 | `docs/decisions.md` (`D2f16-034`, `D2f16-044`, `D2f16-048`) and issue `#528` | `e7df09c3` plus `D2f16-048` |
