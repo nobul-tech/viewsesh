@@ -1,8 +1,7 @@
-// Tests for RFC-0041 REQ-ISS-019 (supersedes REQ-ISS-016): canonical issue-writer
-// skill, prompt, and profile in agents/, ISS-1..ISS-5 area-rule registration in
-// build.md, issue-preflight guidance in harness.md, four-harness agent-sync
-// generation, OpenCode opencode.jsonc instructions baseline, the soft issue-writer
-// profile budget (REQ-HRN-294), and the hard context/instruction caps.
+// Tests for RFC-0041 REQ-ISS-016: canonical issue-writer skill, prompt, and
+// profile in agents/, ISS-1..ISS-5 area-rule registration in build.md,
+// issue-preflight guidance in harness.md, four-harness agent-sync generation,
+// OpenCode opencode.jsonc instructions baseline, and context/instruction caps.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -307,7 +306,7 @@ function readRel(dir: string, rel: string): string {
   return fs.readFileSync(full, 'utf8');
 }
 
-test('REQ-ISS-019 canonical issue-writer skill, prompt, and profile exist with six-step workflow, tool allow-list, single-source reference, and budget/instruction compliance', () => {
+test('REQ-ISS-016 canonical issue-writer skill, prompt, and profile exist with six-step workflow, tool allow-list, single-source reference, and budget/instruction compliance', () => {
   const skillRel = 'agents/skills/issue-writer/SKILL.md';
   const promptRel = 'agents/prompts/issue-writer.md';
   const profileRel = 'agents/profiles/issue-writer.md';
@@ -337,7 +336,7 @@ test('REQ-ISS-019 canonical issue-writer skill, prompt, and profile exist with s
   assert.equal(skillText.includes('| Generated path |'), false, 'issue-writer skill must not duplicate REF-0041-01 web-form table');
   assert.equal(skillText.includes('"issueSchemaCutover"'), false, 'issue-writer skill must not duplicate REF-0041-05 JSON schema');
 
-  // Six-step workflow coverage (REQ-ISS-019).
+  // Six-step workflow coverage (REQ-ISS-016).
   assert.match(skillText, /permanent ID/i, 'skill step 1 must cover establishing permanent IDs');
   assert.match(skillText, /\[property\]|\[environment\]|proof bar/i, 'skill step 2 must cover non-default proof bars');
   assert.match(skillText, /anti-pattern|ISS-1|ISS-5/i, 'skill step 3 must cover anti-pattern check');
@@ -394,7 +393,7 @@ test('REQ-ISS-019 canonical issue-writer skill, prompt, and profile exist with s
     assert.deepEqual(findings, [], `expected zero lint:instructions findings in ${rel}; got ${JSON.stringify(findings)}`);
   }
 
-  // OpenCode opencode.jsonc instructions baseline + preserved MCP denies (REQ-ISS-019).
+  // OpenCode opencode.jsonc instructions baseline + preserved MCP denies (REQ-ISS-016).
   const openCodeRaw = readRel(REPO_ROOT, 'opencode.jsonc');
   const openCode = JSON.parse(stripJsonc(openCodeRaw)) as { instructions?: unknown; permission?: Record<string, unknown> };
   assert.ok(Array.isArray(openCode.instructions), 'opencode.jsonc must have an instructions array');
@@ -408,7 +407,7 @@ test('REQ-ISS-019 canonical issue-writer skill, prompt, and profile exist with s
   assert.equal(openCode.permission?.mcp__github__update_issue, 'deny', 'opencode.jsonc must preserve update_issue deny');
 });
 
-test('REQ-ISS-019 runSync generates four-harness issue-writer agents and skills, preserves minimal fixture compatibility, and enforces drift and missing-source checks', (t) => {
+test('REQ-ISS-016 runSync generates four-harness issue-writer agents and skills, preserves minimal fixture compatibility, and enforces drift and missing-source checks', (t) => {
   // 1. Minimal non-fullMode fixture tree without issue-writer sources stays green.
   const minimalDir = createFixtureRepo(t, baseTree());
   const minimalRes = runSync(minimalDir, { check: false });
@@ -502,7 +501,7 @@ test('REQ-ISS-019 runSync generates four-harness issue-writer agents and skills,
   }
 });
 
-test('REQ-ISS-019 environment: real CLI agents:sync --check and lint:instructions verify live four-harness issue-writer artifacts, opencode.jsonc baseline, and all context caps', () => {
+test('REQ-ISS-016 environment: real CLI agents:sync --check and lint:instructions verify live four-harness issue-writer artifacts, opencode.jsonc baseline, and all context caps', () => {
   const expectedGenerated = [
     '.claude/skills/issue-writer/SKILL.md',
     '.agents/skills/issue-writer/SKILL.md',
@@ -556,39 +555,5 @@ test('REQ-ISS-019 environment: real CLI agents:sync --check and lint:instruction
   assert.ok(
     Array.isArray(openCode.instructions) && openCode.instructions.includes('agents/skills/issue-writer/SKILL.md'),
     'opencode.jsonc must carry agents/skills/issue-writer/SKILL.md in instructions',
-  );
-});
-
-test('REQ-ISS-019 an issue-writer profile over its budget and under the bound exits 0 with an overflow row, while a REQ-HRN-289 overflow still fails', (t) => {
-  const overBudgetProfile = ISSUE_WRITER_PROFILE_FIXTURE.replace('  - "{brief}"', '  - "{brief}"\n  - "rfcs/0000-rfc-process.md"').replace(
-    'budget: 360000',
-    'budget: 10',
-  );
-  assert.notEqual(overBudgetProfile, ISSUE_WRITER_PROFILE_FIXTURE, 'fixture rewrite must apply');
-  const dir = createFixtureRepo(t, makeFullModeWithRfc0041Tree({ 'agents/profiles/issue-writer.md': overBudgetProfile }));
-
-  // Soft budget: the sync and its --check form succeed, warn once and hold the overflow as a row.
-  const gen = runSync(dir, { check: false });
-  assert.equal(gen.ok, true, `over-budget issue-writer must not fail agents:sync; errors: ${gen.errors.join('\n')}`);
-  const warning = gen.warnings.find((w) => w.startsWith('REQ-HRN-294 issue-writer:'));
-  assert.ok(warning !== undefined, `expected one REQ-HRN-294 issue-writer warning; got:\n${gen.warnings.join('\n')}`);
-  const profilesDoc = readRel(dir, 'docs/engineering/context-profiles.md');
-  assert.ok(profilesDoc.includes('## Overflows'), 'context-profiles.md must carry the ## Overflows table');
-  assert.match(
-    profilesDoc,
-    /\|\s*`issue-writer`\s*\|\s*\d+\s*\|\s*10\s*\|\s*\d+\s*\|\s*(none|[0-9a-f]{12})\s*\|/,
-    'Overflows must hold an issue-writer row with limit 10',
-  );
-  const checked = runSync(dir, { check: true });
-  assert.equal(checked.ok, true, `over-budget issue-writer must not fail agents:sync --check; errors: ${checked.errors.join('\n')}`);
-
-  // Negative control: a hard REQ-HRN-289 overflow in the same tree still fails --check.
-  fs.writeFileSync(path.join(dir, 'AGENTS.md'), `${DEFAULT_AGENTS}\n${'Synthetic filler sentence for the budget. '.repeat(1_000)}\n`, 'utf8');
-  runSync(dir, { check: false });
-  const hard = runSync(dir, { check: true });
-  assert.equal(hard.ok, false, 'a REQ-HRN-289 always-loaded overflow must fail agents:sync --check');
-  assert.ok(
-    hard.errors.some((e) => e.startsWith('REQ-HRN-289')),
-    `expected a REQ-HRN-289 error; got:\n${hard.errors.join('\n')}`,
   );
 });
