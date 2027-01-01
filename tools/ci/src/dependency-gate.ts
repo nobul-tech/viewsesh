@@ -29,6 +29,8 @@ export interface GateOptions {
 export interface GateResult {
   exitCode: 0 | 1 | 2;
   violations: string[];
+  /** Reports that fail nothing: a missing value the gate read as a default (REQ-HRN-071). `main` prints them on stderr. */
+  warnings: string[];
   checkedNpm: number;
   checkedPins: number;
 }
@@ -234,6 +236,8 @@ export function advisoryNextUrl(link: string | undefined): { next?: string; bad?
   return /^https:\/\/api\.github\.com\/[A-Za-z0-9/?&=._%:+~-]*$/.test(m[1]) ? { next: m[1] } : { bad: m[1] };
 }
 const MAX_ADVISORY_PAGES = 100;
+/** One read of an advisory list: the entries of the pages read and, when a page answered HTTP 404, that page's URL. */
+type AdvisoryListRead = { items: unknown[]; notFound?: string };
 
 const cleanEnv = (env: NodeJS.ProcessEnv): Record<string, string | undefined> => Object.fromEntries(Object.entries(env).filter(([k]) => !/^GIT_/i.test(k)));
 function git(repo: string, args: string[], env: NodeJS.ProcessEnv, allowFail = false): string {
@@ -330,26 +334,24 @@ async function fetchSingle(url: string, deps: FetchDeps, ghToken?: string): Prom
 
 /**
  * Every page of an advisory list (REQ-BLD-277), following `Link rel="next"`. A failed request follows REQ-BLD-233's retries and
- * throws UpstreamApiError (exit 2); an HTTP 404 throws it unretried, except under `notFound: 'empty'`, where it reads as no
- * advisories (the repository a packument names, REQ-BLD-275).
+ * throws UpstreamApiError (exit 2). An HTTP 404 is not retried and ends the read with `notFound` set to the URL that answered it;
+ * each caller then applies its own rule to the absent list (exit 2 under REQ-BLD-277, no advisories for the repository a packument
+ * names under REQ-BLD-275).
  */
-async function fetchAdvisoryList(first: string, deps: FetchDeps, ghToken: string | undefined, notFound: 'fail' | 'empty'): Promise<unknown[]> {
-  const out: unknown[] = [];
+async function fetchAdvisoryList(first: string, deps: FetchDeps, ghToken: string | undefined): Promise<AdvisoryListRead> {
+  const items: unknown[] = [];
   let url: string | undefined = first;
   for (let page = 0; url !== undefined; page += 1) {
     if (page >= MAX_ADVISORY_PAGES) throw new UpstreamApiError(first, 200, `advisory list exceeds ${MAX_ADVISORY_PAGES} pages`);
     const r: HttpResp = await fetchJson(url, undefined, deps, ghToken);
-    if (r.status === 404) {
-      if (notFound === 'empty') return out;
-      throw new UpstreamApiError(url, 404, 'advisory list not found (not retried)');
-    }
+    if (r.status === 404) return { items, notFound: url };
     if (!Array.isArray(r.data)) throw new UpstreamApiError(url, r.status, 'advisory list is not a JSON array');
-    out.push(...r.data);
+    items.push(...r.data);
     const link = advisoryNextUrl(r.link);
     if (link.bad !== undefined) throw new UpstreamApiError(url, r.status, `Link next URL ${rejectedForm(link.bad)} is not an api.github.com URL`);
     url = link.next;
   }
-  return out;
+  return { items };
 }
 
 function checkPlatforms(repo: string, rev: string, env: NodeJS.ProcessEnv, label: string, recPath: string | undefined, add: (m: string) => void): void {
@@ -622,6 +624,7 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
   const [env, prBody, nowMs] = [opts.env ?? process.env, opts.prBody ?? '', (rawDeps?.now ?? (() => new Date()))().getTime()];
   const ghToken = str(env.GH_TOKEN ?? env.GITHUB_TOKEN);
   const violations: string[] = [];
+  const warnings: string[] = [];
   const add = (m: string): void => {
     violations.push(m);
   };
@@ -635,7 +638,7 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
   const changed = git(opts.repo, ['diff', '--name-only', mergeBase, opts.head], env).split('\n').filter(Boolean);
   const watch = new Set(['package-lock.json', '.node-version', '.python-version', 'package.json', '.github/tool-pins.json']);
   const relevant = changed.some((f) => watch.has(f) || f.startsWith('.github/workflows/') || f.startsWith('.github/actions/'));
-  if (!relevant) return { exitCode: 0, violations, checkedNpm, checkedPins };
+  if (!relevant) return { exitCode: 0, violations, warnings, checkedNpm, checkedPins };
 
   const basePins = readJsonAt(opts.repo, mergeBase, '.github/tool-pins.json', env) ?? {};
   const headPins = readJsonAt(opts.repo, opts.head, '.github/tool-pins.json', env) ?? {};
@@ -644,14 +647,23 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
   const get = (url: string): Promise<HttpResp> => fetchJson(url, undefined, deps, ghToken);
 
   // REQ-BLD-277: each advisory list is read once per run, every page of it.
-  const advLists = new Map<string, Promise<unknown[]>>();
-  const advList = (url: string, notFound: 'fail' | 'empty' = 'fail'): Promise<unknown[]> => {
+  // The read is cached as it was answered and each caller applies its own HTTP 404 rule, so a list first asked for under
+  // `notFound: 'empty'` (the repository a packument names, REQ-BLD-275) still exits 2 for a pin whose own repository it is.
+  const advLists = new Map<string, Promise<AdvisoryListRead>>();
+  const advList = async (url: string, notFound: 'fail' | 'empty' = 'fail'): Promise<unknown[]> => {
     let pending = advLists.get(url);
     if (pending === undefined) {
-      pending = fetchAdvisoryList(url, deps, ghToken, notFound);
+      pending = fetchAdvisoryList(url, deps, ghToken);
       advLists.set(url, pending);
     }
-    return pending;
+    const read = await pending;
+    if (read.notFound !== undefined) {
+      if (notFound === 'fail') throw new UpstreamApiError(read.notFound, 404, 'advisory list not found (not retried)');
+      // REQ-HRN-071: an absent list read as an empty one is reported, once per list, without changing the outcome.
+      const note = `advisory list ${read.notFound} answered HTTP 404 and is read as holding no advisories: the repository a packument names publishes no advisory list the gate can read, so the fast track rests on its other sources (REQ-BLD-275). No action is needed; if that repository does publish advisories, correct the package's repository field upstream and rerun pr.yml.`;
+      if (!warnings.includes(note)) warnings.push(note);
+    }
+    return read.items;
   };
   const READER_REMEDY = 'Remediation: the maintainer corrects the advisory range reader in tools/ci/src/dependency-gate.ts, then the author reruns pr.yml.';
   const unreadableLine = (label: string, f: AdvisoryFinding): string =>
@@ -1066,10 +1078,10 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
       }
     }
   } catch (e) {
-    if (e instanceof UpstreamApiError) return { exitCode: 2, violations: [...violations, e.message], checkedNpm, checkedPins };
+    if (e instanceof UpstreamApiError) return { exitCode: 2, violations: [...violations, e.message], warnings, checkedNpm, checkedPins };
     throw e;
   }
-  return { exitCode: violations.length === 0 ? 0 : 1, violations, checkedNpm, checkedPins };
+  return { exitCode: violations.length === 0 ? 0 : 1, violations, warnings, checkedNpm, checkedPins };
 }
 
 export async function main(argv: string[], cwd = process.cwd(), env: NodeJS.ProcessEnv = process.env, deps?: GateDeps): Promise<number> {
@@ -1112,6 +1124,7 @@ export async function main(argv: string[], cwd = process.cwd(), env: NodeJS.Proc
     prBody = typeof ev.pull_request?.body === 'string' ? ev.pull_request.body : '';
   }
   const res = await runDependencyGate({ repo: path.resolve(cwd, str(values.repo) ?? '.'), base, head: str(values.head) ?? 'HEAD', prBody, env }, deps);
+  for (const w of res.warnings) err(`dependency-gate: warning: ${w}\n`);
   if (res.exitCode === 0) out(`dependency-gate: OK (npm: ${res.checkedNpm}, pins: ${res.checkedPins})\n`);
   else for (const v of res.violations) err(`dependency-gate: ${v}\n`);
   return res.exitCode;
