@@ -163,12 +163,14 @@ entry of `docs/decisions.md` (now v1.94) above the one `main` added.
 - `REQ-HRN-289`: a comment in `tools/agent-sync/test/sync.test.ts` cites
   `D2f16-048` in place of superseded `D65ce-011`.
 - `REQ-HRN-071`: a new `soft-budgets.test.ts` test with `REQ-HRN-295`
-  asserts one warning per skipped `## Overflows` header or row in a write
-  run and a named header mismatch in `--check`, answering a code-review
+  asserts that a write run reports one warning per skip (an `## Overflows`
+  table with a changed header, a row with an empty or repeated `Subject`)
+  and that `--check` names a changed header, answering a code-review
   finding.
 - `REQ-HRN-071`: a new `soft-caps.test.ts` test with `REQ-GOV-078` asserts
-  one `overflow-entry-skipped` warning per unreadable index or skipped
-  `overflows` entry in a write run, answering a code-review finding.
+  that a write run reports one warning per skip (an unparsable index, a
+  non-array `overflows`, an entry that is not an object, has no string
+  `subject` or repeats one), answering a code-review finding.
 
 ## Order against other open work
 
