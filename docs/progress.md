@@ -99,6 +99,14 @@ pull-based local macOS check for
     left at the fifth-round ceiling were ruled under `D2f16-026`, the last
     round is closed by ruling under `D2f16-041`, and `#524` tracks five
     accepted observations.
+  - [#264](https://github.com/nobul-tech/viewsesh/issues/264) in
+    [#537](https://github.com/nobul-tech/viewsesh/pull/537) (squash SHA once
+    merged): `ci:test-integrity` no longer reports a test, a title or an
+    assertion count as changed when the change reached the branch only
+    through a merge of `main`, and prints each skipped item on stdout with
+    its reason; changes the branch made itself, before, inside or after the
+    merge, are still reported, except an edit `main` made identically, so an
+    open pull request can merge `main` in.
 - **Next:**
   - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
     `#424`): make `check:refs` and `audit:refs` resolve bare-number
