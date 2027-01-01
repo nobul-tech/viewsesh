@@ -23,8 +23,9 @@ Versions:
 
 - v1.5 (2027-01-01, session 2f16, `#475`) moves the `REQ-HRN-281`
   citation of the Claude Code `subagents` delivery to its successor
-  `REQ-HRN-189`, a citation-only cleanup (`D1062-001`), and archives `v1.2`
-  in `-history.md` (`REQ-GOV-016`). All 7 `REQ-HCC-*` rows stay unchanged.
+  `REQ-HRN-189`, a citation cleanup (`D1062-001`) and one sentence brought
+  in line with `REQ-HRN-187`, and archives `v1.2` in `-history.md`
+  (`REQ-GOV-016`). All 7 `REQ-HCC-*` rows stay unchanged.
 
 - v1.4 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`, zero
   normative changes; all 7 `REQ-HCC-*` rows stay unchanged. In "Artifact
@@ -350,13 +351,15 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 
 - **Delivery**: `npm run agents:sync` generates
   `.claude/agents/code-reviewer.md`, `doc-reviewer.md`,
-  `compliance-verifier.md` (`model: inherit`; read-only roles set
-  `disallowedTools: [Edit, Write, NotebookEdit]`) and, as the narrow
+  `compliance-verifier.md` (the `model` of `REQ-AGT-005` of Proposed
+  RFC-0044; no `disallowedTools` key, so each role may write under
+  `REQ-HRN-187`) and, as the narrow
   non-reviewer exception of `REQ-HRN-174` (`Df9cf-038`),
   `.claude/agents/hook-writer.md`. Each reviewer carries its saved prompt
   followed by its profile body (`REQ-HRN-189`, `283`).
-- **Enforcement**: `advises` (read-only reviewers retain `Bash` for git diff
-  inspection, governed by prompt instructions and `REQ-HRN-045` tests).
+- **Enforcement**: `advises` (reviewers write only within the boundary of
+  `REQ-HRN-187` and use `Bash` for git diff inspection, governed by prompt
+  instructions and `REQ-HRN-045` tests).
 - **Verified**: `2.1.339` for reviewer subagents (S1 probes B and C via
   `Agent` and `--agent`); `hook-writer` remains `pending` native launch
   qualification (`REQ-HRN-174`).

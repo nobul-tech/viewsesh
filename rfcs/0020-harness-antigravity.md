@@ -25,8 +25,9 @@ Versions:
 - v1.4 (2027-01-01, session 2f16, `#475`) moves the `REQ-HRN-271`
   and `REQ-HRN-281` citations of the tool restrictions and `subagents`
   delivery to their successors `REQ-HRN-188` and `REQ-HRN-189`, a
-  citation-only cleanup (`D1062-001`), and archives `v1.1` in `-history.md`
-  (`REQ-GOV-016`). All 10 `REQ-HAG-*` rows stay unchanged.
+  citation cleanup (`D1062-001`) and one sentence brought in line with
+  `REQ-HRN-187` in each of those two places, and archives `v1.1` in
+  `-history.md` (`REQ-GOV-016`). All 10 `REQ-HAG-*` rows stay unchanged.
 
 - v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
   replaces the undefined `#274` requirement placeholder and unregistered
@@ -227,12 +228,12 @@ Delegates and reviewers start through `invoke_subagent` (flat `TypeName`,
   blockers via `send_message` targeting the parent's `Conversation ID` (App
   2.0 probe `1d6c-1`). `SessionStart` hooks detect children via
   `conversationId !== rootConversationId` (`REQ-HRN-279`, `RFC-0024`).
-- **Tool restrictions and nesting**: Generated read-only reviewers
-  (`code-reviewer`, `compliance-verifier`) omit write/edit tools via explicit
-  `tools` lists (`REQ-HRN-188`, `283`); `hook-writer` (`REQ-HRN-174`) carries
-  its scoped tool set as the sole non-reviewer exception. `self` nesting is
-  verified through depth 10 on App 2.0 macOS (`f026-1`; depths above 10
-  untested).
+- **Tool restrictions and nesting**: Generated reviewers (`code-reviewer`,
+  `compliance-verifier`) and `hook-writer` (`REQ-HRN-174`) list
+  `write_file` and `edit_file` in explicit `tools` lists, the base set of
+  `REQ-AGT-003` of Proposed RFC-0044 (`REQ-HRN-187`, `188`, `283`). `self`
+  nesting is verified through depth 10 on App 2.0 macOS (`f026-1`; depths
+  above 10 untested).
 - **Surface evidence**: CLI workspace subagent loading is verified on `agy`
   1.5.28 (40ff-1, probes 3a to 3c); 1.5.30 CLI child invocation remains
   unverified (canary s2 started no child; s3 hit quota). App 2.0 `self`,
@@ -325,8 +326,9 @@ comparisons live in `docs/engineering/harness-matrix.md` (`D65ce-008`).
   carrying YAML frontmatter (`name`, `description`, `model: inherit`, explicit
   `tools` allowlist), saved prompt and profile body, launched via
   `invoke_subagent` or `agy -p --agent`.
-- **Enforcement**: `blocks` (explicit `tools` lists omit write/edit tools for
-  read-only reviewers). **Verified**: CLI `agy` 1.5.28 (40ff-1, probe 3b);
+- **Enforcement**: `advises` (explicit `tools` lists grant `write_file` and
+  `edit_file`; each role's write boundary is a prompt instruction under
+  `REQ-HRN-187`). **Verified**: CLI `agy` 1.5.28 (40ff-1, probe 3b);
   `hook-writer` native launch pending v0.0 qualification on CLI and App 2.0.
   **Probe**: `REQ-HRN-156`, `REQ-HRN-174`.
 

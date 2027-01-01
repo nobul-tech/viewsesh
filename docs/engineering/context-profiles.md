@@ -98,9 +98,9 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0015-agentic-development.md` | 399084 | 600000 | 200916 |
 | `rfcs/0016-change-delivery-lifecycle.md` | 408713 | 600000 | 191287 |
 | `rfcs/0017-harness-engineering.md` | 352753 | 600000 | 247247 |
-| `rfcs/0018-harness-claude-code.md` | 359169 | 600000 | 240831 |
+| `rfcs/0018-harness-claude-code.md` | 359296 | 600000 | 240704 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 363265 | 600000 | 236735 |
-| `rfcs/0020-harness-antigravity.md` | 357192 | 600000 | 242808 |
+| `rfcs/0020-harness-antigravity.md` | 357333 | 600000 | 242667 |
 | `rfcs/0021-developer-experience-and-releases.md` | 355774 | 600000 | 244226 |
 | `rfcs/0022-api-policy-and-budgets.md` | 348058 | 600000 | 251942 |
 | `rfcs/0023-harness-codex.md` | 353978 | 600000 | 246022 |
@@ -164,9 +164,9 @@ review report.
 | `rfcs/0015-agentic-development.md` | 188568 | 360000 | 171432 |
 | `rfcs/0016-change-delivery-lifecycle.md` | 198197 | 360000 | 161803 |
 | `rfcs/0017-harness-engineering.md` | 142237 | 360000 | 217763 |
-| `rfcs/0018-harness-claude-code.md` | 148653 | 360000 | 211347 |
+| `rfcs/0018-harness-claude-code.md` | 148780 | 360000 | 211220 |
 | `rfcs/0019-harness-cursor-agent-cli.md` | 152749 | 360000 | 207251 |
-| `rfcs/0020-harness-antigravity.md` | 146676 | 360000 | 213324 |
+| `rfcs/0020-harness-antigravity.md` | 146817 | 360000 | 213183 |
 | `rfcs/0021-developer-experience-and-releases.md` | 145258 | 360000 | 214742 |
 | `rfcs/0022-api-policy-and-budgets.md` | 137542 | 360000 | 222458 |
 | `rfcs/0023-harness-codex.md` | 143462 | 360000 | 216538 |
