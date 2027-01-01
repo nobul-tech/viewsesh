@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { runSync } from '../src/sync.ts';
+import { writeFixtureRoster } from './fixture-roster.ts';
 
 const manifest = 'agents/codex.json';
 const policy = '.codex/rules/viewsesh.rules';
@@ -31,14 +32,15 @@ function fixture(t: TestContext) {
   write(manifest, JSON.stringify(config));
   write('docs/design-principles.md', '# Principles\n\n[History](design-principles-history.md)\n');
   for (const name of ['code-reviewer', 'doc-reviewer', 'compliance-verifier', 'rfc-writer']) {
-    // Each role prompt states its REQ-HRN-183 write boundary and the calling-session statement agents:sync checks.
+    // Each role prompt states its REQ-HRN-187 write boundary and the calling-session statement agents:sync checks.
     write(
       'agents/prompts/' + name + '.md',
       '---\nname: ' +
         name +
-        '\ndescription: Review.\n---\n\nRead the change.\n\nWrite only review records (`REQ-HRN-183`); leave `git add`, `commit` and `push` to the calling session or mission.\n',
+        '\ndescription: Review.\n---\n\nRead the change.\n\nWrite only review records (`REQ-HRN-187`); leave `git add`, `commit` and `push` to the calling session or mission.\n',
     );
   }
+  writeFixtureRoster(root);
   const sync = (check = false) => runSync(root, { check });
   return { root, config, sync, write, read };
 }

@@ -2,7 +2,7 @@
 rfc: "0018"
 status: Proposed
 created: "2026-12-13"
-version: "1.4"
+version: "1.5"
 target:
   - v0.1
 description: "Claude Code native harness integration covering loading order, permissions, hook shims, evaluation launches and attestation."
@@ -21,6 +21,13 @@ superseded_by: []
 
 Versions:
 
+- v1.5 (2027-01-01, session 2f16, `#475`) moves the `REQ-HRN-281`
+  citation of the Claude Code `subagents` delivery to its successor
+  `REQ-HRN-189`, a citation cleanup (`D1062-001`), brings the Delivery,
+  Enforcement and Verified bullets of `subagents` in line with
+  `REQ-HRN-187` and RFC-0044 `REQ-AGT-005`, and archives `v1.2` in
+  `-history.md` (`REQ-GOV-016`). All 7 `REQ-HCC-*` rows stay unchanged.
+
 - v1.4 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`, zero
   normative changes; all 7 `REQ-HCC-*` rows stay unchanged. In "Artifact
   delivery", `context-profiles`, cites `REQ-HRN-294` for superseded
@@ -33,12 +40,7 @@ Versions:
   and archives `v1.0` in `-history.md` (`REQ-GOV-016`). All 7 `REQ-HCC-*`
   rows stay unchanged.
 
-- v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
-  the Claude Code test cases (`TC-0018-01`) into `-test-plan.md` and adds
-  `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 7 `REQ-HCC-*`
-  rows and launch headings stay unchanged.
-
-- Older versions (v1.0 to v1.1): see
+- Older versions (v1.0 to v1.2): see
   [version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md#versions).
 
 ## Summary
@@ -350,16 +352,19 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 
 - **Delivery**: `npm run agents:sync` generates
   `.claude/agents/code-reviewer.md`, `doc-reviewer.md`,
-  `compliance-verifier.md` (`model: inherit`; read-only roles set
-  `disallowedTools: [Edit, Write, NotebookEdit]`) and, as the narrow
+  `compliance-verifier.md` (the `model` of `REQ-AGT-005` of RFC-0044;
+  no `disallowedTools` key, so each role may write under
+  `REQ-HRN-187`) and, as the narrow
   non-reviewer exception of `REQ-HRN-174` (`Df9cf-038`),
   `.claude/agents/hook-writer.md`. Each reviewer carries its saved prompt
-  followed by its profile body (`REQ-HRN-281`, `283`).
-- **Enforcement**: `advises` (read-only reviewers retain `Bash` for git diff
-  inspection, governed by prompt instructions and `REQ-HRN-045` tests).
-- **Verified**: `2.1.339` for reviewer subagents (S1 probes B and C via
-  `Agent` and `--agent`); `hook-writer` remains `pending` native launch
-  qualification (`REQ-HRN-174`).
+  followed by its profile body (`REQ-HRN-189`, `283`).
+- **Enforcement**: `advises` (reviewers write only within the boundary of
+  `REQ-HRN-187` and use `Bash` for git diff inspection, governed by prompt
+  instructions and `REQ-HRN-045` tests).
+- **Verified**: `2.1.339` for the earlier read-only reviewer definitions
+  with `model: inherit` (S1 probes B and C via `Agent` and `--agent`); the
+  write-enabled definitions and `hook-writer` remain `pending` native
+  launch qualification (`REQ-HRN-174`, launch records on `#544`).
 - **Probe**: `RFC-0014 REQ-HRN-245` (reviewer profile probes).
 
 #### `skills`
@@ -579,7 +584,7 @@ Verification cases for `RFC-0018` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md):
-  archived `RFC-0018` changelog entries (`v1.0` to `v1.1`).
+  archived `RFC-0018` changelog entries (`v1.0` to `v1.2`).
 - [Test plan](../docs/engineering/rfcs/0018-harness-claude-code-test-plan.md)
   (`TC-0018-01`): verification cases for `REQ-HCC-001` to `007` and the
   manual release gate.

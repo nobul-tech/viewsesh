@@ -4,10 +4,15 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0018)
 
-Archived `Versions:` entries (`v1.0` to `v1.1`, newest first) moved
+Archived `Versions:` entries (`v1.0` to `v1.2`, newest first) moved
 verbatim from `RFC-0018` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
+
+- v1.2 (2026-12-22, mission M8326-020-lean-rfc-core-and-remaining) extracts
+  the Claude Code test cases (`TC-0018-01`) into `-test-plan.md` and adds
+  `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 7 `REQ-HCC-*`
+  rows and launch headings stay unchanged.
 
 - v1.1 (2026-12-21, mission M6c72-001-rfc0018-claude-code for
   M8326-006-native-harnesses): recovers v1.0 from `65ce-13-rfcs` (`34f37b3e`,

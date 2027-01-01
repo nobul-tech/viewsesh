@@ -61,9 +61,10 @@ const EXACT_ART = new Set([
   'docs/engineering/agentic-development.md',
   '.github/workflows/harness-eval.yml',
 ]);
-const PFX_ART = 'agents/ .claude/ .cursor/ .agents/ .codex/ tools/agent-hooks/ tools/agent-sync/ tools/agent-gates/ tools/md-lint/ tools/harness-eval/'.split(
-  ' ',
-);
+const PFX_ART =
+  'agents/ .claude/ .cursor/ .grok/ .agents/ .codex/ .opencode/ tools/agent-hooks/ tools/agent-sync/ tools/agent-gates/ tools/md-lint/ tools/harness-eval/'.split(
+    ' ',
+  );
 const USAGE = 'Usage: harness:scheduled [--print-launchd [--at HH:MM]] [--dry-run] [--include-codex] [--model <id>] [--models <path>] [--root <dir>] [-h]\n';
 const xml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 

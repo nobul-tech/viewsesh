@@ -143,7 +143,7 @@ Ten active artifact categories classifying every harness and hook artifact
 | `instructions` | Consumed root, directory and native guides (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, generated instruction targets) |
 | `principles` | Always-loaded design principles (`docs/design-principles.md` and synced copies; RFC-0005 `REQ-HRN-027`, `268`) |
 | `hooks` | Hook commands, hook manifests, native hook registrations and thin generated shims (`-cc`, `-ag`, `-cu`, `-cd`) |
-| `subagents` | Generated reviewer, verifier and hook-writer subagent definitions (RFC-0005 `REQ-HRN-271`, `278`, `283`; `Df9cf-038`) |
+| `subagents` | Generated reviewer, verifier and hook-writer subagent definitions (RFC-0005 `REQ-HRN-188`, `278`, `283`; `Df9cf-038`) |
 | `skills` | Project skills from `agents/skills/` (`pr-ship`, `tdd`, `verify`, `hook-writer`; RFC-0005 `REQ-HRN-058`, `284`) |
 | `saved-prompts` | `agents/prompts/*.md` and how each reaches an agent |
 | `context-profiles` | `agents/profiles/*.md` and `docs/engineering/context-profiles.md` |

@@ -64,6 +64,7 @@ rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 | [0041](0041-github-issue-governance.md) | GitHub issue governance | Accepted |
 | [0042](0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted |
 | [0043](0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed |
+| [0044](0044-agent-types.md) | Agent types | Accepted |
 
 ## Requirement ID ranges
 
@@ -88,6 +89,9 @@ Under D2ffd-004, [RFC-0040](0040-governance-lifecycle.md)
 [RFC-0041](0041-github-issue-governance.md) (`REQ-ISS-001`–`099`) and
 [RFC-0042](0042-hook-issue-preflight.md) (`REQ-HOK-600`–`649`) specify issue
 governance and `issue-preflight` (#425, D2ffd-006).
+Under D2f16-021, [RFC-0044](0044-agent-types.md) (`REQ-AGT-001`–`049`, #475)
+is the master agent RFC; each new agent type gets `NNNN-agent-<name>.md`
+and reserves its own `REQ-AGT` block here when written.
 
 | Range | RFC |
 | ----- | --- |
@@ -121,7 +125,7 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | `REQ-DOC-001` to `049` | 0021 (sources, indexing and citations) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 (shared harness capabilities) |
 | `REQ-HRN-083` to `099` | 0005 (PR hooks and `pr-ship`, 65ce-12, #200, v0.0) |
-| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, D8326-014, D8326-016, D8efc-002 and D2ffd-002: `171`–`185` and `293`–`296` defined, `170` folded into `172`; `186`–`191` reserved for #475; `192`–`199` and `297`–`299` open, #201, #424, #426) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, D8326-014, D8326-016, D8efc-002 and D2ffd-002: `171`–`189` and `293`–`296` defined, `170` folded into `172`; `190`–`191` reserved for #475; `192`–`199` and `297`–`299` open, #201, #424, #426) |
 | `REQ-HRN-300` to `305` | 0005 (attestation probes and writes, 65ce-22, #177, v0.0) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation, 200–249 full) |
@@ -158,8 +162,9 @@ governance and `issue-preflight` (#425, D2ffd-006).
 | `REQ-MCP-001` to `049` | 0037 (read-only stdio MCP server, Phase 6, #368, D7141-118, v0.2) |
 | `REQ-TDD-001` to `049` | 0038 (test-driven development and verification architecture, Rejected under D1062-006; `001`–`036` retained historically) |
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
-| `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`017` defined, `018`–`099` open, Accepted D1062-003, D2ffd-004–006, #425, v0.0) |
+| `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`018` defined, `019`–`099` open, Accepted D1062-003, D2ffd-004–006, #425, v0.0) |
 | `REQ-VMR-001` to `099` | 0043 (ephemeral macOS VM runners, Proposed, D2f16-018, D2f16-020, #474, v0.0) |
+| `REQ-AGT-001` to `049` | 0044 (agent types: roster, generation, tools, models, self-reads and the agent RFC template, `001`–`010` defined, Accepted D2f16-049, D2f16-001 to D2f16-004, D2f16-021, D2f16-046, D2f16-047, #475, v0.0) |
 
 ## Reservation history
 

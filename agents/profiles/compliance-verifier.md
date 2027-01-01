@@ -17,7 +17,7 @@ budget: 240000
 
 Use this reading scope for independent compliance checks across code, harness
 artifacts, and Markdown changes (`D40ff-010`, `D1062-007`). The check leaves
-the change unchanged and writes only within its `REQ-HRN-183` boundary.
+the change unchanged and writes only within its `REQ-HRN-187` boundary.
 
 - **Context check (`D1062-007`):** Verify root `AGENTS.md` and the deployed
   design-principles rule (`.agents/rules/design-principles.md` or the active

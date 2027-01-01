@@ -34,6 +34,7 @@ import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { assertInvalidPropSeedsFailClosed, createSeededProp, runWithSeededReplay } from '../../governance/test/prop-seed.ts';
 import * as sync from '../src/sync.ts';
+import { withFixtureRoster } from './fixture-roster.ts';
 
 const { runSync } = sync;
 
@@ -56,12 +57,12 @@ const api = sync as unknown as Partial<SoftBudgetApi>;
 const REVIEW_BOUNDARY = 'leave `git add`, `commit` and `push` to the calling session or mission.';
 
 const PROMPTS: Tree = {
-  'agents/prompts/doc-reviewer.md': `---\nname: doc-reviewer\ndescription: Independent review of one Markdown file.\n---\n\n# Doc reviewer\n\nReview one Markdown file and return a verdict.\n\nEdit only the file under review (\`REQ-HRN-183\`); ${REVIEW_BOUNDARY}\n`,
-  'agents/prompts/code-reviewer.md': `---\nname: code-reviewer\ndescription: Independent, read-only review of one change.\n---\n\n# Code reviewer\n\nReview the diff and tests without editing files.\n\nWrite only review records (\`REQ-HRN-183\`); ${REVIEW_BOUNDARY}\n`,
-  'agents/prompts/compliance-verifier.md': `---\nname: compliance-verifier\ndescription: Independent, read-only compliance check against RFCs and decisions.\n---\n\n# Compliance verifier\n\nVerify compliance with RFCs, settled decisions and design principles.\n\nWrite only review records (\`REQ-HRN-183\`); ${REVIEW_BOUNDARY}\n`,
+  'agents/prompts/doc-reviewer.md': `---\nname: doc-reviewer\ndescription: Independent review of one Markdown file.\n---\n\n# Doc reviewer\n\nReview one Markdown file and return a verdict.\n\nEdit only the file under review (\`REQ-HRN-187\`); ${REVIEW_BOUNDARY}\n`,
+  'agents/prompts/code-reviewer.md': `---\nname: code-reviewer\ndescription: Independent, read-only review of one change.\n---\n\n# Code reviewer\n\nReview the diff and tests without editing files.\n\nWrite only review records (\`REQ-HRN-187\`); ${REVIEW_BOUNDARY}\n`,
+  'agents/prompts/compliance-verifier.md': `---\nname: compliance-verifier\ndescription: Independent, read-only compliance check against RFCs and decisions.\n---\n\n# Compliance verifier\n\nVerify compliance with RFCs, settled decisions and design principles.\n\nWrite only review records (\`REQ-HRN-187\`); ${REVIEW_BOUNDARY}\n`,
   'agents/prompts/rfc-writer.md':
     '---\nname: rfc-writer\ndescription: Saved prompt for writing compliant RFCs.\n---\n\n# RFC writer\n\nWrite compliant RFCs following RFC-0000.\n',
-  'agents/prompts/rfc-reviewer.md': `---\nname: rfc-reviewer\ndescription: Independent, read-only RFC review orchestrator.\n---\n\n# RFC reviewer\n\nOrchestrate isolated Pass 0 and Passes 1 to 4 without editing files.\n\nWrite only review records (\`REQ-HRN-183\`); ${REVIEW_BOUNDARY}\n`,
+  'agents/prompts/rfc-reviewer.md': `---\nname: rfc-reviewer\ndescription: Independent, read-only RFC review orchestrator.\n---\n\n# RFC reviewer\n\nOrchestrate isolated Pass 0 and Passes 1 to 4 without editing files.\n\nWrite only review records (\`REQ-HRN-187\`); ${REVIEW_BOUNDARY}\n`,
 };
 
 const PRINCIPLES =
@@ -133,7 +134,8 @@ function makeProfile(name: string, readFull: string[], search: string[], budget:
 function fullProfilesTree(overrides: Tree = {}): Tree {
   const rules: Tree = {};
   for (const [name, glob, check] of AREAS) rules[`agents/rules/${name}.md`] = areaRule(name, glob, check);
-  return {
+  // REQ-AGT-001 makes agents/agent-types.json a required full-mode input; the fixture roster lists the legacy roles.
+  return withFixtureRoster({
     'AGENTS.md': AGENTS_MD,
     'CLAUDE.md': CLAUDE_MD,
     'docs/design-principles.md': PRINCIPLES,
@@ -158,7 +160,7 @@ function fullProfilesTree(overrides: Tree = {}): Tree {
     'agents/profiles/doc-reviewer.md': makeProfile('doc-reviewer', ['{file}'], [], 100000),
     'agents/profiles/researcher.md': makeProfile('researcher', ['{brief}'], [], 100000),
     ...overrides,
-  };
+  });
 }
 
 /** session-commander reads docs/decisions.md in full against `budget`. */
