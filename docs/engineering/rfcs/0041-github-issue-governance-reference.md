@@ -499,5 +499,5 @@ number in the `#425` activation PR before enabling enforcement.)*
 7. Register section-sliced `rfcs/0041-github-issue-governance.md#Requirements`
    in `agents/rules/build.md` and
    `rfcs/0042-hook-issue-preflight.md#Requirements` in `agents/rules/harness.md`
-   upon RFC acceptance (`REQ-HRN-069`, `REQ-HRN-254`; completed under
+   upon RFC acceptance (`REQ-HRN-069`, `REQ-HRN-294`; completed under
    `D1062-003`/`004`, with `ISS-1`–`ISS-5` rule checks added in `#425`).

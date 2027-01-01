@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-010
 created: "2026-12-09"
-version: "1.16"
+version: "1.17"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,18 @@ superseded_by: []
 
 Versions:
 
+- v1.17 (2027-01-01, `#528`; citation-only cleanup under `D1062-001`, IDs
+  kept, zero normative changes): cites `D2f16-048` in place of superseded
+  `D65ce-011` in retained Accepted `REQ-HRN-152`, "Always-loaded text" and
+  `TC-0014-06`, marks superseded `D65ce-011` and superseded `D65ce-013` as
+  history in `## Motivation` and "Always-loaded text", cites `REQ-GOV-077`
+  for superseded `REQ-GOV-071` in "Harness artifacts", and cites
+  `REQ-HRN-294` for superseded `REQ-HRN-254` in "Harness artifacts" and the
+  "Actions" profile row, which now names the context-window bound as the
+  blocking case and the two remediation actions of `REQ-HRN-294`; marks the
+  superseded IDs as history in `REF-0014-02` and the rollout supplement,
+  and archives `v1.14` in
+  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.16 (2026-12-31, `#482`; citation-only, `D1062-001`, no requirement
   changed): repoints the Dependabot citation in `## Motivation`'s decision
   list and `REF-0014-03` in
@@ -39,22 +51,7 @@ Versions:
   Windows and Ubuntu jobs of `platforms.yml` (RFC-0008 `REQ-BLD-237`,
   `240`), and archives `v1.12` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
-- v1.14 (2026-12-30, `#425`; no requirement changed, `D7141-041`): registers
-  the eight offline-isolated issue-governance behavioural cases
-  (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted
-  [RFC-0041](0041-github-issue-governance.md) `REQ-ISS-017` and
-  [RFC-0042](0042-hook-issue-preflight.md) `REQ-HOK-610`), records the
-  offline-only relative `"gh"` exception across `### Behavioural cases` and
-  `## Security and privacy`, documents `#425` offline replay/probe proof
-  pending `#371` (`F-HRN-220`), Codex local synthetic probe scope
-  (`#216`/`#334`), `#431` Codex and OpenCode runner enrollment (`D8efc-004`),
-  and `F-HOK-601` (`REQ-HOK-607`) unverified-surface reach plus `D2882-024`
-  CLI/TUI vs Desktop/App separation alongside `F-ISS-004` and `F-HOK-602`
-  under `### Schedules` and `### Behavioural cases`, updates stale
-  `REQ-HRN-263, 264` to `REQ-HRN-081, 263` (`D1062-001`), keeps every frozen
-  `REQ-HRN-*` row intact, and archives `v1.11` in
-  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
-- Older versions (v1.0 to v1.13): see
+- Older versions (v1.0 to v1.14): see
   [version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 
 ## Summary
@@ -182,11 +179,11 @@ Decisions this follows ([decision log](../docs/decisions.md)):
   monitors `pins.yml` for >48h gaps (REQ-HRN-151), and
   `HARNESS_EVAL_CI_ENABLED=false` provides the Plan B local `launchd`
   contingency for CI OIDC runs (REQ-HRN-150).
-- D65ce-011 (review after; target v0.0): every context-size budget within
-  10% of its cap at `e3a9fdb` rises by 50%, among them the always-loaded
-  budget, 24,000 to 36,000 characters (REQ-HRN-152, RFC-0005 REQ-HRN-289),
-  and `session-context`'s output, 10,000 to 15,000 characters (RFC-0005
-  REQ-HRN-290); limits a harness imposes stay.
+- Superseded D65ce-011 (review after; target v0.0): every context-size
+  budget within 10% of its cap at `e3a9fdb` rises by 50%, among them the
+  always-loaded budget, 24,000 to 36,000 characters (REQ-HRN-152, RFC-0005
+  REQ-HRN-289), and `session-context`'s output, 10,000 to 15,000 characters
+  (RFC-0005 REQ-HRN-290); limits a harness imposes stay.
 - D65ce-028, D65ce-035, D65ce-053, D65ce-055 and D65ce-065: each harness
   RFC specifies exact evaluation launches, Cursor agent CLI 2.x replaces
   1.x, temporary repositories mirror checkout Git object format with
@@ -235,7 +232,7 @@ meaning changes.
 | REQ-HRN-153 | Target v0.1 (`#267`). Each enrolled harness shall provide an "Evaluation launch" section in its harness RFC and an `evaluationLaunch` object in its harness file ([RFC-0017](0017-harness-engineering.md)), and a deterministic-tier test shall verify for every enrolled harness that `buildHarnessInvocation` in `tools/harness-eval/src/live.ts` matches `evaluationLaunch` across command, argument list, explicit allow-list transport (`0` for non-CLI or separate config paths such as Codex, `1` for one combined flag, or `many` for repeated tool flags) and environment additions and removals using fixture `<prompt>`, `<model>` and `<allow-list>` values; if either specification artifact is absent or any field diverges, the test shall fail, naming the harness and field and directing the author to align `live.ts`, the harness file and the harness RFC together (D65ce-028, D40ff-008). [example] |
 | REQ-HRN-203 | If an `agents/skills/<name>/SKILL.md` lacks `name` or `description`, or its `name` differs from `<name>`, or it breaks a limit of the Agent Skills specification (Design, "Skill lint"), then the deterministic tier shall fail and name the skill. [example] |
 | REQ-HRN-204 | Superseded by REQ-HRN-152 (v1.7). If the always-loaded text of Claude Code, Cursor or Antigravity (Design, "Always-loaded text"; RFC-0005 REQ-HRN-275) exceeds 24,000 characters, then the deterministic tier shall fail, print the size of each file it counted, and state the three allowed over-budget actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC) (D40ff-005, D40ff-008). [example] |
-| REQ-HRN-152 | If the always-loaded text of Claude Code, Cursor or Antigravity (Design, "Always-loaded text"; RFC-0005 REQ-HRN-289) exceeds 36,000 characters, then the deterministic tier shall fail, print the size of each file it counted, and state the three allowed over-budget actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC) (D40ff-005, D40ff-008, D65ce-011). [example] |
+| REQ-HRN-152 | If the always-loaded text of Claude Code, Cursor or Antigravity (Design, "Always-loaded text"; RFC-0005 REQ-HRN-289) exceeds 36,000 characters, then the deterministic tier shall fail, print the size of each file it counted, and state the three allowed over-budget actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC) (D40ff-005, D40ff-008, D2f16-048). [example] |
 | REQ-HRN-163 | Target v0.0 (`#258`, `#354`; proposed replacement for REQ-HRN-152). The deterministic and live-loading tiers shall measure cumulative context-set sizes (including inherited selections) for planning only and stop failing builds on administrative reading caps (retaining `Df9cf-051`'s temporary 405,000-character `session-commander` compatibility limit until migration finishes), while enforcing physical harness ceilings (such as Antigravity's 24,000-byte per-file truncation, RFC-0005 REQ-HRN-276, and hook serialization boundaries, Df9cf-057); if any physical ceiling is crossed or truncated output occurs, the check shall fail, print each measured file size and limit, and direct the author to split the file, repair delivery or secure sufficient context capacity before resuming dependent work (D2432-003, Df9cf-051, Df9cf-057, D40ff-008). [example] |
 | REQ-HRN-205 | Each grader of the behavioural tier shall have a test that passes the grader on its committed reference trace and fails it on its committed planted violation. [example] |
 | REQ-HRN-206 | The deterministic tier shall run offline, using only the repository, Node's built-in modules and stubs in place of every harness and model. [example] |
@@ -341,7 +338,7 @@ every `AGENTS.md` and `CLAUDE.md`, `docs/design-principles.md`,
 `REVIEW.md`, `.claude/`, `.cursor/`, `.cursorignore`, `.agents/`,
 `.codex/`, the generated `docs/engineering/context-profiles.md` (RFC-0005
 REQ-HRN-253), `docs/engineering/rfc-summary.md`
-([RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-071`),
+([RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-077`),
 `docs/engineering/active-decisions.md` (`REQ-GOV-074`),
 `docs/engineering/agentic-development.md`, `tools/agent-hooks/`,
 `tools/agent-sync/`, `tools/governance/`, `tools/agent-gates/`,
@@ -350,7 +347,7 @@ REQ-HRN-253), `docs/engineering/rfc-summary.md`
 `tools/harness-eval/models.json`.
 `docs/decisions.md` and the RFCs, which profiles read in full, change
 too often to rerun the tiers on each change: the weekly run covers them,
-and RFC-0005 REQ-HRN-254 fails a change that pushes a profile over its
+and RFC-0005 REQ-HRN-294 records a change that pushes a profile over its
 budget.
 
 ### Where the tiers run
@@ -752,7 +749,7 @@ Owners:
 | Always-loaded text over budget | REQ-HRN-152, RFC-0005 REQ-HRN-289 | move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC (never silently drop principles; D40ff-005, D40ff-008) | PR author | before merge |
 | Antigravity `.agents/rules/*.md` file over 24,000 bytes | RFC-0005 REQ-HRN-276 | move detail to an area rule or RFC so Antigravity never silently truncates the file (D40ff-001, D40ff-008) | PR author | before merge |
 | Harness auth guard trips or `agy -p` exits 3 (`AGY_ERROR`) | REQ-HRN-226, `harness:live`, `harness:eval` | unset the conflicting environment variable or remove `modelProvider: "gemini"` / `enableAdc: true` before re-running (for REQ-HRN-226), or inspect `AGY_ERROR` / timeout and retry (D40ff-001, D40ff-008) | session commander / maintainer | 1 day |
-| Profile over its budget | RFC-0005's profile check (REQ-HRN-254) | move files from read-in-full to search-on-demand, or raise the budget in RFC-0005 with its reason | PR author | before merge |
+| Profile over its context-window bound (over its budget alone is a recorded overflow that blocks nothing) | RFC-0005's profile check (REQ-HRN-294) | move non-normative text to supplements or read by section (D2f16-048) | PR author | before merge |
 | A deterministic-tier test fails in a required Windows or Ubuntu job of `platforms.yml` after a merge (a GitHub-hosted macOS job is best effort and opens no issue; RFC-0008's local macOS check records a macOS failure, REQ-BLD-237, 240; D1062-009) | RFC-0008 REQ-BLD-239's issue | fix-forward pull request | session commander | 7 days |
 | Live probe fails (area rule, guide, subagent context, profile, deny example) | `harness:live` | fix-forward pull request; if a harness release caused it, change the rule's delivery and RFC-0005's "What reaches each agent" row | session commander | 7 days |
 | The line probe finds the 2.x line | REQ-HRN-219 | restore the 1.x link of `agent`, or ask the commander by RFI whether to support 2.x (D7141-140) | maintainer | 7 days |
@@ -928,7 +925,7 @@ frontmatter is over 64 KB
 The canonical definition of each harness's always-loaded file set and
 over-budget remediation policy lives in [RFC-0005](0005-agent-harness.md)
 ("Always-loaded text", REQ-HRN-289, which supersedes REQ-HRN-275;
-D40ff-005, D40ff-008, D65ce-011):
+D40ff-005, D40ff-008, D2f16-048):
 
 | Harness | Files counted |
 | --------- | --------------- |
@@ -943,12 +940,13 @@ principles `v1.42`) live in
 The soft budget rests on cost: context files raise inference cost "by
 over 20% on average" (Gloaguen et al.,
 [arXiv 2602.11988](https://arxiv.org/abs/2602.11988)), while McMillan
-found file size had no detectable effect on adherence. D65ce-011 accepts
-that cost for up to 12,000 more always-loaded characters per session,
-raising the budget from 24,000 to 36,000 characters once all three
-harnesses stood within 10% of it. A change that crosses the
-36,000-character budget follows the "Always-loaded text over budget" row
-of "Actions" (REQ-HRN-152, RFC-0005 REQ-HRN-289, D40ff-005, D40ff-008).
+found file size had no detectable effect on adherence. Superseded
+D65ce-011 accepted that cost for up to 12,000 more always-loaded
+characters per session, raising the budget from 24,000 to 36,000
+characters once all three harnesses stood within 10% of it. A change that
+crosses the 36,000-character budget follows the "Always-loaded text over
+budget" row of "Actions" (REQ-HRN-152, RFC-0005 REQ-HRN-289, D40ff-005,
+D40ff-008).
 
 Antigravity's 24,000-byte per-file limit stays, as the harness imposes it
 (RFC-0005 REQ-HRN-276, "Always-loaded text"); a file over it takes the
@@ -957,7 +955,8 @@ Antigravity's 24,000-byte per-file limit stays, as the harness imposes it
 
 **Transition from administrative caps to physical limits (`REQ-HRN-163`,
 `D2432-003`, `Df9cf-051`).** `D2432-003` supersedes administrative reading
-caps (`D40ff-005`, `D65ce-011`, `D65ce-013`, `D65ce-052`): cumulative
+caps (`D40ff-005`, superseded `D65ce-011`, superseded `D65ce-013`,
+`D65ce-052`): cumulative
 context sizes (including inherited selections) are measured for planning
 only, while physical harness boundaries (Antigravity's 24,000-byte rule
 file ceiling, `REQ-HRN-276`, per-read ceilings and hook serialization
@@ -1493,7 +1492,7 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
   (`TC-0014-01`): verification cases mapping all 64 active RFC-0014
   `REQ-HRN-*` requirements to test layers.
 - [Version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
-  (`Versions`): archived change log entries `v1.0` through `v1.13`.
+  (`Versions`): archived change log entries `v1.0` through `v1.14`.
 
 ## Sources
 

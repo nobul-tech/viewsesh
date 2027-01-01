@@ -210,7 +210,7 @@ runs and operational checks. Credit only what each result establishes
 
 ### Companion supplements
 
-Keep normative RFC files lean within `REQ-HRN-254` context-profile budgets
+Keep normative RFC files lean within `REQ-HRN-294` context-profile budgets
 (`D8326-003`, S6). Retain at most the latest three `Versions:` entries inline
 and archive older entries verbatim at the top of
 `docs/engineering/rfcs/<NNNN>-<slug>-history.md` under `## Versions`, ending

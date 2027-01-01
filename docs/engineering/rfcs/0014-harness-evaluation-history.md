@@ -4,12 +4,28 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0014)
 
-Archived version entries (`v1.0` through `v1.13`) for RFC-0014 under
-`D8326-004`. The latest three versions (`v1.14` through `v1.16`) stay inline
+Archived version entries (`v1.0` through `v1.14`) for RFC-0014 under
+`D8326-004`. The latest three versions (`v1.15` through `v1.17`) stay inline
 in RFC-0014.
 
 ## Versions
 
+- v1.14 (2026-12-30, `#425`; no requirement changed, `D7141-041`): registers
+  the eight offline-isolated issue-governance behavioural cases
+  (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted
+  [RFC-0041](../../../rfcs/0041-github-issue-governance.md) `REQ-ISS-017`
+  and [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md) `REQ-HOK-610`),
+  records the offline-only relative `"gh"` exception across
+  `### Behavioural cases` and `## Security and privacy`, documents `#425`
+  offline replay/probe proof pending `#371` (`F-HRN-220`), Codex local
+  synthetic probe scope
+  (`#216`/`#334`), `#431` Codex and OpenCode runner enrollment (`D8efc-004`),
+  and `F-HOK-601` (`REQ-HOK-607`) unverified-surface reach plus `D2882-024`
+  CLI/TUI vs Desktop/App separation alongside `F-ISS-004` and `F-HOK-602`
+  under `### Schedules` and `### Behavioural cases`, updates stale
+  `REQ-HRN-263, 264` to `REQ-HRN-081, 263` (`D1062-001`), keeps every frozen
+  `REQ-HRN-*` row intact, and archives `v1.11` in
+  [0014-harness-evaluation-history.md](0014-harness-evaluation-history.md).
 - v1.13 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
   after): applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
   across active prose and retained Accepted requirements `REQ-HRN-202`,
