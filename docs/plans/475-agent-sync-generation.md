@@ -8,6 +8,11 @@ write-permission and review-record work of [#426][426], now merged.
 Move this file to `docs/plans/completed/` once [#475][475] closes
 (`REQ-PRC-100`, `D65ce-045`).
 
+v1.8 (2026-12-31): adds "Next steps after the RFC-0044 review" (open
+review findings, failing tests by requirement, generator changes by file,
+the first pull request under either answer on existing agent types) and
+`D2f16-045`. Where "RFC structure" and "Design choices to settle in the
+RFCs" below differ from RFC-0044, the RFC governs.
 v1.7 (2026-12-31): replays the work onto `main` after [#426][426] merged,
 gives the master agent RFC the requirement area `REQ-AGT`, records what changed
 on `main` since the audit and narrows the RFC-0005 changes.
@@ -201,9 +206,9 @@ and its owner's report has been checked against git.
   are.
 - **All tools.** Claude Code omits `tools` and `disallowedTools`; Cursor sets
   `readonly: false`; Codex stays as it is; OpenCode omits `permissions`.
-  Antigravity lists every tool by name, each name proven by a probe on an
-  Opus model before release, and the `credential-guard` matcher covers every
-  read tool on that list (`REQ-SEC-164`).
+  Antigravity omits the `tools` field (`D2f16-045`, which replaces the
+  explicit list earlier versions of this plan held), and one recorded launch
+  shows what the installed build grants.
 - **Models (`D2f16-004`).** Claude Code names `fable` or `opus`; Antigravity
   carries `model: inherit`; Cursor, OpenCode and Codex carry no model field.
   The Cursor agent CLI reads `.claude/agents/`, so generated
@@ -217,6 +222,92 @@ and its owner's report has been checked against git.
 - **Review rules.** `REVIEW.md`'s harness area gains two rules: a change
   naming an agent type cites its roster entry, and a finding inside a
   decision's own failure clause blocks even when outside the diff.
+
+## Next steps after the RFC-0044 review
+
+Status on 2026-12-31: Proposed [RFC-0044](../../rfcs/0044-agent-types.md)
+(v1.1, `REQ-AGT-001` to `010`) has had two review rounds, both reports
+committed under `docs/engineering/reviews/rfcs/`. Round 2 closed 30 of the
+33 Round 1 findings and left four blocking ones open. Nothing below starts
+until the review passes.
+
+### Finish the review
+
+- Round 3 answers `R1-OBJ-01` (the `rfc-writer` hand-off and `research`
+  named as a launch argument pass every check), `R2-COR-01` (RFC-0005 text
+  the missing Antigravity `tools` key overrides), `R2-COR-02` (which check
+  fails for `REQ-AGT-004`, `009` and `010`) and `R2-COR-03` (what
+  `antigravityVerified` holds before a launch passes), plus the five
+  non-blocking findings the reviewer marked as better fixed now.
+- Round 3 is the last round for non-blocking findings (`D2f16-036`); those
+  still open after it go to the held file of RFC-0044 or to an issue.
+
+### Failing tests, by requirement
+
+One test author writes these in `tools/agent-sync/test/` (a new file, so
+the existing `sync.test.ts` assertions stay as they are), each named with
+its requirement ID and failing by assertion before any generator change:
+
+| Requirement | Test (from `TC-0044-01`) |
+| --- | --- |
+| `REQ-AGT-001` | Roster drives six definition paths; missing or malformed roster, missing source, differing or leftover definition each fail |
+| `REQ-AGT-002` | A dispatch reference naming a type outside the roster fails, naming file, line and type |
+| `REQ-AGT-003` | A restricting tool key on any path fails in generated text and on disk, the Antigravity `tools` key included |
+| `REQ-AGT-005` | Claude Code model by type name; `inherit` on Antigravity; a model key elsewhere fails |
+| `REQ-AGT-006` | The Antigravity description ends with the launch sentence |
+| `REQ-AGT-007` | A generated body linking to its own prompt or profile fails |
+| `REQ-AGT-008`, `REQ-AGT-009` | A new roster type without its agent RFC, or an agent RFC missing a template heading, fails |
+| `REQ-AGT-010` | The `rfc-reviewer` prompt and skill hold a dispatch reference |
+
+`REQ-AGT-004` is proved by one recorded Antigravity launch, not by a unit
+test; its feature stays `failing` until that launch passes. The change
+claims more than one requirement, so an independent reviewer audits the
+committed tests before implementation (`REQ-PRC-134`).
+
+### Generator changes, by file
+
+- `agents/agent-types.json` (new): the roster.
+- `tools/agent-sync/src/sync.ts`: read the roster in place of `SUBAGENTS`;
+  emit `.grok/agents/` and `.opencode/agents/`; drop the Antigravity
+  `tools` line; write the Claude Code model by type name and no model key
+  for Cursor; add the dispatch, link, restricting-key and agent RFC checks.
+- `tools/agent-sync/src/codex.ts`: no model or feature key (as today).
+- `tools/governance/`: the template-heading check of `REQ-AGT-009`.
+- `agents/prompts/rfc-reviewer.md`, `agents/skills/rfc-reviewer/SKILL.md`,
+  `agents/prompts/issue-writer.md`: dispatch references and no links to
+  inlined sources.
+- Path lists that name generated trees (`REF-0044-04` lists them) gain
+  `.grok/` and `.opencode/`.
+- RFC-0005: the amendment that `REF-0044-03` describes, in the same pull
+  request, with its changed tests listed under `## Test changes`.
+
+### First pull request and the ones after it
+
+The first pull request carries RFC-0044 with its supplements and review
+reports, the decision rows, the failing tests, the generator changes above
+applied to the five types generated today, and a `failing` feature for
+`REQ-AGT-001` to `010` mapped to [#475][475] (`D2f16-022`). Which further
+agent types it generates waits on the commander's answer to one question:
+which types count as existing under `D2f16-021`. Today `rfc-writer` has a
+prompt and a profile, `hook-writer` a prompt, a profile and a skill, and
+`researcher` and `code-agent` a profile only; none has a generated
+definition.
+
+- **If those four count as existing:** the first pull request also adds
+  them to the roster and generates them. `researcher` and `code-agent`
+  need a saved prompt written first, and `REQ-AGT-008`'s name list grows to
+  nine. No agent RFC is written in this work.
+- **If only the five generated types count as existing:** each of the four
+  arrives in its own pull request with its agent RFC from `REF-0044-01`,
+  as a sub-issue of [#475][475], in the order `rfc-writer`, `researcher`,
+  `hook-writer`, `code-agent`. The refined writer instructions and the
+  held-findings duty (`D2f16-035`) ship with the `rfc-writer` one.
+
+Under either answer the refined writer instructions and the held-findings
+duty change `agents/prompts/rfc-writer.md` in the change that first
+generates `rfc-writer`. Each sub-issue is a Task issue, and each failing
+feature names the issue that tracks it. The branch is replayed onto `main`
+before the first pull request opens.
 
 ## Progress
 
@@ -232,6 +323,9 @@ and its owner's report has been checked against git.
   rows sit under decisions v1.92. After the replay the `rfc-writer` profile
   has 48,538 characters of room, `rfc-reviewer` 2,944 and the `harness`
   area 9,329.
+- 2026-12-31: RFC-0044 proposed and reviewed twice (both `fail`; 33
+  findings in Round 1, 20 open after Round 2, four of them blocking);
+  `D2f16-045` recorded. The review continues at Round 3.
 
 ## Verification per harness
 
