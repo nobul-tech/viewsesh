@@ -214,3 +214,36 @@ test('REQ-BLD-045 a rename and test edit that reached the branch only through a 
   const oldSkips = r.stdout.split(/\r?\n/).filter((line) => line.startsWith(`ci:test-integrity: skipped REQ-BLD-045 ${OLD}: `));
   assert.deepEqual(oldSkips, [], `expected no skip line under the old path: ${r.stdout}`);
 });
+
+test('REQ-BLD-045 a rename onto the path of a test file deleted earlier on the branch reports the deleted file tests once and not the moved ones', (t) => {
+  const other = 'REQ-DEMO-500 other file test';
+  const otherFile = `${HDR}${[`test('${other}', () => {`, "  assert.equal('a'.repeat(3), 'aaa');", "  assert.equal(['x', 'y'].join('-'), 'x-y');", '  assert.ok(Number.isInteger(7));', '});'].join('\n')}\n`;
+  const repo = fixtureRepo(t, { 'package.json': PKG, [OLD]: suite(), [NEW]: otherFile, 'docs/note.txt': 'first\n' });
+  const base = head(repo);
+  newBranch(repo, 'feature/rename-onto-deleted-path');
+  git(repo, ['rm', '-q', NEW]);
+  commitAll(repo, 'test: delete the other suite');
+  const prHead = renameCommit(repo, OLD, NEW, 'test: move the suite onto the freed path');
+
+  const fail = runGate(['--repo', repo, '--base', base, '--head', prHead]);
+  assertViolation(fail, 'REQ-BLD-045', new RegExp(`${literal(other)}.*was removed`));
+  assertReportedOnce(fail, other);
+  for (const title of TITLES) assert.deepEqual(linesNaming(fail.stderr, title), [], `the moved test "${title}" was reported: ${fail.stderr}`);
+
+  const byNew = writeTempFile(t, 'freed.md', `## Test changes\n\n- \`${NEW}\`: retired the other suite and moved this one onto its path.\n`);
+  assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byNew]), 'the retired suite listed by its path');
+});
+
+test('REQ-BLD-045 a test file renamed to a name outside the test pattern reports each passing test as removed', (t) => {
+  const { repo, base } = renameRepo(t, 'feature/rename-to-non-test');
+  const prHead = renameCommit(repo, OLD, 'test/old-suite.fixture.ts', 'test: rename the suite to a fixture name');
+
+  const fail = runGate(['--repo', repo, '--base', base, '--head', prHead]);
+  assert.equal(fail.status, 1, `expected exit 1, got ${fail.status}: ${fail.stdout} ${fail.stderr}`);
+  for (const title of TITLES) {
+    assertViolation(fail, 'REQ-BLD-045', new RegExp(`REQ-BLD-045 ${OLD_RE.source}: .*"${literal(title)}".*was removed`));
+  }
+
+  const byOld = writeTempFile(t, 'non-test.md', `## Test changes\n\n- \`${OLD}\`: moved the suite out of the test pattern on purpose.\n`);
+  assertPasses(runGate(['--repo', repo, '--base', base, '--head', prHead, '--pr-body-file', byOld]), 'the move listed by the old path');
+});
