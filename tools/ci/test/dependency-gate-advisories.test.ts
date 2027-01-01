@@ -149,8 +149,11 @@ function makeRepo(t: test.TestContext, base: Files, head: Files): RepoCtx {
 type MockRoute = { status?: number; body?: unknown; headers?: Record<string, string> };
 type RouteSpec = MockRoute | ((attempt: number) => MockRoute);
 type Routes = Record<string, RouteSpec>;
-/** One page, several pages (each but the last sent with a Link rel="next" header), or a route (a function gets the attempt count). */
-type AdvSource = unknown[] | { pages: unknown[][] } | RouteSpec;
+/**
+ * One page, several pages (each list but the last sent with a Link rel="next" header; a route in place of a page answers that
+ * page as the route says), or a route (a function gets the attempt count).
+ */
+type AdvSource = unknown[] | { pages: Array<unknown[] | MockRoute> } | RouteSpec;
 type AdvSources = Record<string, AdvSource>;
 type AdvCall = { key: string; url: string; type: string | null; page: number };
 type Run = { res: gate.GateResult; calls: string[]; adv: AdvCall[] };
@@ -190,6 +193,8 @@ function mockFetch(routes: Routes, sources: AdvSources, calls: string[], adv: Ad
     if (typeof src === 'function') return respond(src(n));
     if (Array.isArray(src)) return respond({ body: page === 1 ? src : [] });
     if ('pages' in src) {
+      const here = src.pages[page - 1];
+      if (here !== undefined && !Array.isArray(here)) return respond(here);
       const next = new URL(url);
       next.searchParams.set('page', String(page + 1));
       return respond({ body: src.pages[page - 1] ?? [], headers: page < src.pages.length ? { link: `<${next.toString()}>; rel="next"` } : {} });
@@ -762,13 +767,19 @@ test('REQ-BLD-275 dependency-gate reports on a line naming the endpoint and HTTP
   // Synthetic: the reviewed global list is empty and the websockets/ws repository list answers HTTP 404.
   const sources: AdvSources = { [WS_REPO]: httpStatus(404) };
   // RFC-0005 REQ-HRN-071: code that replaces a missing value with a default (here an absent advisory list read as an empty one)
-  // reports it where the operator sees it. The line names the endpoint and the status; its wording and its stream are free.
-  const noted = (c: Cli): boolean => [...c.out, ...c.err].some((line) => line.includes(endpoint) && /\b404\b/.test(line));
+  // reports it where the operator sees it: a warning on standard error, under the gate's `warning:` prefix, naming the endpoint
+  // and the status, and none on standard output.
+  const WARN = 'dependency-gate: warning:';
+  const noted = (c: Cli): boolean =>
+    c.err.some((line) => line.startsWith(WARN) && line.includes(endpoint) && /\b404\b/.test(line)) && !c.out.some((line) => line.includes(endpoint));
+  // The HTTP 404 is not retried and the list is read once: exactly one request for it.
+  const once = (c: Cli): boolean => c.calls.filter((u) => new URL(u).pathname === '/repos/websockets/ws/security-advisories').length === 1;
 
   // The recorded OSV records rate the fix high, so the move is fast-tracked as before: REQ-BLD-275's outcome stays exit 0.
   const admitted = await runCli(ctx, wsRoutes({ osv: osvRecorded() }), sources);
   log.expect('the OSV record names the fix: exit 0', admitted.code === 0, showCli(admitted));
-  log.expect(`the OSV record names the fix: a line names ${endpoint} and 404`, noted(admitted), showCli(admitted));
+  log.expect(`the OSV record names the fix: a ${WARN} line on stderr names ${endpoint} and 404`, noted(admitted), showCli(admitted));
+  log.expect('the OSV record names the fix: one request for the list', once(admitted), showCli(admitted));
 
   // No source names a fix, so the move is rejected as before: REQ-BLD-275's outcome stays exit 1, naming the package and version.
   const rejected = await runCli(ctx, wsRoutes(), sources);
@@ -777,7 +788,65 @@ test('REQ-BLD-275 dependency-gate reports on a line naming the endpoint and HTTP
     rejected.code === 1 && rejected.err.some((line) => line.includes('ws@8.23.4')),
     showCli(rejected),
   );
-  log.expect(`no source names a fix: a line names ${endpoint} and 404`, noted(rejected), showCli(rejected));
+  log.expect(`no source names a fix: a ${WARN} line on stderr names ${endpoint} and 404`, noted(rejected), showCli(rejected));
+  log.expect('no source names a fix: one request for the list', once(rejected), showCli(rejected));
+  log.done();
+});
+
+test('REQ-BLD-275 REQ-BLD-277 dependency-gate exits 2 naming the endpoint and HTTP 404, unretried and with no warning that the list holds no advisories, when the second page of the repository list a fast-track candidate packument names answers HTTP 404 after its first page was read', async (t) => {
+  const log = caseLog();
+  const ctx = wsPr(t, '8.23.0', '8.23.4');
+  const endpoint = `${GH}/repos/websockets/ws/security-advisories`;
+  // Synthetic: the first page of the websockets/ws repository list is read (empty, with a Link rel="next" header) and its second
+  // page answers HTTP 404. The list exists, so the HTTP 404 is a failed request (REQ-BLD-277, REQ-BLD-233's exit 2), not an
+  // absent list; the recorded OSV fix would otherwise admit the move.
+  const sources: AdvSources = { [WS_REPO]: { pages: [[], httpStatus(404)] } };
+  const c = await runCli(ctx, wsRoutes({ osv: osvRecorded() }), sources);
+  log.expect(
+    `exit 2 naming ${endpoint} and 404 on stderr`,
+    c.code === 2 && c.err.some((line) => !line.includes('warning:') && line.includes(endpoint) && /\b404\b/.test(line)),
+    showCli(c),
+  );
+  // RFC-0005 REQ-HRN-071: the report says what happened; a line saying the list holds no advisories would misstate it.
+  log.expect('no warning reads the list as holding no advisories', !c.err.some((line) => line.includes('warning:') && line.includes(endpoint)), showCli(c));
+  const pages = c.calls.filter((u) => new URL(u).pathname === '/repos/websockets/ws/security-advisories');
+  log.expect('two requests: the first page and the unretried second page', pages.length === 2, showCli(c));
+  log.done();
+});
+
+test('REQ-BLD-270 dependency-gate prints the URL of the repository list a packument names only in rejected-value form, cut to its first 80 code points, in the HTTP 404 warning and in the exit 2 line, when the repository name is 300 characters long', async (t) => {
+  const log = caseLog();
+  // Synthetic: a packument whose repository field names synthetic-owner/<300 x>; REQ-BLD-270 prints every upstream-derived
+  // string, a URL that carries one included, in rejected-value form. The long name is the negative control: printed whole, it
+  // would appear in the line; the short websockets/ws name of the test above still appears whole.
+  const longName = `synthetic-owner/${'x'.repeat(300)}`;
+  const key = `repo:${longName}`;
+  const routes = (o: { osv?: unknown[] }): Routes => ({
+    [`${NPM}/ws`]: packument('ws', longName, WS_TIMES),
+    [OSV]: { body: { vulns: o.osv ?? [] } },
+  });
+  const ctx = wsPr(t, '8.23.0', '8.23.4');
+  // The rejected-value form opens with a double quote and holds the first 80 code points of the URL, the long name cut within.
+  const opening = `"${GH}/repos/synthetic-owner/`;
+  const bounded = (line: string): boolean => line.includes(opening) && !line.includes(longName) && !line.includes('x'.repeat(80));
+
+  const warned = await runCli(ctx, routes({ osv: osvRecorded() }), { [key]: httpStatus(404) });
+  log.expect('HTTP 404: exit 0', warned.code === 0, showCli(warned));
+  log.expect(
+    'HTTP 404: the warning prints the URL in rejected-value form, cut',
+    warned.err.some((line) => line.includes('warning:') && bounded(line)),
+    showCli(warned),
+  );
+  log.expect('HTTP 404: no line prints the whole name', ![...warned.out, ...warned.err].some((line) => line.includes(longName)), showCli(warned));
+
+  const failed = await runCli(ctx, routes({}), { [key]: httpStatus(500) });
+  log.expect('HTTP 500: exit 2', failed.code === 2, showCli(failed));
+  log.expect(
+    'HTTP 500: the exit 2 line prints the URL in rejected-value form, cut, with the status',
+    failed.err.some((line) => bounded(line) && /\b500\b/.test(line)),
+    showCli(failed),
+  );
+  log.expect('HTTP 500: no line prints the whole name', ![...failed.out, ...failed.err].some((line) => line.includes(longName)), showCli(failed));
   log.done();
 });
 
@@ -1147,11 +1216,29 @@ test('REQ-BLD-277 dependency-gate exits 2 naming the endpoint and HTTP 404, unre
 
   // The lockfile entry is read first and, as a fast-track candidate, asks for the same repository list (REQ-BLD-275). What that
   // read makes of the HTTP 404 does not change the pin's own read: the pin's repository list is absent, so the gate exits 2.
-  const both = await run(makeRepo(t, base, { '.github/tool-pins.json': headPins, 'package-lock.json': lock({ [PKG]: '1.4.1' }) }), routes, sources);
+  const bothCtx = makeRepo(t, base, { '.github/tool-pins.json': headPins, 'package-lock.json': lock({ [PKG]: '1.4.1' }) });
+  const both = await run(bothCtx, routes, sources);
   log.expect(`the gh pin beside the package move: exit 2 naming ${endpoint} and 404`, exits2(both), show(both));
-  // Unretried: at most one request for each of the two reads of the list, where a retried read would send four.
-  const sent = requests(both, 'repo:cli/cli').length;
-  log.expect('the gh pin beside the package move: the HTTP 404 is not retried', sent >= 1 && sent <= 2, show(both));
+  // Unretried and read once: the two reads share the list, so exactly one request, where a retried read would send four.
+  log.expect('the gh pin beside the package move: one request for the repository list', requests(both, 'repo:cli/cli').length === 1, show(both));
+  // RFC-0005 REQ-HRN-071: the run fails on that endpoint, so no warning on standard error tells the operator that no action is
+  // needed for it; the exit 2 line on standard error names the endpoint and the status.
+  const cli = await runCli(bothCtx, routes, sources);
+  log.expect(
+    `the gh pin beside the package move (CLI): exit 2 and a stderr line naming ${endpoint} and 404`,
+    cli.code === 2 && cli.err.some((line) => !line.includes('warning:') && line.includes(endpoint) && /\b404\b/.test(line)),
+    showCli(cli),
+  );
+  log.expect(
+    `the gh pin beside the package move (CLI): no dependency-gate: warning: line names ${endpoint}`,
+    !cli.err.some((line) => line.startsWith('dependency-gate: warning:') && line.includes(endpoint)),
+    showCli(cli),
+  );
+  log.expect(
+    'the gh pin beside the package move (CLI): one request for the repository list',
+    cli.calls.filter((u) => new URL(u).pathname === '/repos/cli/cli/security-advisories').length === 1,
+    showCli(cli),
+  );
   log.done();
 });
 
