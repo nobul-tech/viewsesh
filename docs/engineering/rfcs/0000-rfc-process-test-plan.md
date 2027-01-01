@@ -37,7 +37,8 @@ the files `F-GOV-002` lists: `tools/governance/test/review-schema.test.ts`,
 `tools/repo-check/test/review-reports-bounds.test.ts`,
 `tools/md-lint/test/pr-review-check.test.ts`,
 `tools/md-lint/test/pr-review-gate.test.ts`,
-`tools/md-lint/test/pr-review-report.test.ts` and
+`tools/md-lint/test/pr-review-report.test.ts`,
+`tools/repo-check/test/decision-commitment.test.ts` and
 `tools/ci/test/pr-body.test.ts`. Git cases run in isolated temporary
 repositories with a temporary `HOME` and stripped `GIT_*`. `P` rows are
 positive cases and `N` rows are negative controls. Unless a row says
@@ -165,20 +166,19 @@ the row claims no CI wiring; `npm run check` is its only caller until the
 `[example] [environment]`: case P8 exercises `npm run ci:doc-review` in the
 `pr.yml` run of a real pull request, whose run is its evidence.
 
-Residual risk: cases N8, N9, N10, N41 and N53 describe reviewer, author and
-calling-session actions. Their evidence today is the persisted report of the
-round in which they occur, and no requirement-named test runs them, so
-`F-GOV-002` stays `failing`. The session commander owns the gap. The trigger
-is any change that would set `F-GOV-002` to `passing`: that change first adds
-an `RFC-0014` evaluation case or a temporary-repository command-line test for
-each of the five cases.
-
 `tools/repo-check/test/decision-commitment.test.ts` runs cases P10, N39 and
 N40 of `REQ-GOV-034` in temporary repositories: `check:refs` exits `1`
 naming a cited decision ID that `docs/decisions.md` lacks and exits `0` once
 the row is there, and for N39 `git show <pinned-sha>:docs/decisions.md`
-lacks an ID that the working tree holds, the check the `rfc-reviewer` Pass 0
-instructions name. The test reads those instructions and runs no reviewer,
-so the blocking `COR` of N39 keeps the persisted round report as its
-evidence until an `RFC-0014` evaluation case runs Pass 0, under the same
-owner and trigger.
+lacks an ID that the working tree holds, the comparison the `rfc-reviewer`
+Pass 0 instructions name. The test reads those instructions and runs no
+reviewer, so the Pass 0 observations of P10 and N39 (no citation finding,
+and the blocking `COR`) stay under the residual risk below.
+
+Residual risk: cases N8, N9, N10, N41 and N53, and the Pass 0 observations
+of P10 and N39, describe reviewer, author and calling-session actions. Their
+evidence today is the persisted report of the round in which they occur,
+and no requirement-named test runs them, so `F-GOV-002` stays `failing`.
+The session commander owns the gap. The trigger is any change that would set
+`F-GOV-002` to `passing`: that change first adds an `RFC-0014` evaluation
+case or a temporary-repository command-line test for each of them.

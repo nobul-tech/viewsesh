@@ -4,7 +4,9 @@
 // `npm run check:refs` entry point (tools/repo-check/src/doc-refs.ts) in it
 // as a child process; N39 and P10 also read the pinned commit with
 // `git show <pinned-sha>:docs/decisions.md`, the source the rfc-reviewer
-// Pass 0 instructions name for this check.
+// Pass 0 instructions name for this check. No reviewer runs here, so the
+// Pass 0 observations of P10 and N39 stay with the persisted review reports
+// (TC-0000-02 "Proof tags").
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -140,9 +142,11 @@ function checkRefs(root: string, file: string): CheckRefsRun {
   return { status: res.status, stdout: res.stdout, stderr: res.stderr };
 }
 
-// The Pass 0 citation check of REQ-GOV-034: every `D*` ID the RFC at the
-// pinned commit cites must appear in `git show <pinned-sha>:docs/decisions.md`.
-// Returns the cited IDs that commit lacks.
+// A test-local model of the comparison the rfc-reviewer Pass 0 instructions
+// name for REQ-GOV-034: every `D*` ID the RFC at the pinned commit cites
+// must appear in `git show <pinned-sha>:docs/decisions.md`. It shows what the
+// pinned commit holds; it runs no reviewer. Returns the cited IDs that
+// commit lacks.
 function missingAtPinnedCommit(root: string, pinnedSha: string): string[] {
   const rfcAtPin = git(root, ['show', `${pinnedSha}:${RFC_PATH}`]);
   const decisionsAtPin = git(root, ['show', `${pinnedSha}:docs/decisions.md`]);
@@ -159,6 +163,7 @@ test('REQ-GOV-034 N40: check:refs exits 1 naming a cited decision ID absent from
   assert.equal(res.status, 1, `check:refs must exit 1 when ${RFC_PATH} cites ${NEW_ID} and docs/decisions.md lacks it; stderr=${res.stderr}`);
   assert.match(res.stderr, new RegExp(`\\b${NEW_ID}\\b`), `check:refs must name the missing decision ID ${NEW_ID}; stderr=${res.stderr}`);
   assert.match(res.stderr, /rfcs\/0000-rfc-process\.md/, 'check:refs must name the citing RFC');
+  assert.match(res.stderr, /\[nonexistent-id\]/, `check:refs must report the ID as nonexistent; stderr=${res.stderr}`);
 });
 
 test('REQ-GOV-034 P10: with the new decision row committed before review and design-principles unchanged, check:refs exits 0 and the pinned commit holds every cited ID', (t) => {
@@ -197,8 +202,10 @@ test('REQ-GOV-034 N39: a cited decision ID present only in the working tree pass
   // The rfc-reviewer sources direct Pass 0 to this check for REQ-GOV-034.
   for (const rel of ['agents/prompts/rfc-reviewer.md', 'agents/skills/rfc-reviewer/SKILL.md']) {
     const text = fs.readFileSync(path.join(REPO_ROOT, ...rel.split('/')), 'utf8').replace(/\s+/g, ' ');
-    assert.ok(text.includes('git show <pinned-sha>:docs/decisions.md'), `${rel} must name git show <pinned-sha>:docs/decisions.md`);
-    assert.ok(text.includes('REQ-GOV-034'), `${rel} must tie the check to REQ-GOV-034`);
+    const at = text.indexOf('git show <pinned-sha>:docs/decisions.md');
+    assert.ok(at >= 0, `${rel} must name git show <pinned-sha>:docs/decisions.md`);
+    const near = text.slice(Math.max(0, at - 300), at + 300);
+    assert.ok(near.includes('REQ-GOV-034'), `${rel} must tie the pinned-commit check to REQ-GOV-034 beside it`);
     assert.ok(text.includes('Pass 0'), `${rel} must assign the check to Pass 0`);
   }
 });
