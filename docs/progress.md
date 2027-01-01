@@ -171,7 +171,8 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     name open Tasks (`#556`, `#557`, `#241`, `#316`, `#354`) in place of
     `#424` and `#518`.
   - [#475](https://github.com/nobul-tech/viewsesh/issues/475), first part,
-    in its agent-sync pull request (open, held for the commander's merge):
+    in [#565](https://github.com/nobul-tech/viewsesh/pull/565) (open, held
+    for the commander's merge):
     RFC-0044, accepted under `D2f16-049`, defines the roster of agent types,
     and `npm run agents:sync` generates every roster type on all five
     harnesses with all tools and the decided models. New rows of RFC-0005
