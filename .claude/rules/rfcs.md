@@ -63,8 +63,8 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   (`REQ-GOV-029`, `D1062-006`). `npm run features:check` validates passing
   features (`REQ-BLD-049`, `138`, `139`, `201`;
   [traceability](../../rfcs/0000-rfc-process.md#traceability)). Create,
-  extend, promote, supersede and retire features per `REQ-GOV-028` (schema
-  `REQ-GOV-053`).
+  extend, supersede and retire features per `REQ-GOV-028`; promote per
+  `REQ-GOV-053`.
 - `RFC-9` (`review`): Keep `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` in
   the six kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`,
   `test-plan`), listed in `## Supplements` with 3-line headers, permanent H2s
