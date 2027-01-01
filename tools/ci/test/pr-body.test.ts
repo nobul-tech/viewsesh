@@ -26,6 +26,8 @@ import {
   type ParsedPrBody,
   parsePrBody,
   REQUIRED_SECTIONS,
+  rfcReviewBlockDefects,
+  rfcReviewBlocks,
   type SectionName,
   sectionContentDefects,
   stripHtmlComments,
@@ -1229,5 +1231,116 @@ test('REQ-DLV-065 parseDecisionRollout strips or rejects REQ-HRN-108 disallowed 
     assert.ok(res.defect.trim().length > 0, `${label}: defect must be non-empty`);
     assert.match(res.defect, /Decision rollout/i, `${label}: defect must name Decision rollout`);
     assert.doesNotMatch(res.defect, /[\u200B\u202E\uFEFF]/, `${label}: P11 diagnostic must not echo disallowed code points`);
+  }
+});
+
+test('REQ-GOV-033 rfcReviewBlocks and rfcReviewBlockDefects enforce 14th REPORT field grammar without echoing raw PR text', () => {
+  const report1 = 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30-16-00.md';
+  const report2 = 'docs/engineering/reviews/rfcs/0005-agent-harness-review-v1.35-2026-12-30-16-05.md';
+  const makeBlockBody = (reportValue?: string, targetValue = 'rfcs/0000-rfc-process.md'): string =>
+    body(
+      '## RFC review',
+      '',
+      `${FENCE}text`,
+      'VERDICT: pass',
+      `TARGET: ${targetValue}`,
+      'ROUND: 1',
+      'PASSES: 0, 1, 2, 3, 4',
+      'SUBAGENTS: 5 dispatched, 5 completed',
+      'OBJECTIONS: 0',
+      'CORRECTIONS: 0',
+      'RISKS: 0 (0 resolved, 0 unresolved)',
+      'RECOMMENDATIONS: 0 (0 resolved, 0 unresolved)',
+      'UNRESOLVED-FEEDBACK: 0',
+      'DISPOSITION-LEDGER: none',
+      'BLOCKING: none',
+      'EVIDENCE: rfcs/0000-rfc-process.md, commit abc1234',
+      ...(reportValue !== undefined ? [`REPORT: ${reportValue}`] : []),
+      FENCE,
+    );
+
+  // 1. Negative control: 13-field block lacking REPORT: is rejected naming REPORT without echoing raw PR text (REQ-HRN-071).
+  const sentinel = 'synthetic-private-pr-body-sentinel-54321';
+  const missingRejected: string[] = [];
+  const missingBlocks = rfcReviewBlocks(makeBlockBody(undefined, `rfcs/0000-rfc-process.md (${sentinel})`), missingRejected);
+  assert.equal(missingBlocks.length, 0, '13-field ## RFC review block lacking REPORT: must be rejected');
+  assert.ok(missingRejected.length > 0, 'rejected list must report missing REPORT:');
+  assert.match(missingRejected.join('\n'), /REPORT/, `rejected diagnostics must name REPORT; got:\n${missingRejected.join('\n')}`);
+  assert.equal(missingRejected.join('\n').includes(sentinel), false, 'rejected diagnostics must not echo raw PR text (REQ-HRN-071)');
+
+  // 2. Positive control: valid 14-field single-report block parses cleanly with zero defects.
+  const singleRejected: string[] = [];
+  const singleBlocks = rfcReviewBlocks(makeBlockBody(report1), singleRejected);
+  assert.equal(singleBlocks.length, 1, `valid 14-field block must parse; rejected:\n${singleRejected.join('\n')}`);
+  assert.deepEqual(singleRejected, []);
+  assert.equal((singleBlocks[0] as { report?: string }).report, report1);
+  assert.deepEqual(rfcReviewBlockDefects(singleBlocks[0]!), []);
+
+  // 3. Positive control: valid comma-separated multi-report REPORT: parses cleanly with zero defects.
+  const multiRejected: string[] = [];
+  const multiBlocks = rfcReviewBlocks(makeBlockBody(`${report1}, ${report2}`), multiRejected);
+  assert.equal(multiBlocks.length, 1, `valid multi-report 14-field block must parse; rejected:\n${multiRejected.join('\n')}`);
+  assert.deepEqual(multiRejected, []);
+  assert.equal((multiBlocks[0] as { report?: string }).report, `${report1}, ${report2}`);
+  assert.deepEqual(rfcReviewBlockDefects(multiBlocks[0]!), []);
+
+  // 4. Negative controls: placeholder and malformed REPORT: paths fail rfcReviewBlockDefects naming REPORT without echoing raw PR text.
+  const badReports: readonly [string, string][] = [
+    ['placeholder TBD', 'TBD'],
+    ['angle-bracket placeholder', '<report-path>'],
+    ['ellipsis placeholder', 'docs/engineering/reviews/rfcs/...'],
+    ['outside docs/engineering/reviews/rfcs/', `docs/other/${sentinel}-0000-rfc-process-review-v1.10-2026-12-30-16-00.md`],
+    ['missing UTC HH-MM', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30.md'],
+    ['numeric collision suffix -1', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30-16-00-1.md'],
+    ['invalid month/day/hour/minute', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-13-40-25-99.md'],
+    ['non-leap Feb 29', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-02-29-12-00.md'],
+    ['invalid UTC hour 24-00', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30-24-00.md'],
+    ['invalid UTC minute 12-60', 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30-12-60.md'],
+    ['comma-separated list with second invalid path', `${report1}, docs/engineering/reviews/rfcs/0005-agent-harness-review-v1.35-2026-12-30.md`],
+  ];
+  for (const [label, badVal] of badReports) {
+    const blocks = rfcReviewBlocks(makeBlockBody(badVal));
+    assert.equal(blocks.length, 1, `${label}: 14-field block should parse so rfcReviewBlockDefects validates REPORT`);
+    const defects = rfcReviewBlockDefects(blocks[0]!);
+    assert.ok(defects.includes('REPORT'), `${label}: rfcReviewBlockDefects must flag REPORT; got ${JSON.stringify(defects)}`);
+    assert.equal(defects.join('\n').includes(sentinel), false, `${label}: defects must not echo raw PR text`);
+  }
+});
+
+test('REQ-GOV-025 REQ-GOV-033 N50 a passing ## RFC review block whose EVIDENCE: is a bare placeholder token fails naming EVIDENCE', () => {
+  const report = 'docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30-16-00.md';
+  const blockBody = (evidence: string): string =>
+    body(
+      '## RFC review',
+      '',
+      `${FENCE}text`,
+      'VERDICT: pass',
+      'TARGET: rfcs/0000-rfc-process.md',
+      'ROUND: 1',
+      'PASSES: 0, 1, 2, 3, 4',
+      'SUBAGENTS: 5 dispatched, 5 completed',
+      'OBJECTIONS: 0',
+      'CORRECTIONS: 0',
+      'RISKS: 0 (0 resolved, 0 unresolved)',
+      'RECOMMENDATIONS: 0 (0 resolved, 0 unresolved)',
+      'UNRESOLVED-FEEDBACK: 0',
+      'DISPOSITION-LEDGER: none',
+      'BLOCKING: none',
+      `EVIDENCE: ${evidence}`,
+      `REPORT: ${report}`,
+      FENCE,
+    );
+
+  // Positive control: concrete evidence leaves the block clean.
+  const clean = rfcReviewBlocks(blockBody('rfcs/0000-rfc-process.md, commit abc1234'));
+  assert.equal(clean.length, 1, 'a passing 14-field block must parse');
+  assert.deepEqual(rfcReviewBlockDefects(clean[0]!), []);
+
+  // N50: each bare placeholder token, in any letter case, fails naming the field.
+  for (const token of ['N/A', 'n/a', 'TBD', 'TODO', 'todo', '---', '-']) {
+    const blocks = rfcReviewBlocks(blockBody(token));
+    assert.equal(blocks.length, 1, `EVIDENCE: ${token}: the 14-field block must parse so its field values are checked`);
+    const defects = rfcReviewBlockDefects(blocks[0]!);
+    assert.ok(defects.includes('EVIDENCE'), `EVIDENCE: ${token}: rfcReviewBlockDefects must name EVIDENCE; got ${JSON.stringify(defects)}`);
   }
 });

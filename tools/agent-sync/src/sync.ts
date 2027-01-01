@@ -131,33 +131,33 @@ const SUBAGENTS: readonly SubagentSpec[] = [
   {
     name: 'doc-reviewer',
     sourcePrompt: 'agents/prompts/doc-reviewer.md',
-    tools: ['read_file', 'edit_file', 'run_command', 'send_message'],
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
     readonly: false,
-    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-015',
+    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-015, REQ-HRN-183',
     profilePath: 'agents/profiles/doc-reviewer.md',
   },
   {
     name: 'code-reviewer',
     sourcePrompt: 'agents/prompts/code-reviewer.md',
-    tools: ['read_file', 'run_command', 'send_message'],
-    readonly: true,
-    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-041',
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
+    readonly: false,
+    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-041, REQ-HRN-183',
     profilePath: 'agents/profiles/code-reviewer.md',
   },
   {
     name: 'compliance-verifier',
     sourcePrompt: 'agents/prompts/compliance-verifier.md',
-    tools: ['read_file', 'run_command', 'send_message'],
-    readonly: true,
-    claudeCursorReq: 'REQ-HRN-281',
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
+    readonly: false,
+    claudeCursorReq: 'REQ-HRN-281, REQ-HRN-183',
     profilePath: 'agents/profiles/compliance-verifier.md',
   },
   {
     name: 'rfc-reviewer',
     sourcePrompt: 'agents/prompts/rfc-reviewer.md',
-    tools: ['read_file', 'run_command', 'send_message', 'invoke_subagent'],
-    readonly: true,
-    claudeCursorReq: 'REQ-HRN-179',
+    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message', 'invoke_subagent'],
+    readonly: false,
+    claudeCursorReq: 'REQ-HRN-179, REQ-HRN-183',
     profilePath: 'agents/profiles/rfc-reviewer.md',
   },
   {
@@ -165,7 +165,7 @@ const SUBAGENTS: readonly SubagentSpec[] = [
     sourcePrompt: 'agents/prompts/issue-writer.md',
     tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
     readonly: false,
-    claudeCursorReq: 'REQ-ISS-016',
+    claudeCursorReq: 'REQ-ISS-016, REQ-HRN-183',
     profilePath: 'agents/profiles/issue-writer.md',
   },
 ];
@@ -1860,9 +1860,11 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       }
       continue;
     }
+    const promptText = fs.readFileSync(promptFull, 'utf8');
+    errors.push(...promptBoundaryDefects(spec.sourcePrompt, promptText));
     const rendered = renderReviewer(
       spec,
-      fs.readFileSync(promptFull, 'utf8'),
+      promptText,
       (source) => {
         const file = absPath(root, source);
         return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined;
@@ -2140,6 +2142,78 @@ function checkAgyRuleByteCap(root: string, expected: Map<string, Buffer>, errors
   }
 }
 
+/** Statement (b) of the REQ-HRN-183 prompt boundary, matched after whitespace runs collapse to one space. */
+const CALLING_SESSION_STATEMENT_RE = /`git add`, `commit` and `push`[^.]*calling session/;
+
+/**
+ * REQ-HRN-183 (TC-0005-55 control 8): the canonical prompt of each generated role cites `REQ-HRN-183` at its write
+ * boundary and states that `git add`, `commit` and `push` stay with the calling session or mission. Both are read from the
+ * prompt body the agent receives, after its YAML frontmatter. Each diagnostic names only the statement that is missing.
+ */
+function promptBoundaryDefects(promptRel: string, promptText: string): string[] {
+  const text = promptText
+    .replace(/\r\n/g, '\n')
+    .replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '')
+    .replace(/\s+/g, ' ');
+  const defects: string[] = [];
+  if (!text.includes('REQ-HRN-183')) {
+    defects.push(
+      `REQ-HRN-183 ${promptRel}: the write-boundary citation REQ-HRN-183 is missing. Restore the REQ-HRN-183 citation where the prompt states the role's write boundary and rerun npm run agents:sync -- --check.`,
+    );
+  }
+  if (!CALLING_SESSION_STATEMENT_RE.test(text)) {
+    defects.push(
+      `REQ-HRN-183 ${promptRel}: the calling-session statement is missing (\`git add\`, \`commit\` and \`push\` stay with the calling session or mission). Restore that statement and rerun npm run agents:sync -- --check.`,
+    );
+  }
+  return defects;
+}
+
+function subagentWritePermissionDefect(rel: string, actualText: string): string | undefined {
+  const normalized = actualText.replace(/\r\n/g, '\n');
+  if (rel.startsWith('.claude/agents/') && rel.endsWith('.md')) {
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
+    if (/^disallowedTools:/m.test(fm)) {
+      return 'restricts file-write permission (disallowedTools found; omit disallowedTools per REQ-HRN-183)';
+    }
+    return undefined;
+  }
+  if (rel.startsWith('.cursor/agents/') && rel.endsWith('.md')) {
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
+    if (/^readonly:\s*true$/m.test(fm) || !/^readonly:\s*false$/m.test(fm)) {
+      return 'restricts file-write permission (expected readonly: false per REQ-HRN-183)';
+    }
+    return undefined;
+  }
+  if (rel.startsWith('.agents/agents/') && rel.endsWith('.md')) {
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
+    const toolsMatch = /^tools:\s*\[([^\]]*)\]$/m.exec(fm);
+    const tools =
+      toolsMatch === null
+        ? []
+        : toolsMatch[1]
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+    const missing = (['write_file', 'edit_file'] as const).filter((t) => !tools.includes(t));
+    if (missing.length > 0) {
+      return `missing file-write permission in tools allowlist (missing ${missing.join(', ')} per REQ-HRN-183)`;
+    }
+    return undefined;
+  }
+  if (rel.startsWith(`${CODEX_AGENTS}/`) && rel.endsWith('.toml')) {
+    // A sandbox_mode key, bare or quoted, whose value holds read-only in any TOML string form restricts writes
+    // (REQ-HRN-183, TC-0005-55 control 4); a multi-line string value is read to its closing delimiter.
+    for (const m of normalized.matchAll(/^[ \t]*(?:sandbox_mode|"sandbox_mode"|'sandbox_mode')[ \t]*=[ \t]*("""[\s\S]*?"""|'''[\s\S]*?'''|[^\n]*)/gm)) {
+      if ((m[1] ?? '').includes('read-only')) {
+        return 'restricts file-write permission (a sandbox_mode key whose value holds read-only found; permit durable review writes per REQ-HRN-183)';
+      }
+    }
+    return undefined;
+  }
+  return undefined;
+}
+
 /** Synchronizes or checks generated harness artifacts for the repository at `root`. */
 export function runSync(root: string, options: SyncOptions): SyncResult {
   const sourceErrors: string[] = [];
@@ -2199,9 +2273,24 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
       errors.push(`${reqTag} ${rel}: generated file is missing. Run npm run agents:sync to generate it.`);
       continue;
     }
+    // REQ-HRN-183: the write-permission invariants hold on the output the sync template generates and on the file on
+    // disk, so a regressed template fails --check even when the on-disk file matches it.
+    const templateDefect = subagentWritePermissionDefect(rel, expectedBuf.toString('utf8'));
+    if (templateDefect !== undefined) {
+      errors.push(
+        `REQ-HRN-183 ${reqTag} ${rel}: the sync template output ${templateDefect}. Repair the sync template in tools/agent-sync/src/, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
+      );
+    }
     const actualBuf = fs.readFileSync(full);
     if (!actualBuf.equals(expectedBuf)) {
-      errors.push(`${reqTag} ${rel}: generated file differs from its source. Run npm run agents:sync to regenerate it.`);
+      const writePermDefect = subagentWritePermissionDefect(rel, actualBuf.toString('utf8'));
+      if (writePermDefect !== undefined && writePermDefect !== templateDefect) {
+        errors.push(
+          `REQ-HRN-183 ${reqTag} ${rel}: ${writePermDefect}. Repair the sync template if needed, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
+        );
+      } else {
+        errors.push(`${reqTag} ${rel}: generated file differs from its source. Run npm run agents:sync to regenerate it.`);
+      }
     }
   }
 

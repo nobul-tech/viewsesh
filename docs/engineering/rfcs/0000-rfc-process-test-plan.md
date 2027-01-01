@@ -5,7 +5,7 @@
   RFC-0000)
 
 Verification catalog for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
-`026`–`029`) and `F-GOV-002` (`REQ-GOV-021`–`025`); superseded
+`026`–`029`) and `F-GOV-002` (`REQ-GOV-021`–`025`, `030`–`034`); superseded
 `REQ-GOV-006`–`015` are replaced by Accepted `RFC-0040` (`REQ-GOV-051`–`080`,
 `085`–`090`, `094`, `F-GOV-003`, `#424`, `D1062-002`) and Accepted `RFC-0016`
 `REQ-DLV-065` (`F-DLV-060`, `#316`/`#424`).
@@ -25,3 +25,151 @@ Verification matrix covering active `RFC-0000` requirements (`D8326-010`,
 | Verify latest-3 inline `Versions:` with `-history.md` rollover (Proposed `RFC-0036` `REQ-RDR-012`), closed 6-kind supplements with 3-line headers, `## Supplements`, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`) and zero `## Sources` H2; reject excess inline versions, missing archive pointers, unlisted kinds, missing headers, `## Sources` H2 and colliding, misprefixed or dangling H2 IDs. Run `npm run trace -- --check` with a planted `REQ-*` table in a supplement (Proposed `RFC-0036` `REQ-RDR-013`) and verify rejection naming file, line and recovery action. Verify `compliance-verifier` rejects bare failure conditions lacking action, owner or retest (`D40ff-008`). | REQ-GOV-016 to 020 |
 | Exercise `rfc-reviewer` subagent fan-out (Pass 0 pre-gate + Passes 1–4 parallel specialist subagents, SHA pinning, 1-retry cap, fail-closed `completed < dispatched`) and consolidation on a synthetic flawed RFC, verifying 4-code taxonomy (`OBJ`/`COR`/`RISK`/`REC` with `01`-based `<NN>`), concrete negative controls (`REQ-GOV-021` Pass 0 pervasive-ambiguity halt with `PASSES: 0`; `REQ-GOV-022` style-nit/preference demotion out of `OBJ`/`COR`; `REQ-GOV-024` incomplete/contradicted Disposition Ledger emitting `DISPOSITION-LEDGER: incomplete` and `VERDICT: fail`), and deadlock circuit-breaker (`origin + 2`, two non-decreasing transitions, `Round 5` ceiling, post-ruling retest). Run `tools/ci/src/pr-body.ts` and `tools/md-lint/src/pr-review-check.ts` (unit + CLI `--range` in isolated temp repos with temp `HOME` and stripped `GIT_*` across Apple-silicon macOS, Windows 11 CRLF/paths and Ubuntu LTS) on passing blocks, non-passing/cross-field-contradictory blocks, malformed blocks, near-match headings, valid mechanical exemptions and invalid/missing-`--range` exemptions on `A`/`D`/`M`/`T` RFC diffs. | REQ-GOV-021 to 025 |
 | Exercise frozen-ID keep-ID exceptions (`REQ-GOV-026` superseding `REQ-GOV-004`: `[environment]` retag and non-behavioral legacy `RFI`/superseded-citation refresh logged in `Versions:` vs. rejected silent behavioral edit), post-acceptance PR squash-merge UTC adoption timestamps (`REQ-GOV-027`: `#23`, `#34`, `#44`, `#77` resolution and `REQ-GOV-003` escalation on disputed order), `docs/features.json` four-status lifecycle (`REQ-GOV-028`: `passing`, `failing`, `superseded`, `retired` rejecting silent deletion, unproved additions to passing groups and missing `supersededBy`/`retiredReason` fields; `D2ffd-001`, `D1062-001`), and paired negative controls (`REQ-GOV-029`, `D1062-006`: on new RFCs, `- Status:` promotions and new or amended rows, each distinct failure clause paired with concrete invalid input and expected diagnostic/exit/recovery outcome passes Pass 0/4 before acceptance or merge while untouched legacy Accepted rows route to `REC` per `REQ-GOV-022`; negative controls: a reviewed failure clause omitting a negative control, or a half-complete control stating input without expected outcome or expected outcome without concrete input, triggers blocking `COR` naming the requirement ID and missing element). Residual risk (`D1062-006`, `REF-0038-04`): forward completeness of every active parent `REQ-*` in `-test-plan.md` stays manual (`rfc-reviewer` Pass 4) until a post-`#424` `tools/governance/` follow-up adds automated coverage checking (owner: `#424` governance tooling; revisit trigger: post-`#424` cutover or any merged RFC omitting a `-test-plan.md` row). | REQ-GOV-026 to 029 |
+| Cases and negative controls for durable review records live in [TC-0000-02](#tc-0000-02). | REQ-GOV-030 to 034 |
+
+## TC-0000-02
+
+Cases and paired negative controls for durable review records
+(`REQ-GOV-029`, `D8efc-002`, `D1062-001`, `D1062-006`). Their tests live in
+the files `F-GOV-002` lists: `tools/governance/test/review-schema.test.ts`,
+`tools/repo-check/test/review-reports.test.ts`,
+`tools/repo-check/test/review-reports-bounds.test.ts`,
+`tools/md-lint/test/pr-review-check.test.ts`,
+`tools/md-lint/test/pr-review-gate.test.ts`,
+`tools/md-lint/test/pr-review-report.test.ts` and
+`tools/ci/test/pr-body.test.ts`. Git cases run in isolated temporary
+repositories with a temporary `HOME` and stripped `GIT_*`. `P` rows are
+positive cases and `N` rows are negative controls. Unless a row says
+otherwise, an exit `1` or `2` prints `P11`-sanitized `Found:`, `Fix:` and
+`Retest:` lines naming the file and `npm run check:review -- <file>`.
+
+### Storage, layout and immutability
+
+| Case | Input | Expected observation | Proves |
+| --- | --- | --- | --- |
+| P1 | A valid report at `docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-30-16-50.md` beside `.gitkeep`, with `.gitkeep` alone in `compliance/`, `code/` and `docs/` | `check:review` and `audit:reviews` exit `0` | REQ-GOV-030, 032 |
+| N1 | Filenames lacking `HH-MM`, ending in `-1`, or dated `2026-13-40-25-99` | Exit `1` naming the filename defect | REQ-GOV-030 |
+| N2 | A report whose three-line header is missing or malformed | Exit `1` naming the header line | REQ-GOV-030 |
+| N3 | A missing, duplicate, non-sequential or RFC-mismatched `REV-<NNNN>-<NN>` H2 | Exit `1` naming the heading | REQ-GOV-030 |
+| N4 | A `REQ-*` table or first-column `REQ-*` row outside a code fence (the same row inside a fence passes) | Exit `1` naming the line | REQ-GOV-030 |
+| N5 | An unlisted top-level directory `docs/engineering/reviews/misc/` or file `docs/engineering/reviews/notes.txt` | `audit:reviews` exits `1` naming the entry and directing its removal | REQ-GOV-030 |
+| N6 | `docs/engineering/reviews/rfcs/notes.md`, which matches no report filename | `audit:reviews` exits `1` naming the file | REQ-GOV-030 |
+| N7 | `docs/engineering/reviews/code/review.md` before the `#476` templates land | `audit:reviews` exits `1` naming the file and directing the verdict to the hand-back and pull request body | REQ-GOV-030 |
+| N8 | After a reviewer run, `git status --porcelain` shows status `M` or `D` on a committed report | The calling session runs `git restore` on it and removes that run's uncommitted report, the reviewer writes a later-minute path, and `check:review` on the new file exits `0` before commit | REQ-GOV-030 |
+| N9 | The assigned report path already holds a file from an earlier run | The reviewer returns without writing, the caller assigns a later minute, and the earlier file is byte-identical afterwards | REQ-GOV-030 |
+| N41 | After a round, `git status --porcelain` shows an untracked report file left by an abandoned run, or a change (a difference from the dispatch record, which holds the object hash of each file dirty at dispatch) outside the assigned report paths; or `check:review` names a defect outside the two allowed edits, such as truncated content, in an uncommitted report of the round | The calling session removes the file or reverts the change before staging, counts the run that made the change as failed, lists the reverted paths in its hand-back, removes that run's report and reruns it once at a later-minute path; the staged set equals the assigned report paths. For the defective report, it removes the file and the reviewer reruns once at a later-minute path under the same cap. A second failure of either kind for one RFC in the round holds the round for a ruling under `REQ-GOV-003` | REQ-GOV-030 |
+| N53 | A change that tightens a report validation rule so that a committed report fails it | `npm run audit:reviews` exits `1` naming the committed report; the author narrows the rule until the run exits `0`, and the report stays as committed | REQ-GOV-030, 032 |
+
+### Single source
+
+| Case | Input | Expected observation | Proves |
+| --- | --- | --- | --- |
+| N42 | A temporary template gains `## REV-<NNNN>-06: Extra` in its skeleton, which a linter holding its own section list would ignore | A five-section report fails with exit `1` with no code change; the test reads its section titles from the template and holds no list of its own | REQ-GOV-031, 032 |
+| N10 | A prompt under `agents/prompts/` that copies the 14-row verdict-field grammar table from `RRR-TEMPLATE.md` | `rfc-reviewer` emits a blocking `COR`, or `compliance-verifier` emits `VERDICT: fail`, naming the prompt and the table and directing a link to `RRR-TEMPLATE.md` | REQ-GOV-031 |
+| P3 | A prompt that names `REPORT:` and links `RRR-TEMPLATE.md`, and a pull request template holding a blank block | No finding | REQ-GOV-031 |
+
+### Linter rules, exit codes and bounds
+
+| Case | Input | Expected observation | Proves |
+| --- | --- | --- | --- |
+| N11 | A report that omits a required template section | Exit `1` naming the missing section | REQ-GOV-032 |
+| N12 | H1 `(v1.9)` in a file named `...-v1.10-...`, or a `Review of:` link to `rfcs/0000-other.md` | Exit `1` naming the header line | REQ-GOV-032 |
+| N13 | `## REV-0000-02: Wrong title`, or an extra `## Notes` H2 | Exit `1` naming the heading | REQ-GOV-032 |
+| N14 | A report whose last code fence stays open | Exit `1` naming the opening line | REQ-GOV-032 |
+| N43 | A report that holds, outside a code fence, an HTML comment, a line starting `<div>`, or a text line underlined with `---` (also indented, or with trailing spaces) as a setext heading (the same lines inside a code fence pass) | Exit `1` naming the line | REQ-GOV-032 |
+| N51 | A report that holds, outside a code fence, a paragraph line ending in the comment opener `<!--`, or a list item whose text starts with it, each followed by fourteen passing field lines and a closing marker (the same opener on a line inside a code fence passes) | Exit `1` naming the line that holds the opener | REQ-GOV-032 |
+| N15 | `npm run check:review -- docs/engineering/reviews/rfcs/absent.md`, or the grammar-valid absent report `docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-01-01-00-00.md` | Exit `1` naming the absent target; the grammar-valid name prints `review report file does not exist` | REQ-GOV-032 |
+| N16 | `RRR-TEMPLATE.md` missing or unreadable | Exit `2` naming the template path and its restoration | REQ-GOV-032 |
+| N17 | A template with no skeleton fence, two skeleton fences, an unclosed skeleton fence, a duplicate `REV-<NNNN>-02` or a gap from `02` to `04` | Exit `2` naming the template defect | REQ-GOV-032 |
+| N18 | `npm run check:review` with no file, or with an unknown flag | Exit `2` with usage text that passes `P11` redaction, in place of `Found:`, `Fix:` and `Retest:` lines | REQ-GOV-032 |
+| N19 | A report that is a symbolic link to a file outside the repository, or `rfcs/` replaced by a symbolic link | Exit `1` naming the path, with the link target unread | REQ-GOV-032 |
+| N20 | `RRR-TEMPLATE.md` replaced by a symbolic link | Exit `2` | REQ-GOV-032 |
+| N21 | A report of 1,048,577 bytes (1,048,576 passes) | Exit `1` naming the size bound; the same size on the template exits `2` | REQ-GOV-032 |
+| P4 | Reports named with mixed-case sort keys on macOS, Windows 11 and Ubuntu LTS; a report with CRLF line endings; a Windows backslash path passed as a `check:review` argument | Identical diagnostics in code-unit order with forward-slash paths on all three; the CRLF report validates as its LF twin does. On Windows without the symbolic-link privilege, N19 and N20 record a skip naming the platform (`RFC-0008` `REQ-BLD-080`) and stay unverified there | REQ-GOV-032 |
+
+### Pull request gate
+
+| Case | Input | Expected observation | Proves |
+| --- | --- | --- | --- |
+| P5 | A passing 14-field block whose `REPORT:` names one committed passing report for the one triggered RFC | `pr-review-check.ts --range` exits `0` | REQ-GOV-033 |
+| P6 | Two triggered RFCs, two same-round passing reports that each name both paths, and one combined block whose counts are the sums | Exit `0` | REQ-GOV-033 |
+| N22 | `REPORT:` missing, a placeholder, or a malformed filename | Non-zero exit citing the entry index, with no pull request text echoed | REQ-GOV-033 |
+| N23 | Two triggered RFCs and a block citing a report for only one | Non-zero exit naming the uncovered RFC number | REQ-GOV-033 |
+| N24 | Two reports cited for one RFC number, or one path cited twice | Non-zero exit naming the RFC number or entry index | REQ-GOV-033 |
+| N25 | 65 distinct paths (64 pass the count check) | Non-zero exit naming the bound before any Git read | REQ-GOV-033 |
+| N26 | A path written with a backslash | Non-zero exit citing the entry index | REQ-GOV-033 |
+| N27 | A well-formed path absent from `<head>`, whose slug is the sentinel `zz-sentinel-slug` | Non-zero exit citing entry index and RFC number; the sentinel is absent from stdout and stderr | REQ-GOV-033 |
+| N28 | A cited report that omits a required section | Non-zero exit naming the schema defect | REQ-GOV-033 |
+| N29 | A cited report whose `REV-<NNNN>-01` block holds `VERDICT: fail` | Non-zero exit naming the non-passing report | REQ-GOV-033 |
+| N30 | A cited report with `ROUND: 1` under a block with `ROUND: 2`, or whose `REPORT:` set differs from the block's | Non-zero exit naming the mismatch | REQ-GOV-033 |
+| N31 | A cited `v1.10` report while the RFC frontmatter at `<head>` reads `1.11`, or a report slug that differs from the RFC file's | Non-zero exit naming the version or slug mismatch | REQ-GOV-033 |
+| N32 | A block whose `RISKS:` total differs from the sum over its cited reports | Non-zero exit naming the field | REQ-GOV-033 |
+| N33 | `<head>` strips `## REV-<NNNN>-05` from the template skeleton and cites a four-section report; `<mergeBase>` holds the five-section template | Non-zero exit: the report fails against the `<mergeBase>` template | REQ-GOV-033 |
+| P7 | `<mergeBase>` holds no template and `<head>` adds it with a valid report | Exit `0` using the `<head>` template | REQ-GOV-033 |
+| N34 | The template is absent at `<mergeBase>` and `<head>` while the working tree holds one | Non-zero exit naming the absent template; the working-tree copy is unread | REQ-GOV-033 |
+| N35 | A cited report whose tree entry at `<head>` has mode `120000`, or a blob of 1,048,577 bytes | Non-zero exit naming the bound, with the content unread | REQ-GOV-033 |
+| N36 | `GIT_DIR` set to another repository in the caller's environment | The check reads the intended repository | REQ-GOV-033 |
+| N37 | A non-bot pull request that changes `RRR-TEMPLATE.md` without a passing `## Compliance review` | Non-zero exit naming the template path and directing a `compliance-verifier` run | REQ-GOV-033 |
+| N38 | An open pull request with a passing 13-field block after cutover | Non-zero exit naming `REPORT:`; adding a committed passing report and `REPORT:` turns the check green | REQ-GOV-033 |
+| N44 | A pull request moves `rfcs/0001-a.md` to `rfcs/0001-b.md` with a version change and cites a passing report on the slug `a` and the old version; or adds `rfcs/0001-c.md` beside a reviewed `rfcs/0001-a.md` | Non-zero exit citing the entry index and RFC number: the file at `<head>` is bound to no matching report | REQ-GOV-033 |
+| P11 | A pull request deletes `rfcs/0001-a.md`, leaving no file numbered `0001` at `<head>`, and cites a passing report whose slug and version equal those at `<mergeBase>` | Exit `0`; the same report with another version exits non-zero | REQ-GOV-033 |
+| N45 | Under `--range`, or under `--files` with the file present in `root`, a triggered RFC file that opens without YAML frontmatter or whose frontmatter holds no valid `version` | Non-zero exit citing the entry index and RFC number | REQ-GOV-033 |
+| P12 | Under `--files`, a triggered RFC path absent from `root` and a passing report with its slug | Exit `0`, bound by slug alone | REQ-GOV-033 |
+| N46 | Under `--files`, a cited report in `root` that is a symbolic link, or one of 1,048,577 bytes | Non-zero exit naming the bound, with the content unread | REQ-GOV-033 |
+| N47 | A `## RFC review` section holding two identical passing blocks, or a passing block followed by a second complete block, with a blank line between the blocks | Non-zero exit naming the repeated block, before any report is read | REQ-GOV-033 |
+| P13 | A `## RFC review` section holding one passing block, a blank line, then a `VERDICT: fail` line and three more field lines | Exit `0`; the output names the short run of lines as an ignored block | REQ-GOV-033 |
+| N52 | A pull request amends a reviewed `rfcs/0001-a.md` and adds a second file numbered `0001` whose name holds a double quote, or a valid UTF-8 non-ASCII letter, and cites the passing report on `a` | Non-zero exit citing the entry index and RFC number: the second file is bound to no matching report | REQ-GOV-033 |
+| N48 | A cited report whose `REV-<NNNN>-01` holds a passing block inside an HTML comment ahead of a visible `VERDICT: fail` block; or two fourteen-field blocks, the second inside an example fence | Non-zero exit: the first fails report validation on the comment line, the second on the two `VERDICT:` lines | REQ-GOV-033 |
+| N49 | A two-RFC round in which one report path was reassigned to a later minute and the sibling report still names the old path in `REPORT:` | Non-zero exit naming the `REPORT:` set mismatch by entry index; after the calling session corrects the sibling's `REPORT:` line and commits, exit `0` | REQ-GOV-033 |
+| N50 | A passing block whose `EVIDENCE:` value is the bare token `N/A` (likewise `TBD`, `TODO`, `---`) | Non-zero exit naming the field | REQ-GOV-033 |
+| P8 | `REQ-GOV-033 environment:` `npm run ci:doc-review` in the `pr.yml` run of a real pull request that changes an RFC and cites committed reports | The job passes; removing `REPORT:` from the body turns the same job red | REQ-GOV-033 |
+| P9 | The `--range` unit cases above on macOS, Windows 11 (CRLF checkout and backslash working-tree paths) and Ubuntu LTS | Identical verdicts and forward-slash paths in diagnostics. On Windows without the symbolic-link privilege, the working-tree link case of N46 records a skip naming the platform and stays unverified there | REQ-GOV-033 |
+
+### Recorded inputs owned by issue 510
+
+`G` rows record inputs that a check handles against its intent. G1 to G3
+pass a check, and issue `#510` owns the code change that turns each into a
+failing control with a requirement-named test. G4 fails closed today and
+becomes a passing case with an ignored block after `#510`. Each is a
+residual risk under "Thresholds and residual risks" of `RFC-0000`, owned by
+the session commander, whose pre-merge checks there (fence openers of cited
+reports, names under `rfcs/`, one `VERDICT:` line in `## RFC review`) hold
+the merge on G1 to G3 until `#510` lands. G1, G2 (backslash and
+line-feed names), G3 and G4 were run as probes in the review round recorded
+in
+`docs/engineering/reviews/rfcs/0000-rfc-process-review-v1.10-2026-12-31-06-35.md`;
+the name with invalid UTF-8 bytes is reasoned from a decode probe.
+
+| Case | Input | Observed outcome | After `#510` |
+| --- | --- | --- | --- |
+| G1 | A report whose first section holds a list item, a `text` fence indented two spaces under it, a comment opener at column 0, fourteen passing field lines, a closing fence, a comment closer and a visible line that does not start with `VERDICT:` (a bold `**VERDICT: fail**` line) | `check:review` exits `0` and the parsed verdict is `pass`, while a renderer shows the failing line alone | Exit `1` naming the opener line |
+| G2 | A pull request amends a reviewed `rfcs/0001-a.md` and adds a second file numbered `0001` whose name holds a backslash or bytes that are not valid UTF-8 | The gate exits `0` with the added file bound to no report; `npm run governance:sync -- --check` exits `1` with `duplicate-rfc-number` for the backslash name. A name that holds a line feed is no triggered path: the gate and `governance:sync` both exit `0`, it lies outside `#510`, and the pre-merge name check of the merging session commander holds the merge until the file is renamed | Non-zero gate exit citing the entry index and RFC number, with no name echoed |
+| G3 | A `## RFC review` section holding two complete passing blocks on consecutive lines | The parser counts one block that carries the second block's values and prints no ignored block; the gate judges that block | Non-zero exit naming the repeated block |
+| G4 | A `## RFC review` section holding one passing block followed on the next line by a `VERDICT: fail` line and three more field lines | The parser counts one block whose verdict is `fail` and prints no ignored block; the gate exits non-zero naming the non-passing verdict | Exit `0` with the short run printed as an ignored block |
+
+### Decision commitment
+
+| Case | Input | Expected observation | Proves |
+| --- | --- | --- | --- |
+| P10 | New `D*` rows committed in `docs/decisions.md` before review, with `docs/design-principles.md` unchanged | `check:refs` exits `0` and Pass 0 raises no citation finding | REQ-GOV-034 |
+| N39 | An RFC cites a new `D*` ID that exists in the working-tree `docs/decisions.md` and is absent from `git show <pinned-sha>:docs/decisions.md` | Pass 0 emits a blocking `COR` naming the ID and directing the commit; `check:refs` exits `0` | REQ-GOV-034 |
+| N40 | An RFC cites a `D*` ID absent from `docs/decisions.md` on disk | `npm run check:refs` exits `1` naming the ID | REQ-GOV-034 |
+
+### Proof tags
+
+`REQ-GOV-032` stays `[example]`: its subject is a command-line tool that the
+tests start as a child process in a temporary repository they control, and
+the row claims no CI wiring; `npm run check` is its only caller until the
+`check` job of `#244` runs it in Linux pull request CI. `REQ-GOV-033` is
+`[example] [environment]`: case P8 exercises `npm run ci:doc-review` in the
+`pr.yml` run of a real pull request, whose run is its evidence.
+
+Residual risk: cases N8, N9, N10, N39, N41 and N53 describe reviewer,
+author and calling-session actions. Their evidence today is the persisted
+report of the round in which they occur, and no requirement-named test runs
+them, so
+`npm run trace -- --check` lists `REQ-GOV-034` as untested and `F-GOV-002`
+stays `failing`. The session commander owns the gap. The trigger is any
+change that would set `F-GOV-002` to `passing`: that change first adds an
+`RFC-0014` evaluation case or a temporary-repository command-line test for
+each of the six cases.

@@ -1,6 +1,6 @@
 ---
 profile: code-reviewer
-description: Context profile for independent read-only review of code and harness changes against base-commit rules.
+description: Context profile for independent review of code and harness changes against base-commit rules, which leaves the change unchanged and writes only its own findings.
 read-full:
   - "{diff}"
   - REVIEW.md
@@ -23,8 +23,9 @@ budget: 180000
 
 # Context profile: code-reviewer
 
-Use this reading set when performing an independent read-only review of a pull
-request or commit range before merge.
+Use this reading set when performing an independent review of a pull request
+or commit range before merge. The review leaves the change unchanged and
+writes only within its `REQ-HRN-183` boundary.
 
 - **Base-commit rules:** Read `REVIEW.md`, `agents/hard-rules.json`,
   `agents/risk-tiers.json` and matching area rules from `<base>`

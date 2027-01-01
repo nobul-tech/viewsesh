@@ -28,13 +28,31 @@ import {
   type SectionName,
 } from '../../ci/src/pr-body.ts';
 import { type ParsedFrontmatter, parseFrontmatter, stripDisallowedCodePoints } from '../../governance/src/frontmatter.ts';
-import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
+import {
+  analyzeReportEntries,
+  compareCodeUnits,
+  type FeedbackTally,
+  parseFeedbackTally,
+  parseReportVerdictBlock,
+  parseTemplateSections,
+  type ReportEntry,
+  REVIEW_SIZE_BOUND,
+  REVIEW_SIZE_BOUND_TEXT,
+  redactDiagnostic,
+  rfcFrontmatterVersion,
+  TEMPLATE_REL_PATH,
+  type TemplateSection,
+  validateReviewReportContent,
+} from '../../governance/src/review-schema.ts';
+import { readBoundedFile } from '../../repo-check/src/review-reports.ts';
+import { isGeneratedMarkdownPath, isPersistedReviewRecordPath, toPosix } from './generated.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const DEFAULT_BOT_AUTHORS = '.github/bot-authors.json';
 const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', 'release-please']);
 const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/', '.codex/'];
-const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
+// RRR-TEMPLATE.md governs the review gate, so a change to it needs a passing ## Compliance review (REQ-GOV-033, REQ-PRC-026).
+const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md', TEMPLATE_REL_PATH]);
 const GOVERNANCE_OR_BOT_EXACT: ReadonlySet<string> = new Set([
   'docs/design-principles.md',
   'docs/decisions.md',
@@ -297,7 +315,8 @@ export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
   const findings: PrDocReviewFinding[] = [];
 
   for (const file of mdFiles) {
-    if (isGeneratedMarkdownPath(file)) {
+    // Persisted review records stay as their reviewer wrote them (REQ-HRN-185); the template and README stay listed.
+    if (isGeneratedMarkdownPath(file) || isPersistedReviewRecordPath(file)) {
       exemptFiles.push(file);
       continue;
     }
@@ -346,9 +365,279 @@ export function isRfcReviewTriggerPath(relPath: string): boolean {
   return RFC_NUMBERED_RE.test(toPosix(relPath));
 }
 
-/** Verifies PRs touching `rfcs/NNNN-*.md` carry a passing `## RFC review` verdict block or valid mechanical exemption (REQ-GOV-025, REQ-HRN-180, REQ-GOV-063). */
+const REPORT_REMEDIATION =
+  'Commit a validated review record under docs/engineering/reviews/rfcs/, record its path in REPORT: under ## RFC review, and rerun npm run check:review and npm run ci:doc-review.';
+
+/** Result of a bounded read from the working tree or a Git commit (RFC-0000 "Hostile-input bounds"). */
+type SourceRead = { ok: true; text: string } | { ok: false; absent: boolean; message: string };
+
+/** Where cited reports, the RFC and the template come from: Git commits under --range, the workspace root under --files. */
+type GateSources = { root: string; headSha?: string; mergeBase?: string };
+
+const GIT_REGULAR_MODES: ReadonlySet<string> = new Set(['100644', '100755']);
+const LS_TREE_LINE_RE = /^(\d{6}) (\S+) ([0-9a-f]{40,64})\s+(-|\d+)\t([\s\S]*)$/;
+
+/**
+ * Reads `rel` at commit `ref` only from a regular blob (mode 100644 or 100755) of at most 1,048,576 bytes, sized from
+ * the tree entry before the blob is read; Git runs with `shell: false`, without inherited GIT_* variables and with
+ * `--end-of-options` before the revision and `--` before the path (REQ-GOV-033). The listing is NUL-separated (`-z`),
+ * so a name Git would print quoted (a double quote, a control or non-ASCII character) is matched verbatim after the
+ * tab (TC-0000-02 N52).
+ */
+function readGitBlobBounded(root: string, ref: string, refLabel: string, rel: string): SourceRead {
+  const ls = runGit(root, ['ls-tree', '-l', '-z', '--end-of-options', ref, '--', rel]);
+  if (ls.status !== 0) return { ok: false, absent: false, message: `${rel} cannot be listed at ${refLabel} (git ls-tree exit ${ls.status})` };
+  const line = ls.stdout.split('\u0000').find((entry) => {
+    const tab = entry.indexOf('\t');
+    return tab !== -1 && entry.slice(tab + 1) === rel;
+  });
+  if (line === undefined) return { ok: false, absent: true, message: `${rel} is absent from ${refLabel}` };
+  const m = LS_TREE_LINE_RE.exec(line);
+  if (m === null) return { ok: false, absent: false, message: `${rel} has an unreadable tree entry at ${refLabel}` };
+  const [, mode = '', type = '', sha = '', size = '-'] = m;
+  if (type !== 'blob' || !GIT_REGULAR_MODES.has(mode)) {
+    return {
+      ok: false,
+      absent: false,
+      message: `${rel} has Git mode ${mode} at ${refLabel}, not a regular blob of mode 100644 or 100755; the link target stays unread`,
+    };
+  }
+  const bytes = Number.parseInt(size, 10);
+  if (!Number.isFinite(bytes) || bytes > REVIEW_SIZE_BOUND) {
+    return { ok: false, absent: false, message: `${rel} holds ${size} bytes at ${refLabel}, over the size bound of ${REVIEW_SIZE_BOUND_TEXT}` };
+  }
+  const cat = runGit(root, ['cat-file', 'blob', sha]);
+  if (cat.status !== 0) return { ok: false, absent: false, message: `${rel} cannot be read at ${refLabel} (git cat-file exit ${cat.status})` };
+  return { ok: true, text: cat.stdout };
+}
+
+function readWorkingTree(root: string, rel: string): SourceRead {
+  const read = readBoundedFile(root, rel);
+  if (read.ok) return read;
+  return { ok: false, absent: read.reason === 'absent', message: read.reason === 'absent' ? `${rel} is absent from the workspace root` : read.message };
+}
+
+/** The cited reports and changed RFCs come from `<head>` under --range and from the workspace root under --files. */
+function readAtHead(src: GateSources, rel: string): SourceRead {
+  return src.headSha === undefined ? readWorkingTree(src.root, rel) : readGitBlobBounded(src.root, src.headSha, '<head>', rel);
+}
+
+/**
+ * The governing template: `<mergeBase>` under --range, or `<head>` when `<mergeBase>` holds none; the workspace root
+ * under --files alone. A template absent from every allowed source fails closed (REQ-GOV-033).
+ */
+function loadGoverningTemplate(src: GateSources): { ok: true; sections: TemplateSection[] } | { ok: false; defect: string } {
+  let read: SourceRead;
+  if (src.headSha === undefined) {
+    read = readWorkingTree(src.root, TEMPLATE_REL_PATH);
+  } else {
+    read =
+      src.mergeBase === undefined ? { ok: false, absent: true, message: '' } : readGitBlobBounded(src.root, src.mergeBase, '<mergeBase>', TEMPLATE_REL_PATH);
+    if (!read.ok && read.absent) read = readGitBlobBounded(src.root, src.headSha, '<head>', TEMPLATE_REL_PATH);
+    if (!read.ok && read.absent) {
+      return {
+        ok: false,
+        defect: `REPORT: the governing template ${TEMPLATE_REL_PATH} is absent from <mergeBase> and <head>, so no cited report can be validated`,
+      };
+    }
+  }
+  if (!read.ok) {
+    return {
+      ok: false,
+      defect: read.absent
+        ? `REPORT: the governing template ${TEMPLATE_REL_PATH} is absent from the workspace root, so no cited report can be validated`
+        : `REPORT: the governing template fails a bound: ${read.message}`,
+    };
+  }
+  const parsed = parseTemplateSections(read.text);
+  return parsed.ok ? parsed : { ok: false, defect: `REPORT: the governing template ${TEMPLATE_REL_PATH} is malformed: ${parsed.defect}` };
+}
+
+function reportTokenSet(report: string): Set<string> {
+  return new Set(
+    report
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s !== ''),
+  );
+}
+
+function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  return a.size === b.size && [...a].every((x) => b.has(x));
+}
+
+function formatTally(t: FeedbackTally): string {
+  return `${t.total} (${t.resolved} resolved, ${t.unresolved} unresolved)`;
+}
+
+/** Keeps the pull request's slug text out of a diagnostic about a cited path (REQ-HRN-071). */
+function withoutPathText(message: string, entry: ReportEntry): string {
+  return message.split(entry.path).join('the cited report').split(`${entry.rfc}-${entry.slug}`).join(`${entry.rfc}-<slug>`);
+}
+
+/** Slug and frontmatter-version defects of one bound RFC file read from `where`; diagnostics name no path or slug text. */
+function boundFileDefects(entry: ReportEntry, rfcPath: string, text: string, where: string, label: string): string[] {
+  const defects: string[] = [];
+  if (rfcPath !== `rfcs/${entry.rfc}-${entry.slug}.md`) {
+    defects.push(`${label}: the report slug differs from the slug of a triggered RFC file of its number at ${where}`);
+  }
+  const fm = rfcFrontmatterVersion(text);
+  if (fm.kind === 'none') {
+    defects.push(`${label}: a triggered RFC file of its number at ${where} opens without YAML frontmatter, so it holds no valid version to bind the report to`);
+  } else if (fm.kind === 'invalid') {
+    defects.push(`${label}: the frontmatter of a triggered RFC file of its number at ${where} holds no valid version to bind the report to`);
+  } else if (fm.version !== entry.version) {
+    defects.push(`${label}: the report version differs from the frontmatter version of a triggered RFC file of its number at ${where}`);
+  }
+  return defects;
+}
+
+/**
+ * Binds a cited report to every triggered RFC file of its number that exists at `<head>` (the workspace root under
+ * --files): the report slug and version equal each such file's slug and frontmatter `version`, and a bound file without
+ * frontmatter or a valid `version` is a defect (REQ-GOV-033, TC-0000-02 N44, N45). When no triggered file of the number
+ * exists at `<head>`, every one binds at `<mergeBase>` (P11); under --files, when none exists in the workspace root, the
+ * report binds by slug alone to each (P12).
+ */
+function bindingDefects(src: GateSources, entry: ReportEntry, rfcPaths: readonly string[], label: string): string[] {
+  const headWhere = src.headSha === undefined ? 'the workspace root' : '<head>';
+  const defects: string[] = [];
+  const present: { rfcPath: string; text: string }[] = [];
+  for (const rfcPath of [...rfcPaths].sort(compareCodeUnits)) {
+    const read = readAtHead(src, rfcPath);
+    if (read.ok) present.push({ rfcPath, text: read.text });
+    else if (!read.absent) defects.push(`${label}: a triggered RFC file of its number cannot be read at ${headWhere} to bind the report (${read.message})`);
+  }
+  if (defects.length > 0) return defects;
+  if (present.length > 0) return present.flatMap((p) => boundFileDefects(entry, p.rfcPath, p.text, headWhere, label));
+  if (src.headSha === undefined) {
+    return rfcPaths.every((p) => p === `rfcs/${entry.rfc}-${entry.slug}.md`)
+      ? []
+      : [`${label}: the report slug differs from the slug of a triggered RFC file of its number`];
+  }
+  for (const rfcPath of [...rfcPaths].sort(compareCodeUnits)) {
+    const read: SourceRead =
+      src.mergeBase === undefined ? { ok: false, absent: true, message: '' } : readGitBlobBounded(src.root, src.mergeBase, '<mergeBase>', rfcPath);
+    if (read.ok) defects.push(...boundFileDefects(entry, rfcPath, read.text, '<mergeBase>', label));
+    else
+      defects.push(`${label}: a triggered RFC file of its number cannot be read at <mergeBase> to bind the report (${read.absent ? 'absent' : read.message})`);
+  }
+  return defects;
+}
+
+/**
+ * REQ-GOV-033 pull request gate for one passing `## RFC review` block: REPORT: entries (at most 64, forward-slash, once
+ * each, one per triggered RFC number), the governing template, and per cited report its bounds, schema, clean passing
+ * REV-<NNNN>-01 block with the block's ROUND: and REPORT: set, slug and version binding, then RISKS:/RECOMMENDATIONS:
+ * sums. Diagnostics cite the one-based entry index and parsed RFC number, never the path text (REQ-HRN-071).
+ */
+function reportGateDefects(src: GateSources, triggerFiles: readonly string[], block: RfcReviewBlock): string[] {
+  const analysis = analyzeReportEntries(block.report);
+  if (analysis.overCap) return analysis.defects;
+  const defects = [...analysis.defects];
+
+  const triggered = new Map<string, string[]>();
+  for (const f of triggerFiles) {
+    const num = RFC_NUMBERED_RE.exec(f)?.[1];
+    if (num !== undefined) triggered.set(num, [...(triggered.get(num) ?? []), f]);
+  }
+  const byRfc = new Map<string, ReportEntry[]>();
+  for (const e of analysis.entries) byRfc.set(e.rfc, [...(byRfc.get(e.rfc) ?? []), e]);
+  for (const num of [...byRfc.keys()].sort(compareCodeUnits)) {
+    const list = byRfc.get(num) ?? [];
+    if (list.length > 1)
+      defects.push(`REPORT: RFC-${num} is covered by more than one entry (entries ${list.map((e) => e.index).join(', ')}); cite exactly one report per RFC`);
+    if (!triggered.has(num)) defects.push(`REPORT: entry ${list[0]?.index ?? 0} (RFC-${num}) cites an RFC this pull request does not change`);
+  }
+  for (const num of [...triggered.keys()].sort(compareCodeUnits)) {
+    if (!byRfc.has(num)) defects.push(`REPORT: omits a report for triggered RFC-${num}`);
+  }
+  if (analysis.entries.length === 0) return defects;
+
+  const template = loadGoverningTemplate(src);
+  if (!template.ok) return [...defects, template.defect];
+
+  const blockSet = reportTokenSet(block.report);
+  const sums = { risks: { total: 0, resolved: 0, unresolved: 0 }, recs: { total: 0, resolved: 0, unresolved: 0 } };
+  let summable = true;
+  for (const e of analysis.entries) {
+    const label = `REPORT: entry ${e.index} (RFC-${e.rfc})`;
+    const read = readAtHead(src, e.path);
+    if (!read.ok) {
+      summable = false;
+      defects.push(
+        read.absent
+          ? `${label}: the cited report is absent from ${src.headSha === undefined ? 'the workspace root' : '<head>'}`
+          : `${label}: ${withoutPathText(read.message, e)}`,
+      );
+      continue;
+    }
+    const schema = validateReviewReportContent(e.path, read.text, template.sections);
+    const first = schema[0];
+    if (first !== undefined) {
+      summable = false;
+      defects.push(
+        `${label}: the cited report fails the ${TEMPLATE_REL_PATH} schema (${schema.length} defect(s); line ${first.line}: ${withoutPathText(first.message, e)})`,
+      );
+      continue;
+    }
+    const vb = parseReportVerdictBlock(read.text);
+    if (!vb.ok) {
+      summable = false;
+      defects.push(`${label}: ${vb.defect}`);
+      continue;
+    }
+    const rb = vb.block;
+    if (rb.verdict !== 'pass') {
+      summable = false;
+      defects.push(`${label}: the cited report's REV-${e.rfc}-01 verdict is ${rb.verdict}; cite only a report whose verdict is pass`);
+      continue;
+    }
+    const bad = rfcReviewBlockDefects(rb);
+    if (bad.length > 0) defects.push(`${label}: the cited report's REV-${e.rfc}-01 block is not a clean pass (${bad.join(', ')})`);
+    if (rb.round.trim() !== block.round.trim())
+      defects.push(`${label}: its ROUND: differs from the ROUND: of the pull request block; cite the reports of the passing round alone`);
+    if (!sameSet(reportTokenSet(rb.report), blockSet)) defects.push(`${label}: its REPORT: set differs from the REPORT: set of the pull request block`);
+    const rfcPaths = triggered.get(e.rfc);
+    if (rfcPaths !== undefined) defects.push(...bindingDefects(src, e, rfcPaths, label));
+    const risks = parseFeedbackTally(rb.risks);
+    const recs = parseFeedbackTally(rb.recommendations);
+    if (risks === undefined || recs === undefined) {
+      summable = false;
+      continue;
+    }
+    for (const [sum, t] of [
+      [sums.risks, risks],
+      [sums.recs, recs],
+    ] as const) {
+      sum.total += t.total;
+      sum.resolved += t.resolved;
+      sum.unresolved += t.unresolved;
+    }
+  }
+  if (summable) {
+    for (const [field, value, sum] of [
+      ['RISKS', block.risks, sums.risks],
+      ['RECOMMENDATIONS', block.recommendations, sums.recs],
+    ] as const) {
+      const tally = parseFeedbackTally(value);
+      if (tally === undefined || tally.total !== sum.total || tally.resolved !== sum.resolved || tally.unresolved !== sum.unresolved) {
+        defects.push(`${field}: the figures of the pull request block differ from the sums over the cited reports (${formatTally(sum)})`);
+      }
+    }
+  }
+  return defects;
+}
+
+/** Verifies PRs touching `rfcs/NNNN-*.md` carry a passing `## RFC review` verdict block or valid mechanical exemption (REQ-GOV-025, REQ-GOV-033, REQ-HRN-180, REQ-GOV-063). */
 export function checkPrRfcReview(
-  input: PrDocReviewInput & { deletedRfcFiles?: readonly string[]; rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[]; rfcDiffChecked?: boolean },
+  input: PrDocReviewInput & {
+    deletedRfcFiles?: readonly string[];
+    rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[];
+    rfcDiffChecked?: boolean;
+    rfcHeadSha?: string;
+    rfcMergeBase?: string;
+  },
 ): PrRfcReviewResult {
   const triggerFiles = [...new Set([...input.changedFiles, ...(input.deletedRfcFiles ?? [])].map(toPosix).filter(isRfcReviewTriggerPath))].sort();
   const govOrBotTouched =
@@ -366,7 +655,17 @@ export function checkPrRfcReview(
 
   const findings: PrRfcReviewFinding[] = [];
   const nonPassing = verdicts.filter((v) => v.verdict !== 'pass');
-  if (nonPassing.length > 0) {
+  if (verdicts.length > 1) {
+    // One verdict block per pull request, checked before any template or report read (REQ-GOV-033, TC-0000-02 N47).
+    findings.push({
+      triggerFiles,
+      reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with ${verdicts.length} verdict blocks under ## RFC review (repeated block(s): ${verdicts
+        .slice(1)
+        .map((_, i) => `verdict block ${i + 2}`)
+        .join(', ')}); the section must hold exactly one`,
+      action: `Keep exactly one fourteen-field verdict block under ## RFC review, the passing block of the final review round. ${REPORT_REMEDIATION}`,
+    });
+  } else if (nonPassing.length > 0) {
     findings.push({
       triggerFiles,
       reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with non-passing RFC review verdict(s): ${nonPassing.map((v) => v.verdict).join(', ')}`,
@@ -374,18 +673,32 @@ export function checkPrRfcReview(
         'Resolve blocking findings or questions, re-run agents/prompts/rfc-reviewer.md independently, and replace failing verdicts under ## RFC review with VERDICT: pass.',
     });
   } else if (verdicts.length > 0) {
+    // REPORT: entry defects are named by the gate below with their entry index; a block whose other fields fail keeps
+    // REPORT in the field list (REQ-GOV-025, REQ-GOV-033).
     const badFields: string[] = [];
     for (const v of verdicts) {
       badFields.push(...rfcReviewBlockDefects(v));
     }
-    if (badFields.length > 0) {
+    if (badFields.some((f) => f !== 'REPORT')) {
       const uniqueFields = [...new Set(badFields)];
+      const action = uniqueFields.includes('REPORT')
+        ? `Resolve all open findings and fix invalid ## RFC review field values per RFC-0000 "RFC review contract". ${REPORT_REMEDIATION}`
+        : 'Resolve all open findings and fix invalid ## RFC review field values per RFC-0000 "RFC review contract", re-run agents/prompts/rfc-reviewer.md independently, and update ## RFC review.';
       findings.push({
         triggerFiles,
         reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with invalid or non-passing ## RFC review field(s): ${uniqueFields.join(', ')}`,
-        action:
-          'Resolve all open findings and fix invalid ## RFC review field values per RFC-0000 "RFC review contract", re-run agents/prompts/rfc-reviewer.md independently, and update ## RFC review.',
+        action,
       });
+    } else {
+      const src: GateSources = { root: input.root ?? REPO_ROOT, headSha: input.rfcHeadSha, mergeBase: input.rfcMergeBase };
+      const reportDefects = [...new Set(verdicts.flatMap((v) => reportGateDefects(src, triggerFiles, v)))];
+      if (reportDefects.length > 0) {
+        findings.push({
+          triggerFiles,
+          reason: `PR touches RFC file(s) (${triggerFiles.join(', ')}) with invalid ## RFC review ${reportDefects.join('; ')}`,
+          action: REPORT_REMEDIATION,
+        });
+      }
     }
   } else if (exemptions.length > 0) {
     if (input.rfcDiffChecked !== true) {
@@ -427,6 +740,8 @@ export function checkPrReviews(
     deletedRfcFiles?: readonly string[];
     rfcDisqualifiers?: readonly RfcMechanicalDisqualifier[];
     rfcDiffChecked?: boolean;
+    rfcHeadSha?: string;
+    rfcMergeBase?: string;
   },
 ): PrReviewsResult {
   const mode = input.mode ?? 'all';
@@ -471,13 +786,15 @@ export function formatPrReviewsReport(result: PrReviewsResult): string {
     }
   }
   if (result.doc !== undefined && !result.doc.ok) {
-    lines.push(...result.doc.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`));
+    lines.push(...result.doc.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action} Retest: npm run ci:doc-review.`));
   }
   if (result.compliance !== undefined && !result.compliance.ok) {
     lines.push(...result.compliance.findings.map((f) => `REQ-HRN-278/REQ-PRC-026 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
   }
   if (result.rfc !== undefined && !result.rfc.ok) {
-    lines.push(...result.rfc.findings.map((f) => `REQ-GOV-025/REQ-HRN-180/REQ-GOV-063 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
+    lines.push(
+      ...result.rfc.findings.map((f) => `REQ-GOV-025/REQ-GOV-033/REQ-HRN-180/REQ-GOV-063 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`),
+    );
   }
   return sanitizeReportText(`${lines.join('\n')}\n`);
 }
@@ -709,6 +1026,8 @@ function changedFilesFromGitRange(root: string, range: string) {
   const botAuthorsJson = readBotAuthorsFromRef(root, mergeBase);
   if (mergeBase === headSha) {
     return {
+      headSha,
+      mergeBase,
       changedFiles: [] as string[],
       removedCodexFiles: [] as string[],
       deletedRfcFiles: [] as string[],
@@ -755,7 +1074,7 @@ function changedFilesFromGitRange(root: string, range: string) {
       else if (status === 'M') rfcDisqualifiers.push(...inspectModifiedRfcDiff(root, mergeBase, headSha, file));
     }
   }
-  return { changedFiles, removedCodexFiles, deletedRfcFiles, rfcDisqualifiers, governanceOrBotListTouched, botAuthorsJson };
+  return { headSha, mergeBase, changedFiles, removedCodexFiles, deletedRfcFiles, rfcDisqualifiers, governanceOrBotListTouched, botAuthorsJson };
 }
 
 const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
@@ -884,6 +1203,11 @@ function parseArgs(args: string[]): CliOptions | { help: true } | { error: strin
   return opts;
 }
 
+/** P11 redaction for every CLI exit path: the root, HOME and USERPROFILE, home paths and email addresses. */
+function redactCli(text: string, root?: string): string {
+  return redactDiagnostic(text, [root, root === undefined ? undefined : path.resolve(root), process.env.HOME, process.env.USERPROFILE]);
+}
+
 function main(args: string[]): number {
   const parsed = parseArgs(args);
   if ('help' in parsed) {
@@ -891,20 +1215,20 @@ function main(args: string[]): number {
     return 0;
   }
   if ('error' in parsed) {
-    process.stderr.write(`${parsed.error}\n\n${USAGE}`);
+    process.stderr.write(redactCli(`${parsed.error}\n\n${USAGE}`));
     return 2;
   }
 
   if (parsed.eventPath !== undefined && !fs.existsSync(parsed.eventPath)) {
-    process.stderr.write(`--event file does not exist: ${parsed.eventPath}\n\n${USAGE}`);
+    process.stderr.write(redactCli(`--event file does not exist: ${parsed.eventPath}\n\n${USAGE}`, parsed.root));
     return 2;
   }
   if (parsed.bodyFile !== undefined && !fs.existsSync(parsed.bodyFile)) {
-    process.stderr.write(`${parsed.bodyFlag ?? '--body-file'} does not exist: ${parsed.bodyFile}\n\n${USAGE}`);
+    process.stderr.write(redactCli(`${parsed.bodyFlag ?? '--body-file'} does not exist: ${parsed.bodyFile}\n\n${USAGE}`, parsed.root));
     return 2;
   }
   if (parsed.files.length === 0 && parsed.range === undefined) {
-    process.stderr.write(`missing changed files: pass --files, --file, or --range\n\n${USAGE}`);
+    process.stderr.write(redactCli(`missing changed files: pass --files, --file, or --range\n\n${USAGE}`));
     return 2;
   }
 
@@ -940,6 +1264,8 @@ function main(args: string[]): number {
     deletedRfcFiles: range?.deletedRfcFiles,
     rfcDisqualifiers: range?.rfcDisqualifiers,
     rfcDiffChecked: parsed.range !== undefined,
+    rfcHeadSha: range?.headSha,
+    rfcMergeBase: range?.mergeBase,
     governanceOrBotListTouched: range?.governanceOrBotListTouched,
     prBody,
     prAuthorLogin,
@@ -949,10 +1275,10 @@ function main(args: string[]): number {
   });
   const report = formatPrReviewsReport(result);
   if (result.ok) {
-    process.stdout.write(report);
+    process.stdout.write(redactCli(report, parsed.root));
     return 0;
   }
-  process.stderr.write(report);
+  process.stderr.write(redactCli(report, parsed.root));
   return 1;
 }
 
@@ -960,7 +1286,7 @@ if (import.meta.main || (process.argv[1] !== undefined && path.resolve(process.a
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {
-    process.stderr.write(sanitizeReportText(`ci:doc-review: internal error: ${err instanceof Error ? err.message : String(err)}\n`));
+    process.stderr.write(redactCli(sanitizeReportText(`ci:doc-review: internal error: ${err instanceof Error ? err.message : String(err)}\n`)));
     process.exitCode = 3;
   }
 }

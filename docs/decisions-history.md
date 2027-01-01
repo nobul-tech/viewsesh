@@ -5,6 +5,19 @@ This archive preserves earlier version entries from the
 added or corrected (D8326-007). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.88 (2026-12-31, M2f16-030-standing-rules-decisions) records `D2f16-033`
+(any agent may delete a local branch once its pull request is merged and the
+attestation check passes on its squash commit), `D2f16-034` (context budgets
+for agent profiles are soft limits: overflows are tracked, caps stay, and
+only a required context that does not fit the model's window blocks work;
+`#528`), `D2f16-035` (held-file rules: an RFC amendment takes every pending
+held row and then moves the file beside the review reports; supersedes
+`D2f16-031`; `#525`), `D2f16-036` (RFC reviews run at most five rounds on
+blocking findings and three on non-blocking ones; `#531`) and `D2f16-037`
+(review briefs pin the issue text and the commit of `main`, and only a
+scope addition the writer agrees reaches 25% restarts the loop; `#531`)
+and moves v1.85 to [history](decisions-history.md).
+
 v1.87 (2026-12-31, M2f16-027-held-findings-rollout) records `D2f16-031`
 (each RFC may keep a held file queuing accepted review findings not yet
 applied, a capped, text-only exception to the single issue queue; `#525`)
