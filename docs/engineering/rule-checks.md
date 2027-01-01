@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 73 |
-| Requirement still untested | 12 |
+| Requirement with passing test | 72 |
+| Requirement still untested | 13 |
 | Review alone | 14 |
 | Unenforced | 1 |
 
@@ -115,7 +115,7 @@
 | `rfcs` | `RFC-1` | `review` | review | Give a revised Accepted requirement a new ID and start the old requirement cell with Superseded by and all direct successor IDs (D7141-041). Keep the ID and log the change in Versions: when only adding [environment] beside the proof tag (D65ce-064) or cleaning legacy session RFI or superseded references without altering normative behavior or tests (D1062-001). |
 | `rfcs` | `RFC-2` | `REQ-BLD-039` | passing | Allocate each new requirement ID inside the range reserved for its RFC in rfcs/README.md. |
 | `rfcs` | `RFC-3` | `REQ-BLD-038` | passing | Define each requirement ID in exactly one requirement table across the repository. |
-| `rfcs` | `RFC-4` | `REQ-GOV-071` | passing | Maintain strict inline YAML frontmatter (REQ-GOV-060), sole H1 title, Versions: block, and ## Summary heading compiled by npm run governance:sync into docs/engineering/rfc-summary.md and docs/engineering/rfc-index.json (REQ-GOV-071). |
+| `rfcs` | `RFC-4` | `REQ-GOV-071` | untested | Maintain strict inline YAML frontmatter (REQ-GOV-060), sole H1 title, Versions: block, and ## Summary heading compiled by npm run governance:sync into docs/engineering/rfc-summary.md and docs/engineering/rfc-index.json (REQ-GOV-071). |
 | `rfcs` | `RFC-5` | `review` | review | Name the mission and changes in each new RFC version entry, retain at most the latest three inline `Versions:` entries, and archive older entries verbatim in `docs/engineering/rfcs/<NNNN>-<slug>-history.md` with one trailing archive pointer (REQ-GOV-016, D8326-004). |
 | `rfcs` | `RFC-6` | `review` | review | Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125). |
 | `rfcs` | `RFC-7` | `REQ-GOV-025` | passing | Commit newly adopted D* rows in docs/decisions.md before review (keeping docs/design-principles.md standalone, D2ffd-002), converge rfc-reviewer to 0 OBJ/COR/unresolved feedback persisting reports under docs/engineering/reviews/rfcs/ per RRR-TEMPLATE.md (validated via check:review and audit:reviews), and record the 14-field ## RFC review block (with REPORT:) or mechanical exemption (D8326-016, D8efc-002, D1062-001, REQ-GOV-021 to 025, 030 to 034). |

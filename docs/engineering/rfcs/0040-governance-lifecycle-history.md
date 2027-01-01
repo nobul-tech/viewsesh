@@ -4,11 +4,16 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.8`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.9`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.9 (2026-12-28, M1062-010) removes rejected `RFC-0038` from Rollout
+  Milestone 4's active cleanup list (exempt as `Rejected` under `REQ-GOV-081`,
+  `D1062-006`), replaces `F-TDD-001` with a synthetic `Proposed`-only failing
+  feature fixture omitting `#<n>` in `note` in `TC-0040-02` (zero normative
+  changes), and archives `v1.6` in `0040-governance-lifecycle-history.md`.
 - v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
   commander acceptance (`D1062-002`), reconciles `REQ-GOV-051`/`070`
   `countSentences()` grammar and `#425` staging under `D1062-005` (`review
