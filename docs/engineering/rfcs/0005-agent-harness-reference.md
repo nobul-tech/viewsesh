@@ -650,7 +650,7 @@ it keep the planning pressure.
 
 | Input | Value | Evidence |
 | --- | ---: | --- |
-| `W`, model context window | 1,000,000 tokens | The measured session ran model `claude-fable-5-2` on 2027-01-01 (UTC) and held more than 240,000 context tokens without compaction, and the commander's count of 2026-12-09 in [REF-0005-07](#ref-0005-07) speaks of a 1M context window. The vendor's published figure was not read for this change. |
+| `W`, model context window | 1,000,000 tokens | The measured session ran model `claude-fable-5-2` on 2027-01-01 (UTC) and held more than 240,000 context tokens without compaction, and the commander's count of 2026-12-09 in [REF-0005-07](#ref-0005-07) speaks of a 1M context window. The vendor's [models overview](https://platform.claude.com/docs/en/models/overview), read in a browser on 2027-01-01 (UTC), gives a context window of "1M tokens" for `claude-fable-5-2` and for Claude Opus 5.5 (`claude-opus-5-5`). |
 | `B`, baseline context before any read | 125,000 tokens | A delegated agent measured 124,141 context tokens at its first step, before it read anything (session `04abba90-556b-42c6-9ccc-c5864e0f2f16`, 2027-01-01); 125,000 rounds that up. |
 | `r`, characters per token | 2 | Steps of that agent that added only repository text measured 2.26 to 3.25 characters per token. The commander's count of about 1,130,000 characters at about 65% of the window (`REF-0005-07`) gives 1.74 with that overhead included. 2 rounds the measured range down, so the bound errs toward stopping early. |
 

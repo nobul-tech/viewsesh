@@ -4,11 +4,21 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.9`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.10`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.10 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
+  non-behavioral `check:refs` lineage-syntax cleanup on superseded `F-HRN-258`
+  and `REQ-HRN-258`–`260` citations in Design and Security and privacy
+  (`D1062-001`, zero normative changes), expands frontmatter `requires` with
+  `0007`, `0008` and `0016`, adds `docs/engineering/rfc-index.json`
+  (`REQ-GOV-072`) to the prompt-injection boundary, closes the `#424`
+  pre-cutover superseded `F-HRN-258`/`RFC-4` and `active-decisions.md`
+  windows, records the `#424` -> `#454` Milestone 4 `audit:refs` phase split
+  (`P8`), and archives `v1.7` in `0040-governance-lifecycle-history.md`
+  (`REQ-GOV-016`).
 - v1.9 (2026-12-28, M1062-010) removes rejected `RFC-0038` from Rollout
   Milestone 4's active cleanup list (exempt as `Rejected` under `REQ-GOV-081`,
   `D1062-006`), replaces `F-TDD-001` with a synthetic `Proposed`-only failing

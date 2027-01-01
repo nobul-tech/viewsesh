@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-28"
 accepted_by: D1062-002
 created: "2026-12-27"
-version: "1.12"
+version: "1.13"
 target:
   - v0.0
   - v0.1
@@ -26,6 +26,10 @@ superseded_by: []
 
 Versions:
 
+- v1.13 (2027-01-01, `#528`, `D2f16-048`) adds the form of the `since`
+  lookup (`REQ-GOV-078`) to the hardening list of `## Security and privacy`,
+  with zero normative changes, and archives `v1.10` in
+  `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
 - v1.12 (2026-12-31, mission Mb6ba-001-rfc-writer-soft-budgets, `#528`,
   `D2f16-048`) supersedes `REQ-GOV-071` -> `REQ-GOV-077` (the 40,000- and
   1,000-code-unit `rfc-summary.md` caps become soft limits: reported, recorded
@@ -58,17 +62,7 @@ Versions:
   `0040-governance-lifecycle-examples.md`, `rfcs/README.md` and
   `docs/features.json` (`F-GOV-003`); and archives `v1.8` in
   `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
-- v1.10 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
-  non-behavioral `check:refs` lineage-syntax cleanup on superseded `F-HRN-258`
-  and `REQ-HRN-258`–`260` citations in Design and Security and privacy
-  (`D1062-001`, zero normative changes), expands frontmatter `requires` with
-  `0007`, `0008` and `0016`, adds `docs/engineering/rfc-index.json`
-  (`REQ-GOV-072`) to the prompt-injection boundary, closes the `#424`
-  pre-cutover superseded `F-HRN-258`/`RFC-4` and `active-decisions.md`
-  windows, records the `#424` -> `#454` Milestone 4 `audit:refs` phase split
-  (`P8`), and archives `v1.7` in `0040-governance-lifecycle-history.md`
-  (`REQ-GOV-016`).
-- Older versions (v1.0 to v1.9): see
+- Older versions (v1.0 to v1.10): see
   [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
 ## Summary
@@ -881,6 +875,13 @@ Ordered delivery milestones tracked in
   `governance-diff.ts`, `pr-review-check.ts`, `pr-metadata.ts` and
   `features-diff.ts`, mode `120000`/`160000` rejection across both status `A`
   and `T` on governance paths, and case-insensitive `/^GIT_/i` stripping.
+- **`since` lookup (`REQ-GOV-078`, `D2f16-048`):** Only write runs of
+  `governance:sync` resolve a new `since`, through
+  `tools/governance/src/overflow-since.ts`, which `agents:sync` shares. The
+  lookup reads only the checkout whose top level is the root, runs git with
+  inherited `GIT_*` variables removed (case-insensitively), and gives `none`
+  when the root is not the top level of a checkout, `HEAD` names no commit or
+  git cannot be run. The `--check` form never reads `HEAD`.
 - **Prompt-injection trust boundary (`RFC-0004 A5`, `T16`, `D7141-029`):**
   Compiled passive indexes (`rfc-summary.md`, `docs/engineering/rfc-index.json`
   per `REQ-GOV-072`, `active-decisions.md` and `governance-index.json`) embed

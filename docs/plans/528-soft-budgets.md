@@ -10,7 +10,9 @@ in [decisions.md](../decisions.md); the requirements are `REQ-HRN-294` to
 plan to `docs/plans/completed/` once [#528][528] closes (`REQ-PRC-100`,
 `D65ce-045`).
 
-v1.3 (2027-01-01): records the tests, the code and the research index trim,
+v1.4 (2027-01-01): marks the closing-round text items done and defers the
+row order of `REQ-HRN-295` to its next amendment. v1.3 (2027-01-01):
+records the tests, the code and the research index trim,
 the replay onto `main` with its commit mapping, the remaining failures of
 `npm run check` and `npm run audit:refs`, the test changes for the pull
 request and what the shipping owner does next. v1.2 (2026-12-31): the
@@ -204,18 +206,21 @@ From `0005-agent-harness-review-v1.36-2027-01-01-03-56.md`:
   405,000-character figure from its list of physical delivery limits.
 - `R1-REC-04`: done; the tests pin a negative `Room` for a subject over its
   budget.
-- `R1-REC-05`: name who reads the overflow record and when a standing row
-  is reviewed.
+- `R1-REC-05`: done; RFC-0005 "Context profiles" names who reads the
+  overflow record and when a standing row is reviewed.
 
 From `0005-agent-harness-review-v1.36-2027-01-01-04-32.md`:
 
 - `R2-RISK-01`: done; the tests pin that a `Since` of `none` is carried
   forward unchanged once `HEAD` names a commit, as the row reads.
+- `REQ-HRN-295` row order: the generator orders `## Overflows` rows by the
+  byte order of `Subject`, which the row does not state; the next amendment
+  of the row adds it, after #528.
 - `R2-REC-02`: "Context profiles" says what the brief names stays
   selected up to the bound; the next edit of that sentence cites
   `REQ-HRN-173`, whose report-the-gap action applies above the bound.
-- Sources: the owner of the sequence adds a dated vendor figure for the
-  context window to `REF-0005-12`. Row `S10` of RFC-0005 and source `S5` of
+- Sources: done; `REF-0005-12` gives the vendor's context-window figure,
+  read on 2027-01-01 with its URL. Row `S10` of RFC-0005 and source `S5` of
   RFC-0040 cite a commit on `main` plus `D2f16-048`, so they need no later
   change (`R3-RISK-01` of the `04-54` reports).
 
@@ -224,7 +229,7 @@ From `0040-governance-lifecycle-review-v1.12-2027-01-01-03-56.md`:
 - `R1-RISK-02`, remaining part: the code and tests are done (the lookup
   reads only the checkout whose top level is the root, with inherited
   `GIT_*` variables removed, and gives `none` when the root is not the top
-  level of a checkout or git cannot be run). Open: the form of the lookup
+  level of a checkout or git cannot be run). Done: the form of the lookup
   joins the hardening list of RFC-0040 "Security and privacy".
 - `R1-RISK-03`: the environment proof of `since` in a real checkout, a
   linked worktree included, recorded under `## Environment evidence`.

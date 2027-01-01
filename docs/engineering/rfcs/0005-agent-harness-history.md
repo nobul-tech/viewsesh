@@ -4,12 +4,19 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.33`) from
+Archived `Versions:` entries (`v1.0` to `v1.34`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). At most the
 latest three version entries stay in RFC-0005 (`REQ-GOV-016`).
 
 ## Versions
 
+- v1.34 (2026-12-30, `#425`; no requirement changed, `D7141-041`): separates
+  the four-tool GitHub MCP policy allow-list (`RFC-0041` `REQ-ISS-015(1)`)
+  from live five-harness issue denies (`RFC-0042` `REQ-HOK-606`) and notes
+  offline `iss-*.json` trials, registers `issue-preflight`, `opencode.jsonc`,
+  `.codex/agents/*.toml`, `issue-writer` (`REQ-ISS-016`) and `code-agent`
+  `harness` headroom risk, leaves every frozen `REQ-HRN-*` row intact, and
+  archives `v1.31` in `0005-agent-harness-history.md`.
 - v1.33 (2026-12-29, mission M914e-002-rfcs-0004-and-0005, `#424`;
   non-behavioral retained-ID cleanup per `D1062-001`): updates active
   citations across Motivation, Requirements (`REQ-HRN-080` lineage wording,

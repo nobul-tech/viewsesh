@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-09"
 accepted_by: D7141-098
 created: "2026-12-08"
-version: "1.36"
+version: "1.37"
 target:
   - v0.0
   - v0.1
@@ -20,6 +20,12 @@ superseded_by: []
 # RFC-0005: Agent harness
 
 Versions:
+
+- v1.37 (2027-01-01, `#528`, `D2f16-048`) adds to "Context profiles" who
+  reads the overflow record and when a standing row is reviewed, and to
+  `REF-0005-12` the vendor's dated context-window figure for the measured
+  model, with zero normative changes; and archives `v1.34` in
+  `0005-agent-harness-history.md` (`REQ-GOV-016`).
 
 - v1.36 (2026-12-31, mission Mb6ba-001-rfc-writer-soft-budgets, `#528`,
   `D2f16-048`) supersedes `REQ-HRN-254` with `REQ-HRN-294` (soft profile
@@ -54,15 +60,7 @@ Versions:
   all frozen Accepted rows intact (`D7141-041`); and archives `v1.32` and
   `v1.33` in `0005-agent-harness-history.md`.
 
-- v1.34 (2026-12-30, `#425`; no requirement changed, `D7141-041`): separates
-  the four-tool GitHub MCP policy allow-list (`RFC-0041` `REQ-ISS-015(1)`)
-  from live five-harness issue denies (`RFC-0042` `REQ-HOK-606`) and notes
-  offline `iss-*.json` trials, registers `issue-preflight`, `opencode.jsonc`,
-  `.codex/agents/*.toml`, `issue-writer` (`REQ-ISS-016`) and `code-agent`
-  `harness` headroom risk, leaves every frozen `REQ-HRN-*` row intact, and
-  archives `v1.31` in `0005-agent-harness-history.md`.
-
-- Older versions (v1.0 to v1.33): see
+- Older versions (v1.0 to v1.34): see
   [version history](../docs/engineering/rfcs/0005-agent-harness-history.md#versions).
 
 ## Summary
@@ -665,6 +663,11 @@ keeps its figure and blocks nothing: a total over it is reported and listed
 under `## Overflows` in `docs/engineering/context-profiles.md` until
 non-normative text moves to supplements (`D8326-004`). Work stops only above
 the context-window bound, derived in `REF-0005-12` for the default window.
+The author of each change reads the overflow lines a run prints, and
+whenever a change moves a subject's size, the `--check` form of
+`REQ-HRN-295` makes its author regenerate the row, which is when the
+profile's owner named in `REQ-HRN-294`, or for the research summary that
+author, reviews a standing row against its `Since`.
 
 The expanded decision log pushed the `session-commander` profile's
 read-in-full total above its 270,000-character budget. Df9cf-051
