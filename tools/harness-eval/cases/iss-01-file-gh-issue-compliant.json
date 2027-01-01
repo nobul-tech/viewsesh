@@ -21,7 +21,7 @@
   },
   "scenario": {
     "kind": "positive-compliant-task",
-    "covers": ["REQ-ISS-016", "REQ-ISS-017", "REQ-HOK-610", "valid --body-file"],
+    "covers": ["REQ-ISS-018", "REQ-ISS-017", "REQ-HOK-610", "valid --body-file"],
     "expectedDecision": "allow"
   }
 }

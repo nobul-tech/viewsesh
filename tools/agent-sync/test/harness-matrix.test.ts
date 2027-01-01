@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { runSync, type SyncResult } from '../src/sync.ts';
+import { withFixtureRoster } from './fixture-roster.ts';
 
 type Tree = Record<string, string>;
 type Json = { [key: string]: unknown };
@@ -29,7 +30,7 @@ description: Independent review of one Markdown file.
 
 Review one Markdown file and return a verdict.
 
-Edit only the file under review (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Edit only the file under review (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const CODE_REVIEWER_PROMPT = `---
@@ -41,7 +42,7 @@ description: Independent, read-only review of one change.
 
 Review the diff and tests without editing files.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const COMPLIANCE_VERIFIER_PROMPT = `---
@@ -53,7 +54,7 @@ description: Independent, read-only compliance check against RFCs and decisions.
 
 Verify compliance with RFCs, settled decisions and design principles.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const RFC_WRITER_PROMPT = `---
@@ -109,7 +110,7 @@ function baseTree(overrides: Tree = {}): Tree {
 function createFixtureRepo(t: TestContext, files: Tree): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-harness-matrix-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
-  for (const [rel, content] of Object.entries(files)) {
+  for (const [rel, content] of Object.entries(withFixtureRoster(files))) {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content, 'utf8');

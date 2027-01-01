@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { checkInstructionText, loadAllowList } from '../../md-lint/src/instructions.ts';
 import { codexBindings } from '../src/codex.ts';
 import { runSync } from '../src/sync.ts';
+import { withFixtureRoster } from './fixture-roster.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const SYNC_SCRIPT = path.resolve(import.meta.dirname, '..', 'src', 'sync.ts');
@@ -27,7 +28,7 @@ description: Independent review of one Markdown file.
 
 Review one Markdown file and return a verdict.
 
-Edit only the file under review (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Edit only the file under review (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const CODE_REVIEWER_PROMPT = `---
@@ -39,7 +40,7 @@ description: Independent, read-only review of one change.
 
 Review the diff and tests without editing files.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const COMPLIANCE_VERIFIER_PROMPT = `---
@@ -51,7 +52,7 @@ description: Independent, read-only compliance check against RFCs and decisions.
 
 Verify compliance with RFCs, settled decisions and design principles.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const RFC_WRITER_PROMPT = `---
@@ -73,7 +74,7 @@ description: Independent, read-only RFC review orchestrator.
 
 Orchestrate isolated Pass 0 and Passes 1 to 4 without editing files.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const DEFAULT_PRINCIPLES = `# viewsesh design principles
@@ -124,7 +125,7 @@ function baseTree(overrides: Tree = {}): Tree {
 function createFixtureRepo(t: TestContext, files: Tree): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agent-sync-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
-  for (const [rel, content] of Object.entries(files)) {
+  for (const [rel, content] of Object.entries(withFixtureRoster(files))) {
     const abs = path.join(dir, rel);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content, 'utf8');
@@ -330,9 +331,9 @@ test('REQ-HRN-270 copies each agents/skills/<name>/ directory recursively into .
   assert.equal(check.ok, true, `expected --check to pass; errors: ${check.errors.join('\n')}`);
 });
 
-// REQ-HRN-271 & REQ-HRN-281: generated subagents
+// REQ-HRN-188 & REQ-HRN-189: generated subagents
 
-test('REQ-HRN-271 generates .agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md with model inherit, exact tools, and profile bodies', (t) => {
+test('REQ-HRN-188 generates .agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md with model inherit, exact tools, and profile bodies', (t) => {
   const dir = createFixtureRepo(
     t,
     baseTree({
@@ -371,7 +372,7 @@ Read REVIEW.md from the base commit.
   const docReviewer = readRel(dir, '.agents/agents/doc-reviewer.md');
   assert.match(
     docReviewer,
-    /^---\nname: doc-reviewer\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, run_command, send_message\]\n---\n/,
+    /^---\nname: doc-reviewer\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, grep_search, run_command, invoke_subagent, send_message, run_workflow\]\n---\n/,
   );
   assert.ok(docReviewer.includes('Review one Markdown file and return a verdict.'), 'doc-reviewer keeps prompt body');
   assert.ok(docReviewer.includes('## Context profile: doc-reviewer'), 'doc-reviewer appends profile body');
@@ -380,7 +381,7 @@ Read REVIEW.md from the base commit.
   const codeReviewer = readRel(dir, '.agents/agents/code-reviewer.md');
   assert.match(
     codeReviewer,
-    /^---\nname: code-reviewer\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, run_command, send_message\]\n---\n/,
+    /^---\nname: code-reviewer\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, grep_search, run_command, invoke_subagent, send_message, run_workflow\]\n---\n/,
   );
   assert.ok(codeReviewer.includes('Review the diff and tests without editing files.'), 'code-reviewer keeps prompt body');
   assert.ok(codeReviewer.includes('## Context profile: code-reviewer'), 'code-reviewer appends profile body');
@@ -389,24 +390,24 @@ Read REVIEW.md from the base commit.
   const complianceVerifier = readRel(dir, '.agents/agents/compliance-verifier.md');
   assert.match(
     complianceVerifier,
-    /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, run_command, send_message\]\n---\n/,
+    /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, grep_search, run_command, invoke_subagent, send_message, run_workflow\]\n---\n/,
   );
   assert.ok(complianceVerifier.includes('Verify compliance with RFCs, settled decisions and design principles.'), 'compliance-verifier keeps prompt body');
 
   assert.equal(fs.existsSync(path.join(dir, '.agents/agents/rfc-writer.md')), false, 'rfc-writer stays a saved prompt, not a generated subagent');
 });
 
-test('REQ-HRN-281 generates read-only compliance-verifier subagents in .claude/agents/ and .cursor/agents/', (t) => {
+test('REQ-HRN-189 generates write-enabled compliance-verifier subagents in .claude/agents/ and .cursor/agents/', (t) => {
   const dir = createFixtureRepo(t, baseTree());
   const r = runSync(dir, { check: false });
   assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
 
   const claude = readRel(dir, '.claude/agents/compliance-verifier.md');
-  assert.match(claude, /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\n---\n/);
+  assert.match(claude, /^---\nname: compliance-verifier\ndescription: .+\nmodel: opus\n---\n/);
   assert.ok(claude.includes('Verify compliance with RFCs, settled decisions and design principles.'), 'Claude compliance-verifier keeps prompt body');
 
   const cursor = readRel(dir, '.cursor/agents/compliance-verifier.md');
-  assert.match(cursor, /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\nreadonly: false\n---\n/);
+  assert.match(cursor, /^---\nname: compliance-verifier\ndescription: .+\nreadonly: false\n---\n/);
   assert.ok(cursor.includes('Verify compliance with RFCs, settled decisions and design principles.'), 'Cursor compliance-verifier keeps prompt body');
 });
 
@@ -872,26 +873,26 @@ Read REVIEW.md from the base commit.
   }
 
   const claudeDoc = readRel(dir, '.claude/agents/doc-reviewer.md');
-  assert.match(claudeDoc, /^---\nname: doc-reviewer\ndescription: .+\nmodel: inherit\n---\n/);
+  assert.match(claudeDoc, /^---\nname: doc-reviewer\ndescription: .+\nmodel: opus\n---\n/);
   assert.ok(!claudeDoc.includes('disallowedTools:'), 'Claude doc-reviewer edits in place and has no disallowedTools');
   assert.ok(claudeDoc.includes('<!-- Generated from agents/prompts/doc-reviewer.md'), 'Claude doc-reviewer has generated header');
   assert.ok(claudeDoc.includes('Review one Markdown file and return a verdict.'), 'Claude doc-reviewer keeps prompt body');
   assert.ok(claudeDoc.includes('## Context profile: doc-reviewer'), 'Claude doc-reviewer appends profile body');
 
   const claudeCode = readRel(dir, '.claude/agents/code-reviewer.md');
-  assert.match(claudeCode, /^---\nname: code-reviewer\ndescription: .+\nmodel: inherit\n---\n/);
+  assert.match(claudeCode, /^---\nname: code-reviewer\ndescription: .+\nmodel: opus\n---\n/);
   assert.ok(claudeCode.includes('<!-- Generated from agents/prompts/code-reviewer.md'), 'Claude code-reviewer has generated header');
   assert.ok(claudeCode.includes('Review the diff and tests without editing files.'), 'Claude code-reviewer keeps prompt body');
   assert.ok(claudeCode.includes('## Context profile: code-reviewer'), 'Claude code-reviewer appends profile body');
 
   const cursorDoc = readRel(dir, '.cursor/agents/doc-reviewer.md');
-  assert.match(cursorDoc, /^---\nname: doc-reviewer\ndescription: .+\nmodel: inherit\nreadonly: false\n---\n/);
+  assert.match(cursorDoc, /^---\nname: doc-reviewer\ndescription: .+\nreadonly: false\n---\n/);
   assert.ok(cursorDoc.includes('<!-- Generated from agents/prompts/doc-reviewer.md'), 'Cursor doc-reviewer has generated header');
   assert.ok(cursorDoc.includes('Review one Markdown file and return a verdict.'), 'Cursor doc-reviewer keeps prompt body');
   assert.ok(cursorDoc.includes('## Context profile: doc-reviewer'), 'Cursor doc-reviewer appends profile body');
 
   const cursorCode = readRel(dir, '.cursor/agents/code-reviewer.md');
-  assert.match(cursorCode, /^---\nname: code-reviewer\ndescription: .+\nmodel: inherit\nreadonly: false\n---\n/);
+  assert.match(cursorCode, /^---\nname: code-reviewer\ndescription: .+\nreadonly: false\n---\n/);
   assert.ok(cursorCode.includes('<!-- Generated from agents/prompts/code-reviewer.md'), 'Cursor code-reviewer has generated header');
   assert.ok(cursorCode.includes('Review the diff and tests without editing files.'), 'Cursor code-reviewer keeps prompt body');
   assert.ok(cursorCode.includes('## Context profile: code-reviewer'), 'Cursor code-reviewer appends profile body');
@@ -1294,7 +1295,7 @@ test('REQ-HRN-058 REQ-HRN-059 REQ-HRN-284 validates skill frontmatter, target-ve
 
 test('REQ-HRN-066 fails naming any generated file not marked linguist-generated=true in .gitattributes', (t) => {
   const baseAttrs =
-    '* text=auto eol=lf\n.agents/** linguist-generated=true\n.claude/agents/** linguist-generated=true\n.cursor/agents/** linguist-generated=true\n';
+    '* text=auto eol=lf\n.agents/** linguist-generated=true\n.claude/agents/** linguist-generated=true\n.cursor/agents/** linguist-generated=true\n.grok/agents/** linguist-generated=true\n.opencode/agents/** linguist-generated=true\n';
   const fullAttrs = `${baseAttrs}.cursor/rules/** linguist-generated=true\ndocs/traceability.md linguist-generated=true\n`;
   assert.equal(syncTree(t, baseTree({ '.gitattributes': fullAttrs })).ok, true, 'complete .gitattributes passes');
   const badTree = baseTree({ '.gitattributes': baseAttrs, 'docs/traceability.md': '# Traceability\n' });
@@ -1553,7 +1554,7 @@ Use this index to find each mission's dated findings.
 
   // REQ-HRN-066: .gitattributes must mark docs/engineering/research-summary.md as linguist-generated=true
   const baseAttrs =
-    '* text=auto eol=lf\n.agents/** linguist-generated=true\n.claude/agents/** linguist-generated=true\n.cursor/agents/** linguist-generated=true\n.cursor/rules/** linguist-generated=true\n';
+    '* text=auto eol=lf\n.agents/** linguist-generated=true\n.claude/agents/** linguist-generated=true\n.cursor/agents/** linguist-generated=true\n.grok/agents/** linguist-generated=true\n.opencode/agents/** linguist-generated=true\n.cursor/rules/** linguist-generated=true\n';
   failTree(t, baseTree({ 'docs/research/README.md': researchReadme, '.gitattributes': baseAttrs }), 'unmarked research-summary.md in .gitattributes', [
     'REQ-HRN-066',
     'docs/engineering/research-summary.md',
@@ -1608,9 +1609,9 @@ test('REQ-HRN-006 generates docs/engineering/research-summary.md covering every 
   }
 });
 
-// REQ-HRN-179: canonical rfc-reviewer skill, profile, prompt and four-harness read-only native subagent sync (D8326-016)
+// REQ-HRN-186: canonical rfc-reviewer skill, profile, prompt and four-harness read-only native subagent sync (D8326-016)
 
-test('REQ-HRN-179 generates read-only native rfc-reviewer subagents across Claude, Cursor, Antigravity (with invoke_subagent) and Codex plus synced skills', (t) => {
+test('REQ-HRN-186 generates write-enabled native rfc-reviewer subagents across Claude, Cursor, Antigravity (with invoke_subagent) and Codex plus synced skills', (t) => {
   const rfcReviewerPrompt = `---
 name: rfc-reviewer
 description: Independent, read-only adversarial RFC review orchestrator.
@@ -1620,7 +1621,7 @@ description: Independent, read-only adversarial RFC review orchestrator.
 
 Orchestrate Pass 0 pre-gate and Passes 1 to 4 in parallel without editing repository files.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
   const rfcReviewerProfile = `---
 profile: rfc-reviewer
@@ -1660,24 +1661,24 @@ Follow RFC-0000 REQ-GOV-021 to REQ-GOV-025.
   const r = runSync(dir, { check: false });
   assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
 
-  // Claude Code: file-write permission granted (no disallowedTools, REQ-HRN-183)
+  // Claude Code: file-write permission granted (no disallowedTools, REQ-HRN-187)
   const claudePath = path.join(dir, '.claude/agents/rfc-reviewer.md');
   assert.equal(fs.existsSync(claudePath), true, 'generates .claude/agents/rfc-reviewer.md');
   const claude = readRel(dir, '.claude/agents/rfc-reviewer.md');
-  assert.match(claude, /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\n---\n/);
+  assert.match(claude, /^---\nname: rfc-reviewer\ndescription: .+\nmodel: fable\n---\n/);
   assert.ok(claude.includes('Orchestrate Pass 0 pre-gate'), 'Claude rfc-reviewer keeps prompt body');
   assert.ok(claude.includes('## Context profile: rfc-reviewer'), 'Claude rfc-reviewer appends profile body');
   assert.ok(!claude.includes('budget: 300000'), 'Claude rfc-reviewer strips profile YAML frontmatter');
 
-  // Cursor: readonly: false (REQ-HRN-183)
+  // Cursor: readonly: false (REQ-HRN-187)
   const cursorPath = path.join(dir, '.cursor/agents/rfc-reviewer.md');
   assert.equal(fs.existsSync(cursorPath), true, 'generates .cursor/agents/rfc-reviewer.md');
   const cursor = readRel(dir, '.cursor/agents/rfc-reviewer.md');
-  assert.match(cursor, /^---\nname: rfc-reviewer\ndescription: .+\nmodel: inherit\nreadonly: false\n---\n/);
+  assert.match(cursor, /^---\nname: rfc-reviewer\ndescription: .+\nreadonly: false\n---\n/);
   assert.ok(cursor.includes('Orchestrate Pass 0 pre-gate'), 'Cursor rfc-reviewer keeps prompt body');
   assert.ok(cursor.includes('## Context profile: rfc-reviewer'), 'Cursor rfc-reviewer appends profile body');
 
-  // Antigravity: write tools plus invoke_subagent for pass orchestration (REQ-HRN-183)
+  // Antigravity: write tools plus invoke_subagent for pass orchestration (REQ-HRN-187)
   const agyPath = path.join(dir, '.agents/agents/rfc-reviewer.md');
   assert.equal(fs.existsSync(agyPath), true, 'generates .agents/agents/rfc-reviewer.md');
   const agy = readRel(dir, '.agents/agents/rfc-reviewer.md');
@@ -1688,8 +1689,8 @@ Follow RFC-0000 REQ-GOV-021 to REQ-GOV-025.
   assert.ok(agyTools.includes('run_command'), 'Antigravity rfc-reviewer includes run_command');
   assert.ok(agyTools.includes('send_message'), 'Antigravity rfc-reviewer includes send_message');
   assert.ok(agyTools.includes('invoke_subagent'), 'Antigravity rfc-reviewer includes invoke_subagent');
-  assert.equal(agyTools.includes('edit_file'), true, 'Antigravity rfc-reviewer includes edit_file (REQ-HRN-183)');
-  assert.equal(agyTools.includes('write_file'), true, 'Antigravity rfc-reviewer includes write_file (REQ-HRN-183)');
+  assert.equal(agyTools.includes('edit_file'), true, 'Antigravity rfc-reviewer includes edit_file (REQ-HRN-187)');
+  assert.equal(agyTools.includes('write_file'), true, 'Antigravity rfc-reviewer includes write_file (REQ-HRN-187)');
   assert.ok(agy.includes('Orchestrate Pass 0 pre-gate'), 'Antigravity rfc-reviewer keeps prompt body');
   assert.ok(agy.includes('## Context profile: rfc-reviewer'), 'Antigravity rfc-reviewer appends profile body');
 
@@ -1715,7 +1716,7 @@ Follow RFC-0000 REQ-GOV-021 to REQ-GOV-025.
   assert.ok(driftedMsg.includes('.claude/agents/rfc-reviewer.md'), `names drifted rfc-reviewer path; got:\n${driftedMsg}`);
   assert.match(driftedMsg, /npm run agents:sync/, `drifted error directs running npm run agents:sync; got:\n${driftedMsg}`);
 
-  // REQ-HRN-071 / REQ-HRN-179: removing each canonical rfc-reviewer source in fullModeTree fails naming the path and directing restoration + npm run agents:sync
+  // REQ-HRN-071 / REQ-HRN-186: removing each canonical rfc-reviewer source in fullModeTree fails naming the path and directing restoration + npm run agents:sync
   const makeFullSkill = (name: string): string => `---\nname: ${name}\ntarget-version: v0.0\ndescription: Skill ${name}.\n---\n\n# ${name}\n`;
   const canonicalSources: readonly { path: string; removePath: string }[] = [
     { path: 'agents/prompts/rfc-reviewer.md', removePath: 'agents/prompts/rfc-reviewer.md' },
@@ -3472,7 +3473,7 @@ test('REQ-HRN-250 REQ-HRN-253 requires compliance-verifier profile in full mode,
   assert.equal(overCliOut.includes(overBudgetDir), false, 'CLI --check warning must not leak absolute temp dir');
 });
 
-test('REQ-HRN-271 REQ-HRN-281 REQ-HRN-283 embeds compliance-verifier profile body across all four generated harness subagents and fails --check on omitted profile body', (t) => {
+test('REQ-HRN-188 REQ-HRN-189 REQ-HRN-283 embeds compliance-verifier profile body across all four generated harness subagents and fails --check on omitted profile body', (t) => {
   const codexConfig = fs.readFileSync(path.join(REPO_ROOT, 'agents/codex.json'), 'utf8');
   const dir = createFixtureRepo(
     t,
@@ -3500,10 +3501,10 @@ test('REQ-HRN-271 REQ-HRN-281 REQ-HRN-283 embeds compliance-verifier profile bod
   const mdTargets: readonly [string, RegExp][] = [
     [
       '.agents/agents/compliance-verifier.md',
-      /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, run_command, send_message\]\n---\n/,
+      /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, grep_search, run_command, invoke_subagent, send_message, run_workflow\]\n---\n/,
     ],
-    ['.claude/agents/compliance-verifier.md', /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\n---\n/],
-    ['.cursor/agents/compliance-verifier.md', /^---\nname: compliance-verifier\ndescription: .+\nmodel: inherit\nreadonly: false\n---\n/],
+    ['.claude/agents/compliance-verifier.md', /^---\nname: compliance-verifier\ndescription: .+\nmodel: opus\n---\n/],
+    ['.cursor/agents/compliance-verifier.md', /^---\nname: compliance-verifier\ndescription: .+\nreadonly: false\n---\n/],
   ];
 
   for (const [rel, frontmatterRe] of mdTargets) {

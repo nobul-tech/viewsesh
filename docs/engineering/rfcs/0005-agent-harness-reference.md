@@ -143,7 +143,7 @@ replacing REQ-HRN-275; RFC-0014 REQ-HRN-152 replacing RFC-0014 REQ-HRN-204).
   belong to planned RFC-0019 (Phase 9,
   [RFC-0005 S5](../../../rfcs/0005-agent-harness.md#sources)).
 - Should the Cursor `code-reviewer` subagent set `readonly: true`? Answered
-  by `D8efc-002` and RFC-0005 `REQ-HRN-183`: every generated subagent
+  by `D8efc-002` and RFC-0005 `REQ-HRN-187`: every generated subagent
   carries file-write permission, so the Cursor `code-reviewer` sets
   `readonly: false` and writes only its review record; the calling session
   checks the write scope before staging (RFC-0005,
@@ -535,12 +535,21 @@ From RFC-0005 Design, "Antigravity subagents":
 
 Before `v1.35`, `code-reviewer`, `compliance-verifier` and
 `rfc-reviewer` omitted `write_file` and `edit_file` (verified in probe 3b);
-`REQ-HRN-183` adds both to every generated Antigravity subagent
+`REQ-HRN-187` adds both to every generated Antigravity subagent
 ("Review-record writes"). In `agy` 1.5.28, `agy agents` omitted workspace
 subagents from its listing while `agy -p --agent <name>` and
 `invoke_subagent(TypeName="<name>")` loaded them cleanly (probes 3a to 3c);
 Antigravity custom subagent pass-worker dispatch adaptations from `#422` and
 `#432` live in `agents/skills/rfc-reviewer/SKILL.md`.
+
+The table of that section as `v1.35` held it, moved here by `v1.38`:
+
+| Subagent | Source prompt | `tools` allowlist | Profile appended |
+| ---------- | --------------- | ------------------- | ------------------ |
+| `doc-reviewer` | `agents/prompts/doc-reviewer.md` | `[read_file, write_file, edit_file, run_command, send_message]` | `agents/profiles/doc-reviewer.md` |
+| `code-reviewer` | `agents/prompts/code-reviewer.md` | `[read_file, write_file, edit_file, run_command, send_message]` | `agents/profiles/code-reviewer.md` |
+| `compliance-verifier` | `agents/prompts/compliance-verifier.md` | `[read_file, write_file, edit_file, run_command, send_message]` | `agents/profiles/compliance-verifier.md` (`D1062-007`) |
+| `rfc-reviewer` | `agents/prompts/rfc-reviewer.md` | `[read_file, write_file, edit_file, run_command, send_message, invoke_subagent]` | `agents/profiles/rfc-reviewer.md` |
 
 From RFC-0005 Design, "RFC summary" (as written, links rebased):
 

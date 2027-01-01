@@ -2,7 +2,7 @@
 rfc: "0020"
 status: Proposed
 created: "2026-12-13"
-version: "1.3"
+version: "1.4"
 target:
   - v0.0
   - v0.1
@@ -22,6 +22,15 @@ superseded_by: []
 
 Versions:
 
+- v1.4 (2027-01-01, session 2f16, `#475`) moves the `REQ-HRN-271`
+  and `REQ-HRN-281` citations of the tool restrictions and `subagents`
+  delivery to their successors `REQ-HRN-188` and `REQ-HRN-189`, a
+  citation cleanup (`D1062-001`) and one sentence brought in line with
+  `REQ-HRN-187` in each of those two places, reclassifies `subagents`
+  enforcement from `blocks` to `advises`, with the write-enabled lists
+  pending qualification (`#544`), and archives `v1.1` in `-history.md`
+  (`REQ-GOV-016`). All 10 `REQ-HAG-*` rows stay unchanged.
+
 - v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
   replaces the undefined `#274` requirement placeholder and unregistered
   feature ID with plain prose (`D1062-001`), aligns frontmatter `target`
@@ -34,27 +43,7 @@ Versions:
   `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 10 `REQ-HAG-*`
   rows stay unchanged.
 
-- v1.1 (2026-12-21, mission M6c72-003-rfc0020-antigravity for
-  M8326-006-native-harnesses): recovers RFC-0020 from `65ce-13-rfcs`
-  (`34f37b3e`) and reconciles it with merged Phase 7 (`RFC-0005` v1.27,
-  `RFC-0014` v1.11, `RFC-0017` v1.6 at `0e75f277`), Phase 8 hook contracts
-  (`RFC-0024` through `RFC-0035`), `D8326-003`/`D8326-004`, `#275` item 4 and
-  all ten `REQ-HAG-001` to `010` dispositions. Updates `## Design` to
-  `RFC-0017` v1.6's ten artifact categories (replacing `guides` with
-  `instructions`, documenting `area-rules` transition into `data` and
-  `area-context`, and adding `data` and `tools`), separates Antigravity App
-  2.0 and `agy` CLI evidence, credits Dec 18 checks on `257a7795` within
-  verified scope (noting the `#151` ingest-guidance probe failure), records
-  withdrawal of the Antigravity SDK approach (`Df9cf-034`), adds `hook-writer`
-  (`REQ-HRN-174`), aligns `REQ-HAG-002` to `004` with `REQ-HRN-160`/`164`
-  outcome precedence and dedicated quota issue title, keeps `REQ-HAG-007`,
-  `008` and `#310` shell reach strictly distinct, records `REQ-DLV-023` reach
-  prerequisites in `REQ-HAG-010`, and moves bulky non-normative matrices and
-  probe tables to
-  [0020-harness-antigravity-reference.md](../docs/engineering/rfcs/0020-harness-antigravity-reference.md)
-  (`REF-0020-01` to `03`).
-
-- Older versions (v1.0): see
+- Older versions (v1.0 to v1.1): see
   [version history](../docs/engineering/rfcs/0020-harness-antigravity-history.md#versions).
 
 ## Summary
@@ -241,12 +230,12 @@ Delegates and reviewers start through `invoke_subagent` (flat `TypeName`,
   blockers via `send_message` targeting the parent's `Conversation ID` (App
   2.0 probe `1d6c-1`). `SessionStart` hooks detect children via
   `conversationId !== rootConversationId` (`REQ-HRN-279`, `RFC-0024`).
-- **Tool restrictions and nesting**: Generated read-only reviewers
-  (`code-reviewer`, `compliance-verifier`) omit write/edit tools via explicit
-  `tools` lists (`REQ-HRN-271`, `283`); `hook-writer` (`REQ-HRN-174`) carries
-  its scoped tool set as the sole non-reviewer exception. `self` nesting is
-  verified through depth 10 on App 2.0 macOS (`f026-1`; depths above 10
-  untested).
+- **Tool restrictions and nesting**: Generated reviewers (`doc-reviewer`,
+  `code-reviewer`, `compliance-verifier`) and `hook-writer` (`REQ-HRN-174`)
+  list the eight-tool base set of `REQ-AGT-003` of RFC-0044 in
+  explicit `tools` lists, which includes `write_file` and `edit_file`
+  (`REQ-HRN-187`, `188`, `283`). `self` nesting is verified through depth
+  10 on App 2.0 macOS (`f026-1`; depths above 10 untested).
 - **Surface evidence**: CLI workspace subagent loading is verified on `agy`
   1.5.28 (40ff-1, probes 3a to 3c); 1.5.30 CLI child invocation remains
   unverified (canary s2 started no child; s3 hit quota). App 2.0 `self`,
@@ -334,14 +323,18 @@ comparisons live in `docs/engineering/harness-matrix.md` (`D65ce-008`).
 #### `subagents`
 
 - **Delivery**: `.agents/agents/doc-reviewer.md`, `code-reviewer.md`,
-  `compliance-verifier.md` (`REQ-HRN-271`, `281`, `283`) and the narrow
+  `compliance-verifier.md` (`REQ-HRN-188`, `189`, `283`) and the narrow
   non-reviewer exception `hook-writer.md` (`REQ-HRN-174`, `Df9cf-038`), each
   carrying YAML frontmatter (`name`, `description`, `model: inherit`, explicit
   `tools` allowlist), saved prompt and profile body, launched via
   `invoke_subagent` or `agy -p --agent`.
-- **Enforcement**: `blocks` (explicit `tools` lists omit write/edit tools for
-  read-only reviewers). **Verified**: CLI `agy` 1.5.28 (40ff-1, probe 3b);
-  `hook-writer` native launch pending v0.0 qualification on CLI and App 2.0.
+- **Enforcement**: `advises` (explicit `tools` lists grant `write_file` and
+  `edit_file`; each role's write boundary is a prompt instruction under
+  `REQ-HRN-187`). **Verified**: CLI `agy` 1.5.28 with a read-only reviewer
+  tool list (40ff-1, probe 3b); the write-enabled lists and `hook-writer`
+  remain `pending` native launch qualification on CLI (`REQ-AGT-004` of
+  RFC-0044, launch records on `#544`) and on App 2.0 (its own
+  interactive record, REF-0020-03).
   **Probe**: `REQ-HRN-156`, `REQ-HRN-174`.
 
 #### `skills`
@@ -543,7 +536,7 @@ Verification cases for `RFC-0020` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0020-harness-antigravity-history.md):
-  archived `RFC-0020` changelog entries (`v1.0`).
+  archived `RFC-0020` changelog entries (`v1.0` to `v1.1`).
 - [Reference](../docs/engineering/rfcs/0020-harness-antigravity-reference.md)
   (`REF-0020-01` to `03`): Phase 8 `-ag` hook bindings, `agy` 1.5.30 canary
   probe records and CLI vs App 2.0 surface evidence table.

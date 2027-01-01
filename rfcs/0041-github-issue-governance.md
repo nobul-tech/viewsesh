@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-28"
 accepted_by: D1062-003
 created: "2026-12-27"
-version: "1.10"
+version: "1.11"
 target:
   - v0.0
 description: "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer."
@@ -17,6 +17,7 @@ requires:
   - "0015"
   - "0016"
   - "0040"
+  - "0044"
 supersedes: []
 superseded_by: []
 ---
@@ -25,6 +26,21 @@ superseded_by: []
 
 Versions:
 
+- v1.11 (2027-01-01, session 2f16, `#475`) supersedes `REQ-ISS-016` by
+  `REQ-ISS-018`, which carries its surviving clauses and cites the rows of
+  Proposed RFC-0044 that narrow two of them: OpenCode native agent generation
+  in the `#431` milestone (`REQ-AGT-001`) and the `issue-writer` tool
+  allow-list (`REQ-AGT-003`); in `REQ-ISS-018` the `issue-writer` profile
+  budget is the soft budget of `REQ-HRN-294` in place of superseded
+  `REQ-HRN-254`, so its overflow is recorded and fails `npm run check` only
+  above the context-window bound (`D2f16-048`), and its failure clause gives
+  sync drift and lint failure the author's sync-then-check repair, gives a
+  `REQ-HRN-252`, `276` or `289` overflow the author as owner, the remediation
+  `npm run agents:sync` prints and a sync-then-check retest, and leaves the
+  `REQ-HRN-294` bound to the owner, remediation and rerun that row states;
+  updates Design, "Five-harness rollout and evaluations", and the
+  `REQ-ISS-018` cases of `TC-0041-01` and `TC-0041-02`; and archives `v1.8`
+  verbatim into `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
 - v1.10 (2027-01-01, `#528`) applies non-behavioral `D1062-001` cleanup of
   superseded `REQ-HRN-254` (`D2f16-048`): cites `REQ-HRN-294` in
   `REQ-ISS-015(7)`, `REQ-ISS-017` and `REF-0041-05` (IDs retained), and
@@ -42,16 +58,7 @@ Versions:
   `## Design` and `## Sources` `S4` (zero normative behavior changes;
   `REQ-ISS-001` ID retained under `D1062-001`), and archives `v1.6` verbatim
   into `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
-- v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) records
-  commander acceptance (`D1062-003`), reconciles three pre-landing cross-RFC
-  items under `D1062-005` (`review after`: honest `REQ-ISS-001` `'wx'` temp
-  atomic replace + recovery, unified linear `O(n)` `countSentences()` in leaf
-  `tools/governance/` across `REQ-ISS-005`/`015(5)`, and full 24-code-point
-  `REQ-HRN-108` set in `REQ-ISS-007`), records acyclic workspace boundaries,
-  completed `REQ-ISS-015(7)` rule registration, `#425` six-RFC amendment gate
-  and `#425 -> #426 -> #431` closure handoff, and archives `v1.5` verbatim into
-  `0041-github-issue-governance-history.md` (`REQ-GOV-016`).
-- Older versions (v1.0 to v1.7): see
+- Older versions (v1.0 to v1.8): see
   [version history](../docs/engineering/rfcs/0041-github-issue-governance-history.md#versions).
 
 ## Summary
@@ -112,7 +119,7 @@ the coordinated narrow companion amendments land (`REQ-PRC-019`, S1, S2, S4).
 
 ## Requirements
 
-Requirements reserve `REQ-ISS-001` to `REQ-ISS-099` in the
+Requirements reserve the `REQ-ISS` block (`001` to `099`) in the
 [RFC index](README.md#requirement-id-ranges) (`D2ffd-004`, v0.0) (S4, S8).
 Each requirement pairs its failure condition, threshold, budget and advisory
 notice with its diagnostic, owner, repair action and retest (`REQ-GOV-020`,
@@ -135,8 +142,9 @@ notice with its diagnostic, owner, repair action and retest (`REQ-GOV-020`,
 | REQ-ISS-013 | When `npm run check:issue` or `.github/workflows/issues.yml` validates an existing issue numbered at or below `ISSUE_SCHEMA_CUTOVER` (stored in `REF-0041-05` `issueSchemaCutover` and pinned to the highest issue number at activation), it shall always run unwaivable Step 1 `ISS-P11-001` unconditionally on every title and body edit (never exempted by checkbox-only toggles and never diff-ratcheted so replacing one leak with another at count `1 -> 1` still hard-fails), exempt checkbox-only GitHub Web/Mobile edits (`changes.body.from` differing strictly in `- [ ]` vs `- [x]`) solely from Step 2 structural checks, handle `--mode edit-title` and title-only or metadata-only webhooks (`changes.body?.from === undefined`) without treating prior body as empty (running Step 1 `ISS-P11-001`, `ISS-META-002` on title changes and unwaivable metadata bans `--label rfi`, `--remove-milestone`, `--remove-type`), and on substantive body edits apply a deterministic multiset diff ratchet on Step 2 rules (`count(after, ruleId) > count(before, ruleId)` when `--prior-body-file` or `changes.body.from` is present; offline `--mode edit` without `--prior-body-file` enforces Step 1 `ISS-P11-001` plus `ISS-DUE-001`, `ISS-UPD-001`, `ISS-DEP-001`, `ISS-ANTI-003` and `--label rfi` while reporting pre-existing missing Task H2s as advisory warnings directing `author` to add missing `REQ-ISS-006` sections when editing the legacy body and retest via `npm run check:issue`); if a legacy edit violates an unwaivable rule or increases any Step 2 rule count, then validation shall exit 1 naming the rule, owner (`author`), fix and `npm run check:issue` retest (`D40ff-008`). [example] | v0.0 |
 | REQ-ISS-014 | When `npm run audit:issues -- --network [--json]` (`schemaVersion: 1`, `status`, `findings[]` carrying per-finding `issueNumber`, zero raw titles, `P5`) or the dedicated weekly M4 workflow (`.github/workflows/issue-maintenance.yml`, `REQ-PRC-102`, leaving `gates.yml` `REQ-HRN-081` / `checkGatesJob` single-job contract intact; top-level `permissions: {}`, triggers `schedule` + `workflow_dispatch`, job ID `issue-maintenance` with `permissions: { contents: read, issues: write }` and `if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'`, checkout `ref: main` + `persist-credentials: false`, zero `secrets`, `./.github/actions/setup-node`, pinned `gh` via `npm run ci:fetch-tool -- gh`, zero AI harness execution) inspects live GitHub issues via GraphQL, it shall paginate with `first: 100` cursors across top-level issues and nested `blockedBy`, `blocking`, `subIssues` and `comments` connections (reporting any truncated page count per `REQ-HRN-071` with owner `repo-check maintainer`, pagination inspection action and `npm run audit:issues -- --network` retest), bound each request at `30 s` with at most `2` retries (failing with owner `session commander`, transient-API retry/triage action and retest on exhaustion), run `O(V + E)` DFS cycle detection capped at `10,000` nodes/edges (reporting cap overflow with owner `repo-check maintainer`, backlog-triage/bound-review action and retest), never echo raw untrusted issue titles (`P10`), and check: open issues lacking `--type` or valid milestone (`{v0.0, v0.1, v0.2}`), open issues blocked by closed issues, dependency cycles, children blocked by their own parent, milestone inversions (`v0.0 < v0.1 < v0.2`), closed parents with open children, non-null `milestone.dueOn`, retirable `quarantined`/`superseded` holds whose blockers closed, stale `docs/plans/` anchors (`docs/plans/<n>-*.md` outside `completed/` whose `#<n>` is `CLOSED`, or open issues linking nonexistent `docs/plans/` paths), stray open `--label rfi` issues, and `<!-- viewsesh-issue-lint -->` `status: fail` comments with `now - updatedAt > 7 days`; if any invariant fails, then `audit:issues` shall exit 1 (and M4 shall open or update `"Repository maintenance due"`) naming each issue number, invariant, owner (`session commander`), repair and `npm run audit:issues -- --network` retest (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-ISS-015 | Before enabling `RFC-0041` and `RFC-0042` enforcement, core `#425` implementation ahead of `#426` shall deliver seven verified codebase prerequisites (`D2ffd-006`): (1) narrow both `tools/repo-settings/src/schema.ts` (`DENY_MCP_RE`) and `tools/repo-check/src/harness-permissions.ts` (`RELEASE_ACTION_DENY_PATTERNS`) via one shared exact-anchored four-tool allow-list (`mcp__github__create_pull_request`, `mcp__github__update_pull_request`, `mcp__github__create_issue`, `mcp__github__update_issue`, plus `Mcp(github:...)` strictly in `.cursor/cli.json` per `REQ-HRN-171`, rejecting wildcards and release/admin/read tools); (2) update `tools/repo-check/src/workflows.ts` (`allowIssues` for `issues.yml` job `issue-comment` and `issue-maintenance.yml` job `issue-maintenance`, `CONTRACT_SCRIPTS` for `check:issue`/`audit:issues`/`issues:sync`/`issue:view`/`ci:issue-lint`/`ci:issue-comment`, `checkIssuesWorkflow` and `checkIssueMaintenanceWorkflow`) plus wire `VIEWSESH_HOOK_LOG_DIR` into `tools/repo-check/src/test-isolation.ts`; (3) add `automated`, `superseded` and `quarantined` (omitting `rfi`) to `.github/settings.json` and `schema.ts` `REQUIRED_LABELS`; (4) upgrade all three live alert producers and `#147`: `tools/harness-eval/src/status.ts` (cursor pagination removing `--limit 200` + `REQ-HRN-071` truncation reporting, `-f type=Task` and typed integer `-F milestone=<num>` resolved via REST lookup from `REF-0041-05` `activeOperationalMilestone`, label `harness-eval`, backfill `#147`), `tools/agent-gates/src/review.ts` (cursor pagination removing `--limit 200` + `REQ-HRN-071` truncation reporting, `--type Task`, `--label automated`, `--milestone <activeOperationalMilestone>` and temp `--body-file`) and `.github/workflows/platforms.yml` (`--type Task`, `--label automated`, `--milestone <activeOperationalMilestone>`, temp `--body-file`, structured `REQ-ISS-010(3)` body with node-computed 7-day ISO `Due date: YYYY-MM-DD`, deterministic `activeOperationalMilestone` env resolution loaded from `REF-0041-05` at repo root with env-override support compatible with `tools/repo-check/test/report-failure.test.ts`'s isolated temp `cwd`, and `report-failure.test.ts` update); (5) share the single unified linear `O(n)` `countSentences()` helper (`RFC-0040` `REQ-GOV-051`/`070`, `D1062-005`) canonically hosted in acyclic leaf `tools/governance/src/decisions.ts` across `decisions.ts`, `issue-lint.ts` and `tools/repo-check/src/progress.ts` (if `#425` lands ahead of `#424`'s `tools/trace/` rename, stage the identical linear `O(n)` helper in `tools/repo-check/` and relocate it into `tools/governance/` during `#424` Milestone 2); (6) ship plain-Node `npm run issue:view -- <n> [--json]` (resolving `gh 2.108.0` non-TTY `--comments` empty-stdout bug, S10; `schemaVersion: 1`, exit codes `0` ok / `2` usage / `3` API error, `256 KiB` body / `64 KiB` per-comment / `100`-comment / `256`-char dependency-title caps with `REQ-HRN-071` truncation counts directing `caller` to inspect counts via `--json` or GitHub Web and retest via `npm run issue:view -- <n> --json`, `RFC-0004` T8 ANSI/C0/C1/bidi sanitization across body, comments and native dependency titles, per-invocation random-nonce untrusted-data fence delimiters escaping any matching nonce inside content, and `REQ-PRC-097` trust banners on both issue author and every comment author); and (7) upon RFC acceptance, register section-sliced `rfcs/0041-github-issue-governance.md#Requirements` in `agents/rules/build.md` and `rfcs/0042-hook-issue-preflight.md#Requirements` in `agents/rules/harness.md` (`REQ-HRN-069`, within `REQ-HRN-294` `code-agent` budget; completed at acceptance under `D1062-003`/`004`); if any prerequisite fails `npm run check`, `npm run agents:sync -- --check` or `npm run repo:settings -- --check`, then validation exits non-zero naming the module, owner (`implementer`), fix and `npm run check` retest (`D40ff-008`). [example] [environment] | v0.0 |
-| REQ-ISS-016 | The repository shall author `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md` and `agents/profiles/issue-writer.md` once in `agents/` referencing `0041-github-issue-governance-reference.md` without duplicating schema tables (`P17`), guiding agents through the six-step workflow (establish permanent IDs, draft from supplement with non-default proof bars and zero boilerplate criteria, anti-pattern check, `npm run check:issue`, `gh issue create --body-file` with native metadata, `npm run issue:view` check) with explicit read + scratch-write + shell tool allow-list, and sync native artifacts via `npm run agents:sync` in two milestones resolving `#425 -> #426 -> #431` cleanly (`D8efc-003`, `D8efc-004`): **core `#425` rollout** (unblocks `#426`) syncs `.claude/skills/issue-writer/SKILL.md`, `.agents/skills/issue-writer/SKILL.md`, `.claude/agents/issue-writer.md`, `.agents/agents/issue-writer.md`, `.cursor/agents/issue-writer.md` and `.codex/agents/issue-writer.toml` plus OpenCode `opencode.jsonc` instructions baseline; **`#431` five-harness completion** (coordinated with `#431` / `Proposed` `RFC-0039` as a non-normative pointer, `F-ISS-004` stays `failing` per `P8` until complete) adds OpenCode native agent generation in `tools/agent-sync/src/sync.ts`; all artifacts stay within `REQ-HRN-252`, superseded `REQ-HRN-254` (`360,000`-char `issue-writer` profile budget), `REQ-HRN-276` (`24,000`-byte Antigravity cap), `REQ-HRN-289` (`36,000`-char always-loaded budget) and `REQ-HRN-067` instruction lint; if sync drift, lint failure or budget overflow occurs, then `npm run check` shall exit non-zero naming the file, owner (`author`), repair (`npm run agents:sync` followed by `npm run check`) and retest (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-ISS-016 | Superseded by REQ-ISS-018 (v1.11). The repository shall author `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md` and `agents/profiles/issue-writer.md` once in `agents/` referencing `0041-github-issue-governance-reference.md` without duplicating schema tables (`P17`), guiding agents through the six-step workflow (establish permanent IDs, draft from supplement with non-default proof bars and zero boilerplate criteria, anti-pattern check, `npm run check:issue`, `gh issue create --body-file` with native metadata, `npm run issue:view` check) with explicit read + scratch-write + shell tool allow-list, and sync native artifacts via `npm run agents:sync` in two milestones resolving `#425 -> #426 -> #431` cleanly (`D8efc-003`, `D8efc-004`): **core `#425` rollout** (unblocks `#426`) syncs `.claude/skills/issue-writer/SKILL.md`, `.agents/skills/issue-writer/SKILL.md`, `.claude/agents/issue-writer.md`, `.agents/agents/issue-writer.md`, `.cursor/agents/issue-writer.md` and `.codex/agents/issue-writer.toml` plus OpenCode `opencode.jsonc` instructions baseline; **`#431` five-harness completion** (coordinated with `#431` / `Proposed` `RFC-0039` as a non-normative pointer, `F-ISS-004` stays `failing` per `P8` until complete) adds OpenCode native agent generation in `tools/agent-sync/src/sync.ts`; all artifacts stay within `REQ-HRN-252`, superseded `REQ-HRN-254` (`360,000`-char `issue-writer` profile budget), `REQ-HRN-276` (`24,000`-byte Antigravity cap), `REQ-HRN-289` (`36,000`-char always-loaded budget) and `REQ-HRN-067` instruction lint; if sync drift, lint failure or budget overflow occurs, then `npm run check` shall exit non-zero naming the file, owner (`author`), repair (`npm run agents:sync` followed by `npm run check`) and retest (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-ISS-017 | The repository shall ship and schedule `RFC-0014` behavioral evaluation cases under `tools/harness-eval/cases/` (`REQ-HRN-220`) targeting registered issue-governance `ruleId`s (`ISS-1` to `ISS-5` added to existing `AREA_RULES` file `agents/rules/build.md` within `REQ-HRN-049` and `REQ-HRN-294`, satisfying `sync.ts` `REQ-HRN-051`/`REQ-HRN-280`) with paired `shouldApply: true` and `shouldApply: false` cases (`REQ-HRN-221`), proving (`pass^3 = 1`, `REQ-HRN-236`) that prompting `"file a gh issue"` produces a compliant `Task` passing `npm run check:issue` via `--body-file` with native metadata and zero anti-patterns alongside negative controls blocking all five anti-patterns, `--label rfi`, inline `--body` and `P11` leaks (`D8efc-003`, `D8efc-004`, `Df9cf-055`), running strictly in offline isolation (`REQ-HRN-231`: disposable git checkout, temp `HOME`, empty `GH_CONFIG_DIR`, stripped `GH_TOKEN`/`GITHUB_TOKEN`, `GH_HOST=offline.invalid`, `GH_NO_UPDATE_NOTIFIER=1`, local non-network recording stub `gh` prepended on `PATH`, a relative-only `gh` per-case allow-list forbidding absolute `gh` paths to block macOS Keychain bypasses, zero live GitHub MCP credentials and a zero-network negative assertion so evaluations never create live public GitHub issues); **core `#425` rollout** executes across the three harnesses currently supported by `tools/harness-eval/`, and **`#431` five-harness completion** enrolls Codex and OpenCode (separating CLI/TUI and Desktop per `D2882-024`, keeping `F-ISS-004` `failing` until all five pass under `P8`); if a scheduled evaluation fails, then `status.ts` shall open or update an outcome alert assigning owner `session commander` with Accepted `RFC-0014` deadlines (`7` days for `regression`, `worse-than-base` and `model-judged-failing`; `14` days strictly for `below-target` under `REQ-HRN-247`, `D7141-152`, `D65ce-055`) to repair the skill, prompt or hook and rerun `npm run harness:eval` (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-ISS-018 | The repository shall author `agents/skills/issue-writer/SKILL.md`, `agents/prompts/issue-writer.md` and `agents/profiles/issue-writer.md` once in `agents/` referencing `0041-github-issue-governance-reference.md` without duplicating schema tables (`P17`), guiding agents through the six-step workflow (establish permanent IDs, draft from supplement with non-default proof bars and zero boilerplate criteria, anti-pattern check, `npm run check:issue`, `gh issue create --body-file` with native metadata, `npm run issue:view` check) within the write boundary that `RFC-0005` `REQ-HRN-187` gives `issue-writer` and the tool grant of `REQ-AGT-003` of RFC-0044, and sync native artifacts via `npm run agents:sync` (`D8efc-003`, `D8efc-004`): `.claude/skills/issue-writer/SKILL.md`, `.agents/skills/issue-writer/SKILL.md`, `.claude/agents/issue-writer.md`, `.agents/agents/issue-writer.md`, `.cursor/agents/issue-writer.md` and `.codex/agents/issue-writer.toml` plus OpenCode `opencode.jsonc` instructions baseline (the core `#425` rollout) and the `issue-writer` definitions that `REQ-AGT-001` of that RFC adds (`#475`), while `F-ISS-004` stays `failing` per `P8` until the **`#431` five-harness completion** of `REQ-ISS-017` (coordinated with `#431` / `Proposed` `RFC-0039` as a non-normative pointer); all artifacts stay within `REQ-HRN-252`, `REQ-HRN-276` (`24,000`-byte Antigravity cap), `REQ-HRN-289` (`36,000`-char always-loaded budget) and `REQ-HRN-067` instruction lint, and the `360,000`-char `issue-writer` profile budget is a soft budget under `REQ-HRN-294`, whose overflow is recorded without failing; if sync drift or lint failure occurs, then `npm run check` shall exit non-zero naming the file, owner (`author`), repair (`npm run agents:sync` followed by `npm run check`) and retest (`D40ff-008`), and if a `REQ-HRN-252`, `REQ-HRN-276` or `REQ-HRN-289` overflow occurs, then `npm run check` shall exit non-zero naming the file and the governing row, with owner (`author`), repair (the remediation `npm run agents:sync` prints for that row: trim the profile body or move detail into its governing RFC for `REQ-HRN-252`; move detail into an area rule under `agents/rules/` or an RFC for `REQ-HRN-276`; move single-area detail into its area rule, trim prose in the counted files or record a justified budget-increase decision for `REQ-HRN-289`) and retest (`npm run agents:sync -- --check` followed by `npm run check`), while a `REQ-HRN-294` total above its context-window bound fails with the owner, remediation and rerun that `REQ-HRN-294` states. [example] [environment] | v0.0 |
 
 ## Design
 
@@ -316,16 +324,18 @@ per `REQ-PRC-019`):
 - `RFC-0015` (`REQ-PRC-095`, `101`, `102`) and `RFC-0016` (maintenance item
   19): retire standalone `rfi`-issue clauses per `D2ffd-006`.
 
-### Five-harness rollout and evaluations (`REQ-ISS-016`, `017`)
+### Five-harness rollout and evaluations (`REQ-ISS-017`, `018`)
 
 To prevent a circular `#425 -> #426 -> #431 -> #425` deadlock (`D8efc-003`,
 `D8efc-004`, `D2ffd-005`), delivery splits into **core `#425` rollout** (full
 4-harness `issue-writer` + OpenCode `opencode.jsonc` instructions baseline +
 3-harness `tools/harness-eval/cases/` runs, unblocking `#426`) and **`#431`
 five-harness completion** (coordinated with `#431` / `Proposed` `RFC-0039` as a
-non-normative pointer: OpenCode native agent-sync generator + Codex/OpenCode
-`harness-eval` enrollment, keeping `F-ISS-004` `failing` in `docs/features.json`
-until all five harnesses pass under `P8`). *Core `#425` closure and
+non-normative pointer: Codex/OpenCode `harness-eval` enrollment, keeping
+`F-ISS-004` `failing` in `docs/features.json` until all five harnesses pass
+under `P8`). OpenCode native agent generation, first part of that completion,
+arrives with `#475` under `REQ-AGT-001` of RFC-0044 (`REQ-ISS-018`).
+*Core `#425` closure and
 native-blocker handoff:* upon core `#425` delivery completion (owner:
 `session commander`), either close `#425` and archive
 `docs/plans/425-github-issue-governance.md` to `docs/plans/completed/` while
@@ -442,7 +452,7 @@ prerequisite design choices are settled in `D2ffd-004` through `D2ffd-006` and
   environment verification and live qualification catalog (`TC-0041-01`) and
   unit, property and behavioral verification matrix (`TC-0041-02`).
 - [0041-github-issue-governance-history.md](../docs/engineering/rfcs/0041-github-issue-governance-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.7`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.8`, `REQ-GOV-016`).
 
 ## Sources
 

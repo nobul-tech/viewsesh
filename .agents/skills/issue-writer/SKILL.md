@@ -8,7 +8,7 @@ description: "Use when drafting, validating, updating or filing viewsesh GitHub 
 
 Canonical workflow for drafting, validating, and publishing viewsesh GitHub
 issues under [RFC-0041](../../../rfcs/0041-github-issue-governance.md)
-(`REQ-ISS-016`, `D2ffd-006`) and
+(`REQ-ISS-018`, `D2ffd-006`) and
 [RFC-0042](../../../rfcs/0042-hook-issue-preflight.md), paired with
 [agents/profiles/issue-writer.md](../../../agents/profiles/issue-writer.md)
 (context profile) and
@@ -23,11 +23,12 @@ as the single source for `Task` layout (`REF-0041-03`), automated alerts
 
 Use your file-read tool (such as `read_file` or `Read`) to inspect governing
 specs, file-write and edit tools (`write_file`/`edit_file` or `Write`/`Edit`)
-strictly inside your session scratch directory to stage draft bodies, and your
-shell tool (`run_command` or `Bash`) to run `npm run check:issue`, `gh issue`,
-and `npm run issue:view`. Keep tracked repository files unchanged while
-authoring issues and route all GitHub mutations through single-command `gh`
-invocations rather than GitHub MCP issue-write tools (`REQ-HOK-606`).
+strictly inside your session scratch directory (`REQ-HRN-187`) to stage draft
+bodies, and your shell tool (`run_command` or `Bash`) to run
+`npm run check:issue`, `gh issue`, and `npm run issue:view`. Keep tracked
+repository files unchanged while authoring issues and route all GitHub
+mutations through single-command `gh` invocations rather than GitHub MCP
+issue-write tools (`REQ-HOK-606`).
 
 ## Six-step workflow
 

@@ -4,11 +4,30 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.10`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.11`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.11 (2026-12-30, mission M1187-001-rfc0040-and-d1062-008) supersedes
+  `REQ-GOV-081` -> `REQ-GOV-087`, `REQ-GOV-082` -> `REQ-GOV-088`,
+  `REQ-GOV-083` -> `REQ-GOV-089` and `REQ-GOV-084` -> `REQ-GOV-094`
+  (`D1062-008`, `#454`, `REQ-GOV-026`) adding flat single-level
+  `^docs/engineering/tool-evaluations/[^/]+\.md$` snapshots (pure path-based
+  matching, case-insensitive ASCII basename exclusions `readme.md`,
+  `agents.md` and `claude.md` across both `tool-evaluations/` and `research/`,
+  and `caseSensitive: true` on-disk case validation for explicit `check:refs`
+  targets) to `isImmutableArchive`; retains `REQ-GOV-085` as a logged
+  `REQ-GOV-026`/`D1062-001` non-behavioral reference cleanup (`081`->`087`,
+  `084`->`094`, `082`->`088`, `083`->`089`); pins leading-clause
+  `requirements[id].superseded_by` extraction in Governance index schema;
+  updates `## Requirements`, `## Design`, `## Alternatives`, `## Security and
+  privacy`, `## Test plan`, `## Supplements`, `## Sources`,
+  `0040-governance-lifecycle-test-plan.md` (per-row `REQ-GOV-029` negative
+  controls and `REQ-BLD-236` seeding clauses),
+  `0040-governance-lifecycle-examples.md`, `rfcs/README.md` and
+  `docs/features.json` (`F-GOV-003`); and archives `v1.8` in
+  `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
 - v1.10 (2026-12-29, mission Mdc3a-002-rfcs-0036-0040-0041-cleanup) applies
   non-behavioral `check:refs` lineage-syntax cleanup on superseded `F-HRN-258`
   and `REQ-HRN-258`–`260` citations in Design and Security and privacy
