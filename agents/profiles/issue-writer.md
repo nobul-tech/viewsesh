@@ -18,7 +18,7 @@ budget: 360000
 # Context profile: issue-writer
 
 Use this reading set when authoring or updating viewsesh GitHub issues across
-all supported harnesses (`REQ-ISS-016`, `D2ffd-006`).
+all supported harnesses (`REQ-ISS-018`, `D2ffd-006`).
 
 - **Always loaded and hook layer:** Start from root guides (`AGENTS.md`),
   design principles (`P10`, `P11`, `P16`, `P17`, `P21`, `P25`) and

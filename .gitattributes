@@ -19,6 +19,8 @@ fixtures/synthetic/** -text
 .codex/rules/viewsesh.rules linguist-generated=true
 .cursor/agents/** linguist-generated=true
 .cursor/rules/** linguist-generated=true
+.grok/agents/** linguist-generated=true
+.opencode/agents/** linguist-generated=true
 REVIEW.md linguist-generated=true
 docs/engineering/rule-checks.md linguist-generated=true
 docs/engineering/context-profiles.md linguist-generated=true

@@ -157,19 +157,28 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `#503` and `#541` hold the merge-base decision check, the Node and Python
     advisory databases and the cover check for record-path packages.
   - [#528](https://github.com/nobul-tech/viewsesh/issues/528) in
-    [#554](https://github.com/nobul-tech/viewsesh/pull/554) (open, held for
-    the commander's merge; squash SHA once merged): `D2f16-048` makes
-    profile budgets and summary caps soft limits; `npm run agents:sync` and
-    `npm run governance:sync` record each overflow, and only a profile over
-    the 1,750,000-character context-window bound fails (RFC-0005
-    `REQ-HRN-294` to `296`, RFC-0040 `REQ-GOV-077` to `079`). `F-HRN-294` and
-    `F-GOV-005` move to `passing`.
-  - [#518](https://github.com/nobul-tech/viewsesh/issues/518) (PR open, held
-    for the commander's merge; squash SHA once merged): `agents/rules/rfcs.md`
-    points agents to `REQ-GOV-028` and `REQ-GOV-053` for the feature
-    lifecycle, and the failing features `F-GOV-001`, `F-GOV-004`,
-    `F-PRC-095`, `F-DLV-060` and `F-BLD-220` now name open Tasks (`#556`,
-    `#557`, `#241`, `#316`, `#354`) in place of `#424` and `#518`.
+    [#554](https://github.com/nobul-tech/viewsesh/pull/554) (squash
+    `f26c18f4`): `D2f16-048` makes profile budgets and summary caps soft
+    limits; `npm run agents:sync` and `npm run governance:sync` record each
+    overflow, and only a profile over the 1,750,000-character context-window
+    bound fails (RFC-0005 `REQ-HRN-294` to `296`, RFC-0040 `REQ-GOV-077` to
+    `079`). `F-HRN-294` and `F-GOV-005` move to `passing`.
+  - [#518](https://github.com/nobul-tech/viewsesh/issues/518) in
+    [#561](https://github.com/nobul-tech/viewsesh/pull/561) (squash
+    `7109f701`): `agents/rules/rfcs.md` points agents to `REQ-GOV-028` and
+    `REQ-GOV-053` for the feature lifecycle, and the failing features
+    `F-GOV-001`, `F-GOV-004`, `F-PRC-095`, `F-DLV-060` and `F-BLD-220` now
+    name open Tasks (`#556`, `#557`, `#241`, `#316`, `#354`) in place of
+    `#424` and `#518`.
+  - [#475](https://github.com/nobul-tech/viewsesh/issues/475), first part,
+    in [#565](https://github.com/nobul-tech/viewsesh/pull/565) (open, held
+    for the commander's merge):
+    RFC-0044, accepted under `D2f16-049`, defines the roster of agent types,
+    and `npm run agents:sync` generates every roster type on all five
+    harnesses with all tools and the decided models. New rows of RFC-0005
+    and RFC-0041 supersede the agent-generation rows RFC-0044 narrows. The
+    held launch tests keep `#475` open, and `F-AGT-004` stays `failing` on
+    `#544`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that
@@ -364,6 +373,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
     (`RFC-0007`).
   - [#457](https://github.com/nobul-tech/viewsesh/pull/457) (`5fcdd272`, part
     of [#425](https://github.com/nobul-tech/viewsesh/issues/425);
+    <!-- check-refs-allow: REQ-ISS-016 — history as merged -->
     `RFC-0041` `REQ-ISS-001`–`017`, `RFC-0042` `REQ-HOK-600`–`610`,
     `D1062-003`–`005`; [plan #425](plans/425-github-issue-governance.md)):
     implemented generated `.github/ISSUE_TEMPLATE/` web forms and
@@ -426,6 +436,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
   - Durable review persistence and review-report linting
     ([#426](https://github.com/nobul-tech/viewsesh/issues/426), `D8efc-002`,
     `D1062-001`; `RFC-0000` `REQ-GOV-030`–`034`, `RFC-0005`
+    <!-- check-refs-allow: REQ-HRN-183 — history as merged -->
     `REQ-HRN-183`–`184`): added unified `docs/engineering/reviews/` layout and
     single-source [RRR-TEMPLATE.md](engineering/reviews/RRR-TEMPLATE.md),
     implemented `tools/repo-check/src/review-reports.ts` (`check:review`;
@@ -437,6 +448,7 @@ permissions and `check:review`/`audit:reviews` (`D8efc-002`, `D1062-001`).
     field against committed `<head>`/`root` reports in `pr-body.ts` and
     `pr-review-check.ts` without echoing raw PR text, added
     `review-reports.ts` to `pr-preflight.ts`, and mapped `REQ-GOV-030`–`034`
+    <!-- check-refs-allow: REQ-HRN-183 — history as merged -->
     into `F-GOV-002` and `REQ-HRN-183`–`184` into `F-HRN-179` (kept `failing`
     per `P8`; open proofs in [features.json](features.json)).
 - **Next:**

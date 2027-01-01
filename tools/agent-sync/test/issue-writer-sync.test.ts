@@ -1,4 +1,4 @@
-// Tests for RFC-0041 REQ-ISS-016: canonical issue-writer skill, prompt, and
+// Tests for RFC-0041 REQ-ISS-018: canonical issue-writer skill, prompt, and
 // profile in agents/, ISS-1..ISS-5 area-rule registration in build.md,
 // issue-preflight guidance in harness.md, four-harness agent-sync generation,
 // OpenCode opencode.jsonc instructions baseline, and context/instruction caps.
@@ -12,6 +12,7 @@ import { type TestContext, test } from 'node:test';
 import { lintSkills } from '../../harness-eval/src/eval.ts';
 import { checkInstructionText, loadAllowList } from '../../md-lint/src/instructions.ts';
 import { runSync } from '../src/sync.ts';
+import { withFixtureRoster } from './fixture-roster.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const SYNC_SCRIPT = path.resolve(import.meta.dirname, '..', 'src', 'sync.ts');
@@ -28,7 +29,7 @@ description: Independent review of one Markdown file.
 
 Review one Markdown file and return a verdict.
 
-Edit only the file under review (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Edit only the file under review (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const CODE_REVIEWER_PROMPT = `---
@@ -40,7 +41,7 @@ description: Independent, read-only review of one change.
 
 Review the diff and tests without editing files.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const COMPLIANCE_VERIFIER_PROMPT = `---
@@ -52,7 +53,7 @@ description: Independent, read-only compliance check against RFCs and decisions.
 
 Verify compliance with RFCs, settled decisions and design principles.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const RFC_WRITER_PROMPT = `---
@@ -74,7 +75,7 @@ description: Independent, read-only RFC review orchestrator.
 
 Orchestrate isolated Pass 0 and Passes 1 to 4 without editing files.
 
-Write only review records (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write only review records (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const ISSUE_WRITER_PROMPT_FIXTURE = `---
@@ -86,7 +87,7 @@ description: Author, validate and file compliant viewsesh GitHub issues under RF
 
 Draft and validate issues from docs/engineering/rfcs/0041-github-issue-governance-reference.md via npm run check:issue and gh issue create --body-file.
 
-Write issue bodies in scratch (\`REQ-HRN-183\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
+Write issue bodies in scratch (\`REQ-HRN-187\`); leave \`git add\`, \`commit\` and \`push\` to the calling session or mission.
 `;
 
 const ISSUE_WRITER_PROFILE_FIXTURE = `---
@@ -141,7 +142,7 @@ Start sessions at the repository root.
 `;
 
 const ALL_AREAS: readonly (readonly [string, readonly string[], string])[] = [
-  ['ingest', ['packages/core/src/adapters/**'], 'REQ-ISS-016'],
+  ['ingest', ['packages/core/src/adapters/**'], 'REQ-ISS-018'],
   ['store', ['packages/core/src/store/**'], 'unenforced'],
   ['rfcs', ['rfcs/**', 'docs/engineering/rfcs/**'], 'review'],
   ...[
@@ -156,7 +157,7 @@ const ALL_AREAS: readonly (readonly [string, readonly string[], string])[] = [
     ['build', 'tools/repo-check/**'],
     ['harness', 'tools/agent-sync/**'],
     ['tests', 'fixtures/**'],
-  ].map(([n, g]): readonly [string, readonly string[], string] => [n, [g], 'REQ-ISS-016']),
+  ].map(([n, g]): readonly [string, readonly string[], string] => [n, [g], 'REQ-ISS-018']),
 ];
 
 function stripJsonc(raw: string): string {
@@ -211,7 +212,7 @@ function splitFrontmatter(raw: string): { fm: string; body: string } {
 function createFixtureRepo(t: TestContext, files: Tree): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-issue-writer-sync-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
-  for (const [rel, content] of Object.entries(files)) {
+  for (const [rel, content] of Object.entries(withFixtureRoster(files))) {
     const abs = path.join(dir, ...rel.split('/'));
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content, 'utf8');
@@ -243,7 +244,7 @@ function makeFullModeWithRfc0041Tree(overrides: Tree = {}): Tree {
     return `---\ndescription: Rule ${name}.\npaths:\n${y}\nrfcs:\n  - "rfcs/0041-github-issue-governance.md"\ndecisions:\n  - "D7141-010"\nprinciples:\n  - "P1"\nread-first: []\ninvariants:\n  - id: ${JSON.stringify(`INV-${name.toUpperCase()}`)}\n    rule: "Hold ${name}."\n    check: ${JSON.stringify(check)}\n---\n\n# ${name}\n\nFollow the RFC.\n`;
   };
   const files: Tree = {
-    'agents/hard-rules.json': `${JSON.stringify([{ id: 'HR-1', sentence: 'Commit only synthetic fixtures; real transcripts stay local (D7141-010).', check: 'REQ-ISS-016' }], null, 2)}\n`,
+    'agents/hard-rules.json': `${JSON.stringify([{ id: 'HR-1', sentence: 'Commit only synthetic fixtures; real transcripts stay local (D7141-010).', check: 'REQ-ISS-018' }], null, 2)}\n`,
     'docs/decisions.md':
       '# Decisions\n\n| ID | Decision | Date | By | Source |\n| --- | --- | --- | --- | --- |\n| D7141-010 | Synthetic only. | 2026-12-08 | commander | s1 |\n',
     'docs/engineering/rfc-index.json': `${JSON.stringify(
@@ -265,7 +266,7 @@ function makeFullModeWithRfc0041Tree(overrides: Tree = {}): Tree {
             title: 'GitHub issue governance',
             version: '1.0',
             requirements_by_domain: {
-              ISS: { active: 1, active_ranges: ['016'], superseded: 0, superseded_ids: [] },
+              ISS: { active: 1, active_ranges: ['018'], superseded: 0, superseded_ids: [] },
             },
           },
         ],
@@ -275,7 +276,7 @@ function makeFullModeWithRfc0041Tree(overrides: Tree = {}): Tree {
     )}\n`,
     'rfcs/0000-rfc-process.md': '# RFC-0000: Process\n\n- Status: Accepted\n\n## Summary\n\nProcess.\n',
     'rfcs/0041-github-issue-governance.md':
-      '# RFC-0041: GitHub issue governance\n\n- Status: Accepted\n\n## Summary\n\nIssue governance.\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-ISS-016 | Sync issue-writer. |\n',
+      '# RFC-0041: GitHub issue governance\n\n- Status: Accepted\n\n## Summary\n\nIssue governance.\n\n## Requirements\n\n| ID | Requirement (EARS) |\n| --- | --- |\n| REQ-ISS-018 | Sync issue-writer. |\n',
     'rfcs/README.md':
       '# RFCs\n\n| RFC | Title | Status |\n| --- | --- | --- |\n| [0000](0000-rfc-process.md) | Process | Accepted |\n| [0041](0041-github-issue-governance.md) | Issue governance | Accepted |\n',
     'agents/skills/verify/SKILL.md': makeSkill('verify'),
@@ -306,7 +307,7 @@ function readRel(dir: string, rel: string): string {
   return fs.readFileSync(full, 'utf8');
 }
 
-test('REQ-ISS-016 canonical issue-writer skill, prompt, and profile exist with six-step workflow, tool allow-list, single-source reference, and budget/instruction compliance', () => {
+test('REQ-ISS-018 canonical issue-writer skill, prompt, and profile exist with six-step workflow, tool allow-list, single-source reference, and budget/instruction compliance', () => {
   const skillRel = 'agents/skills/issue-writer/SKILL.md';
   const promptRel = 'agents/prompts/issue-writer.md';
   const profileRel = 'agents/profiles/issue-writer.md';
@@ -336,7 +337,7 @@ test('REQ-ISS-016 canonical issue-writer skill, prompt, and profile exist with s
   assert.equal(skillText.includes('| Generated path |'), false, 'issue-writer skill must not duplicate REF-0041-01 web-form table');
   assert.equal(skillText.includes('"issueSchemaCutover"'), false, 'issue-writer skill must not duplicate REF-0041-05 JSON schema');
 
-  // Six-step workflow coverage (REQ-ISS-016).
+  // Six-step workflow coverage (REQ-ISS-018).
   assert.match(skillText, /permanent ID/i, 'skill step 1 must cover establishing permanent IDs');
   assert.match(skillText, /\[property\]|\[environment\]|proof bar/i, 'skill step 2 must cover non-default proof bars');
   assert.match(skillText, /anti-pattern|ISS-1|ISS-5/i, 'skill step 3 must cover anti-pattern check');
@@ -351,7 +352,7 @@ test('REQ-ISS-016 canonical issue-writer skill, prompt, and profile exist with s
   assert.match(promptParts.fm, /^name:\s*issue-writer$/m, 'prompt frontmatter name must be issue-writer');
   assert.match(promptParts.fm, /^description:\s*\S/m, 'prompt frontmatter must define description');
   assert.ok(promptText.includes('0041-github-issue-governance-reference.md'), 'prompt must reference canonical supplement');
-  assert.ok(promptText.includes('REQ-ISS-016'), 'prompt must cite REQ-ISS-016');
+  assert.ok(promptText.includes('REQ-ISS-018'), 'prompt must cite REQ-ISS-018');
   assert.ok(promptText.includes('npm run check:issue'), 'prompt must direct running npm run check:issue');
   assert.ok(promptText.includes('npm run issue:view'), 'prompt must direct verifying via npm run issue:view');
   assert.match(promptText, /scratch/i, 'prompt must state scratch-write discipline');
@@ -393,7 +394,7 @@ test('REQ-ISS-016 canonical issue-writer skill, prompt, and profile exist with s
     assert.deepEqual(findings, [], `expected zero lint:instructions findings in ${rel}; got ${JSON.stringify(findings)}`);
   }
 
-  // OpenCode opencode.jsonc instructions baseline + preserved MCP denies (REQ-ISS-016).
+  // OpenCode opencode.jsonc instructions baseline + preserved MCP denies (REQ-ISS-018).
   const openCodeRaw = readRel(REPO_ROOT, 'opencode.jsonc');
   const openCode = JSON.parse(stripJsonc(openCodeRaw)) as { instructions?: unknown; permission?: Record<string, unknown> };
   assert.ok(Array.isArray(openCode.instructions), 'opencode.jsonc must have an instructions array');
@@ -407,7 +408,7 @@ test('REQ-ISS-016 canonical issue-writer skill, prompt, and profile exist with s
   assert.equal(openCode.permission?.mcp__github__update_issue, 'deny', 'opencode.jsonc must preserve update_issue deny');
 });
 
-test('REQ-ISS-016 runSync generates four-harness issue-writer agents and skills, preserves minimal fixture compatibility, and enforces drift and missing-source checks', (t) => {
+test('REQ-ISS-018 runSync generates four-harness issue-writer agents and skills, preserves minimal fixture compatibility, and enforces drift and missing-source checks', (t) => {
   // 1. Minimal non-fullMode fixture tree without issue-writer sources stays green.
   const minimalDir = createFixtureRepo(t, baseTree());
   const minimalRes = runSync(minimalDir, { check: false });
@@ -444,19 +445,19 @@ test('REQ-ISS-016 runSync generates four-harness issue-writer agents and skills,
   assert.equal(readRel(syncDir, '.agents/skills/issue-writer/SKILL.md'), ISSUE_WRITER_SKILL_FIXTURE);
 
   const claudeAgent = readRel(syncDir, '.claude/agents/issue-writer.md');
-  assert.match(claudeAgent, /^---\nname: issue-writer\ndescription: .+\nmodel: inherit\n---\n/);
+  assert.match(claudeAgent, /^---\nname: issue-writer\ndescription: .+\nmodel: opus\n---\n/);
   assert.equal(claudeAgent.includes('disallowedTools:'), false, 'Claude issue-writer needs scratch-write access (no disallowedTools)');
   assert.ok(claudeAgent.includes('## Context profile: issue-writer'), 'Claude issue-writer embeds demoted profile body');
   assert.equal(claudeAgent.includes('budget: 360000'), false, 'Claude issue-writer strips profile frontmatter');
 
   const cursorAgent = readRel(syncDir, '.cursor/agents/issue-writer.md');
-  assert.match(cursorAgent, /^---\nname: issue-writer\ndescription: .+\nmodel: inherit\nreadonly: false\n---\n/);
+  assert.match(cursorAgent, /^---\nname: issue-writer\ndescription: .+\nreadonly: false\n---\n/);
   assert.ok(cursorAgent.includes('## Context profile: issue-writer'), 'Cursor issue-writer embeds demoted profile body');
 
   const agyAgent = readRel(syncDir, '.agents/agents/issue-writer.md');
   assert.match(
     agyAgent,
-    /^---\nname: issue-writer\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, run_command, send_message\]\n---\n/,
+    /^---\nname: issue-writer\ndescription: .+\nmodel: inherit\ntools: \[read_file, write_file, edit_file, grep_search, run_command, invoke_subagent, send_message, run_workflow\]\n---\n/,
   );
   assert.ok(agyAgent.includes('## Context profile: issue-writer'), 'Antigravity issue-writer embeds demoted profile body');
 
@@ -494,14 +495,14 @@ test('REQ-ISS-016 runSync generates four-harness issue-writer agents and skills,
     const missing = runSync(fullDir, { check: true });
     assert.equal(missing.ok, false, `--check must fail when ${src.rel} is removed`);
     const msg = missing.errors.join('\n');
-    assert.ok(msg.includes('REQ-ISS-016'), `missing-source error must cite REQ-ISS-016; got:\n${msg}`);
+    assert.ok(msg.includes('REQ-ISS-018'), `missing-source error must cite REQ-ISS-018; got:\n${msg}`);
     assert.ok(msg.includes(src.rel), `missing-source error must name ${src.rel}; got:\n${msg}`);
     assert.match(msg, /author/i, `missing-source error must name owner author; got:\n${msg}`);
     assert.ok(msg.includes('npm run agents:sync'), `missing-source error must direct npm run agents:sync; got:\n${msg}`);
   }
 });
 
-test('REQ-ISS-016 environment: real CLI agents:sync --check and lint:instructions verify live four-harness issue-writer artifacts, opencode.jsonc baseline, and all context caps', () => {
+test('REQ-ISS-018 environment: real CLI agents:sync --check and lint:instructions verify live four-harness issue-writer artifacts, opencode.jsonc baseline, and all context caps', () => {
   const expectedGenerated = [
     '.claude/skills/issue-writer/SKILL.md',
     '.agents/skills/issue-writer/SKILL.md',

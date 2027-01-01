@@ -2,9 +2,9 @@
 
 viewsesh is a cross-platform desktop viewer for AI coding-agent transcripts
 with per-line provenance for legal use. This is the canonical agent guide;
-`CLAUDE.md`, `.claude/`, `.cursor/`, `.agents/` and `.codex/` only add to it.
-
-Read the design principles in full at session start (D7141-048).
+`CLAUDE.md`, `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/` and
+`.opencode/` only add to it. Read the design principles in full at session
+start (D7141-048).
 
 @docs/design-principles.md
 
@@ -73,7 +73,7 @@ Multi-session work uses `docs/progress.md` Entry 0, GitHub issues, and
 | `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author-login <login>` | Build a squash message (`--author jose@nobul.tech`, D7141-104, D40ff-004); check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |
 | `npm run guard -- --staged` | Corpus guard over the staged files; `lefthook` `pre-commit` runs it; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
-| `npm run agents:sync` | Regenerate `.claude/`, `.cursor/`, `.agents/` and `.codex/` files from `agents/` |
+| `npm run agents:sync` | Regenerate `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/` and `.opencode/` files from `agents/` |
 | `npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` | Compile derived governance indexes (`active-decisions.md`, `governance-index.json`, `rfc-index.json`, `rfc-summary.md`) and verify reference integrity ([RFC-0040](rfcs/0040-governance-lifecycle.md)) |
 | `npm run --silent rfc -- <N>` (`--toc`, `--section`, `--req`, `--reqs --active`) | Slice an RFC header, table of contents, section or requirement rows without loading whole `rfcs/*.md` files (D8326-005, D1062-007) |
 | `npm run lint:md` | markdownlint, then `lint:dupes` (sentences repeated across files) |
@@ -114,8 +114,8 @@ See [feature status](docs/features.json) for implemented commands and paths.
   admissibility and forensic soundness to those who judge them (D7141-038).
 - Add a dependency only with a tool evaluation in its PR
   ([records](docs/engineering/tool-evaluations/README.md)).
-- Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/`
-  through their source: edit `agents/` and run `npm run agents:sync`.
+- Edit `agents/` and run `npm run agents:sync` to change generated files in
+  `.claude/`, `.cursor/`, `.grok/`, `.agents/`, `.codex/` and `.opencode/`.
 - Write code in TypeScript, run by Node; independent test oracles may be
   Python 3 with the standard library only. Other allowed code is limited to
   pre-Node `.sh`/`.ps1` bootstrap twins, allow-listed tool-required JS and

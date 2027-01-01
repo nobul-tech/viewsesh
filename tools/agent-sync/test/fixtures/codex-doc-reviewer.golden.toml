@@ -1,4 +1,4 @@
 # Generated from agents/prompts/doc-reviewer.md by npm run agents:sync.
 name = "doc-reviewer"
 description = "Review as doc-reviewer."
-developer_instructions = "Prompt for doc-reviewer.\n\nWrite only review records (`REQ-HRN-183`); leave `git add`, `commit` and `push` to the calling session or mission.\n\nProfile for doc-reviewer.\n"
+developer_instructions = "Prompt for doc-reviewer.\n\nWrite only review records (`REQ-HRN-187`); leave `git add`, `commit` and `push` to the calling session or mission.\n\nProfile for doc-reviewer.\n"
