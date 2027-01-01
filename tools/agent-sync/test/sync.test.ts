@@ -647,7 +647,7 @@ No history link here.
 });
 
 // REQ-HRN-289: always-loaded 36,000-character soft budget across all three harnesses
-// (supersedes REQ-HRN-275's 24,000; D65ce-011). The principles fixture is 18,000
+// (supersedes REQ-HRN-275's 24,000; D2f16-048). The principles fixture is 18,000
 // characters so every generated .agents/rules/*.md file stays under REQ-HRN-276's
 // 24,000-byte cap and only the always-loaded budget decides each result.
 
@@ -1079,6 +1079,13 @@ function assertFail(r: { ok: boolean; errors: string[] }, label: string, needles
 const syncTree = (t: TestContext, files: Tree, check = false) => runSync(createFixtureRepo(t, files), { check });
 const failTree = (t: TestContext, files: Tree, label: string, needles: readonly (string | RegExp)[]): void => assertFail(syncTree(t, files), label, needles);
 
+/** A soft limit (REQ-HRN-294, REQ-HRN-296): the run passes and one warning line holds every needle. */
+function assertWarn(r: { ok: boolean; errors: string[]; warnings: string[] }, label: string, needles: readonly (string | RegExp)[]): void {
+  assert.equal(r.ok, true, `${label}: expected exit 0 under a soft limit; errors:\n${r.errors.join('\n')}`);
+  const hits = r.warnings.filter((w) => needles.every((n) => (typeof n === 'string' ? w.includes(n) : n.test(w))));
+  assert.equal(hits.length, 1, `${label}: expected one warning line holding ${needles.map(String).join(', ')}; got:\n${r.warnings.join('\n')}`);
+}
+
 test('REQ-HRN-043 fails and names the rule when a source path pattern contains a brace expansion', (t) => {
   const rule = '---\ndescription: Brace.\npaths:\n  - "packages/{core,cli}/**"\n---\n\n# Brace\n';
   failTree(t, baseTree({ 'agents/rules/brace.md': rule }), 'brace expansion', ['REQ-HRN-043', 'agents/rules/brace.md']);
@@ -1294,7 +1301,7 @@ test('REQ-HRN-066 fails naming any generated file not marked linguist-generated=
   failTree(t, badTree, 'incomplete .gitattributes', ['REQ-HRN-066', '.cursor/rules/design-principles.mdc', 'docs/traceability.md']);
 });
 
-test('REQ-HRN-250 REQ-HRN-251 REQ-HRN-252 REQ-HRN-253 REQ-HRN-254 validates the 7 profiles, generates context-profiles.md, and enforces budgets', (t) => {
+test('REQ-HRN-250 REQ-HRN-251 REQ-HRN-252 REQ-HRN-253 validates the 7 profiles, generates context-profiles.md, and reports totals over budget as warnings', (t) => {
   const dir = createFixtureRepo(t, fullProfilesTree());
   assert.equal(runSync(dir, { check: false }).ok, true, 'valid 7-profile tree passes');
   assert.equal(fs.existsSync(path.join(dir, 'docs/engineering/context-profiles.md')), true, 'generates context-profiles.md');
@@ -1328,12 +1335,12 @@ test('REQ-HRN-250 REQ-HRN-251 REQ-HRN-252 REQ-HRN-253 REQ-HRN-254 validates the 
   const decLen = FIXTURE_DECISIONS.length;
   const scTree = (b: number) => fullProfilesTree({ 'agents/profiles/session-commander.md': makeProfile('session-commander', ['docs/decisions.md'], [], b) });
   assert.equal(syncTree(t, scTree(decLen)).ok, true, 'exact profile budget passes');
-  failTree(t, scTree(decLen - 1), 'over profile budget', ['REQ-HRN-254', 'docs/decisions.md', String(decLen), /move|scope|raise/i]);
+  assertWarn(syncTree(t, scTree(decLen - 1)), 'over profile budget', ['REQ-HRN-294', 'session-commander', String(decLen), /supplements/i]);
 
   const rfcLen = FIXTURE_RFC_0001.length;
   const rwTree = (b: number) => fullProfilesTree({ 'agents/profiles/rfc-writer.md': makeProfile('rfc-writer', ['{rfc}'], [], b) });
   assert.equal(syncTree(t, rwTree(rfcLen)).ok, true, 'exact resolution budget passes');
-  failTree(t, rwTree(rfcLen - 1), 'over rfc budget', ['REQ-HRN-254', 'rfcs/0001-architecture.md', String(rfcLen)]);
+  assertWarn(syncTree(t, rwTree(rfcLen - 1)), 'over rfc budget', ['REQ-HRN-294', 'rfcs/0001-architecture.md', String(rfcLen)]);
 });
 
 test('REQ-HRN-283 embeds demoted profile bodies in all reviewer subagents and fails --check citing REQ-HRN-283 when omitted', (t) => {
@@ -1490,9 +1497,9 @@ test('REQ-HRN-082 allows historical since SHA beyond shallow clone boundary whil
   assertFail(runSync(shallow, { check: true }), 'shallow bad trigger', ['REQ-HRN-262', 'test-first']);
 });
 
-// D8326-007: generated docs/engineering/research-summary.md (<= 8,000 chars)
+// D2f16-048: generated docs/engineering/research-summary.md with an 8,000-character soft cap
 
-test('REQ-HRN-006 REQ-HRN-066 generates docs/engineering/research-summary.md from docs/research/README.md with 8000-char cap, --check drift detection, and .gitattributes coverage (D8326-007)', (t) => {
+test('REQ-HRN-006 REQ-HRN-066 generates docs/engineering/research-summary.md from docs/research/README.md with its 8000-char soft cap, --check drift detection, and .gitattributes coverage (D2f16-048)', (t) => {
   const researchReadme = `# Research notes
 
 Use this index to find each mission's dated findings.
@@ -1558,21 +1565,21 @@ Use this index to find each mission's dated findings.
     '.gitattributes marking docs/engineering/research-summary.md passes',
   );
 
-  // D8326-007 + D40ff-008: overflow > 8,000 chars fails with actionable error naming the file and directing trimming
+  // REQ-HRN-296 (D2f16-048) + D40ff-008: a summary over 8,000 chars passes with one warning naming the file and directing shortening
   const overflowRows = Array.from(
     { length: 160 },
     (_, i) =>
       `| [9999-${i + 1}](9999-${i + 1}-overflow-research-note.md) | 9999-${i + 1} | 2026-12-21 | Overflow note ${i + 1} documenting findings for cap enforcement | verified | none | [RFC-0005][rfc5] |`,
   ).join('\n');
   const overflowReadme = `# Research notes\n\n## Index\n\n| Note | Mission | Date | What it is | Verification | Corrections in the text | Cited by |\n| ---- | ------- | ---- | ---------- | ------------ | ----------------------- | -------- |\n${overflowRows}\n\n[rfc5]: ../../rfcs/0005-agent-harness.md\n`;
-  failTree(t, baseTree({ 'docs/research/README.md': overflowReadme }), 'research-summary.md > 8000 chars', [
+  assertWarn(syncTree(t, baseTree({ 'docs/research/README.md': overflowReadme })), 'research-summary.md > 8000 chars', [
     'docs/engineering/research-summary.md',
     /8,?000/,
     /trim|shorten|compact|reduce/i,
   ]);
 });
 
-test('REQ-HRN-006 generates docs/engineering/research-summary.md <= 8000 chars covering every indexed note in the real docs/research/README.md (D8326-007)', (t) => {
+test('REQ-HRN-006 generates docs/engineering/research-summary.md covering every indexed note in the real docs/research/README.md and warns only over its 8000-char soft cap (D2f16-048)', (t) => {
   const realReadme = fs.readFileSync(path.join(REPO_ROOT, 'docs/research/README.md'), 'utf8');
   const lines = realReadme.replace(/\r\n/g, '\n').split('\n');
   const indexStart = lines.indexOf('## Index');
@@ -1592,8 +1599,10 @@ test('REQ-HRN-006 generates docs/engineering/research-summary.md <= 8000 chars c
   const summaryPath = path.join(dir, 'docs/engineering/research-summary.md');
   assert.equal(fs.existsSync(summaryPath), true, 'generates docs/engineering/research-summary.md for real index');
   const summary = readRel(dir, 'docs/engineering/research-summary.md');
-  assert.ok(summary.length <= 8000, `expected research-summary.md <= 8000 chars on real index; got ${summary.length}`);
-  assert.ok(Buffer.byteLength(summary, 'utf8') <= 8000, `expected research-summary.md <= 8000 bytes; got ${Buffer.byteLength(summary, 'utf8')}`);
+  // REQ-HRN-296: 8,000 characters is a soft cap; a longer summary still syncs and prints one warning line.
+  const overCap = r.warnings.filter((w) => w.includes('docs/engineering/research-summary.md'));
+  assert.equal(overCap.length, summary.length > 8000 ? 1 : 0, `a ${summary.length}-char summary warns exactly when it is over the 8,000-char soft cap`);
+  assert.ok(summary.length <= 8000 || overCap[0].includes('docs/research/README-history.md'), 'an over-cap warning directs older rows to README-history.md');
   for (const target of indexedTargets) {
     assert.ok(summary.includes(`../research/${target}`), `expected research-summary.md to link ../research/${target}`);
   }
@@ -2169,8 +2178,8 @@ test('REQ-HRN-069 REQ-HRN-048 REQ-GOV-070 reads docs/engineering/rfc-index.json 
 });
 
 // ============================================================================
-// REQ-GOV-093: Five-harness guidance cutover, active-decisions.md switch,
-// RFC-4 -> REQ-GOV-071, P25 review rules, and REQ-HRN-254 headroom
+// REQ-GOV-079: Five-harness guidance cutover, active-decisions.md switch,
+// RFC-4 -> REQ-GOV-077, P25 review rules, and the context-window bound
 // ============================================================================
 
 function parseYamlFrontmatterList(markdown: string, key: string): string[] {
@@ -2219,7 +2228,7 @@ function collectFilesRecursive(rootDir: string, relDir: string): string[] {
   return out;
 }
 
-test('REQ-GOV-093 codexBindings and agents:sync --check require docs/engineering/active-decisions.md in agents/codex-reading.json and reject drift off active-decisions.md', (t) => {
+test('REQ-GOV-079 codexBindings and agents:sync --check require docs/engineering/active-decisions.md in agents/codex-reading.json and reject drift off active-decisions.md', (t) => {
   const activeDecisionsFixture = [
     '<!-- Generated from docs/decisions.md by npm run governance:sync (RFC-0040 REQ-GOV-074);',
     '     edit docs/decisions.md and run npm run governance:sync. -->',
@@ -2255,7 +2264,8 @@ test('REQ-GOV-093 codexBindings and agents:sync --check require docs/engineering
     { id: 'skill-verify', kind: 'file', path: 'agents/skills/verify/SKILL.md', scope: 'full' },
   ];
 
-  // Negative control 1 (already passing): over-budget read-full using active-decisions.md breaches REQ-HRN-254
+  // Control 1: an over-budget read-full using active-decisions.md is a soft overflow within the context-window bound
+  // (REQ-HRN-294): the run passes with one warning line naming the profile and its total.
   const overBudgetTree = fullProfilesTree({
     'docs/engineering/active-decisions.md': activeDecisionsFixture,
     'agents/profiles/session-commander.md': makeProfile(
@@ -2265,11 +2275,7 @@ test('REQ-GOV-093 codexBindings and agents:sync --check require docs/engineering
       activeDecisionsFixture.length - 1,
     ),
   });
-  failTree(t, overBudgetTree, 'active-decisions over REQ-HRN-254 budget', [
-    'REQ-HRN-254',
-    'docs/engineering/active-decisions.md',
-    String(activeDecisionsFixture.length),
-  ]);
+  assertWarn(syncTree(t, overBudgetTree), 'active-decisions over its soft budget', ['REQ-HRN-294', 'session-commander', String(activeDecisionsFixture.length)]);
 
   // Negative control 2 (already passing): synced .claude/rules/rfcs.md drifting off active-decisions.md fails CLI --check
   const ruleDriftDir = createFixtureRepo(
@@ -2362,8 +2368,8 @@ test('REQ-GOV-093 codexBindings and agents:sync --check require docs/engineering
   assert.ok(narrowErrors.some((e) => e.includes('docs/engineering/active-decisions.md') && /restore/i.test(e)));
 });
 
-test('REQ-GOV-093 environment: real repository five-harness canonical and synced trees remove 357-*.csv instructions, switch active-decisions.md profiles/rules/codex baseline, enforce P25 guidance, and unlock REQ-HRN-254 headroom', () => {
-  // 1. Real subprocess agents:sync --check passes on the real repository
+test('REQ-GOV-079 environment: real repository five-harness canonical and synced trees remove 357-*.csv instructions, switch active-decisions.md profiles/rules/codex baseline, enforce P25 guidance, and keep every profile total within the context-window bound', () => {
+  // 1. Real subprocess agents:sync --check passes on the real repository (REQ-GOV-079: no profile over the bound)
   const cli = runCli(['--check', '--root', REPO_ROOT]);
   assert.equal(cli.status, 0, `expected agents:sync --check exit 0 on real repository; stdout:\n${cli.stdout}\nstderr:\n${cli.stderr}`);
 
@@ -2460,19 +2466,21 @@ test('REQ-GOV-093 environment: real repository five-harness canonical and synced
   assert.ok(opencodeCfg.instructions?.includes('docs/design-principles.md'), 'opencode.jsonc must load docs/design-principles.md');
   assert.ok(opencodeCfg.instructions?.includes('rfcs/0000-rfc-process.md'), 'opencode.jsonc must load rfcs/0000-rfc-process.md');
 
-  // 4. RFC-4 points to REQ-GOV-071 across agents/rules/rfcs.md and generated docs/engineering/rule-checks.md; zero superseded summary requirement pointers in rfc-writer prompt/profile
-  assert.match(rfcsRule, /id:\s*RFC-4[\s\S]*?check:\s*REQ-GOV-071/, 'agents/rules/rfcs.md RFC-4 invariant must check REQ-GOV-071');
+  // 4. RFC-4 points to REQ-GOV-077 across agents/rules/rfcs.md and generated docs/engineering/rule-checks.md; zero superseded summary requirement pointers in rfc-writer prompt/profile
+  assert.match(rfcsRule, /id:\s*RFC-4[\s\S]*?check:\s*REQ-GOV-077/, 'agents/rules/rfcs.md RFC-4 invariant must check REQ-GOV-077');
   const ruleChecks = readRel(REPO_ROOT, 'docs/engineering/rule-checks.md');
   assert.match(
     ruleChecks,
-    /\|\s*`rfcs`\s*\|\s*`RFC-4`\s*\|\s*`REQ-GOV-071`\s*\|\s*passing\s*\|/,
-    'docs/engineering/rule-checks.md RFC-4 row must point to passing REQ-GOV-071',
+    /\|\s*`rfcs`\s*\|\s*`RFC-4`\s*\|\s*`REQ-GOV-077`\s*\|\s*passing\s*\|/,
+    'docs/engineering/rule-checks.md RFC-4 row must point to passing REQ-GOV-077',
   );
+  // The rules file, the rfc-writer prompt and the rfc-writer profile all cite REQ-GOV-077 for the summary caps.
   for (const rel of ['agents/rules/rfcs.md', 'agents/prompts/rfc-writer.md', 'agents/profiles/rfc-writer.md']) {
     const content = readRel(REPO_ROOT, rel);
     assert.doesNotMatch(content, /\bREQ-HRN-259\b/, `${rel} must not cite superseded REQ-HRN-259`);
     assert.doesNotMatch(content, /\bREQ-HRN-260\b/, `${rel} must not cite superseded REQ-HRN-260`);
-    assert.match(content, /\bREQ-GOV-071\b/, `${rel} must cite REQ-GOV-071`);
+    const capPointer = /\bREQ-GOV-077\b/;
+    assert.match(content, capPointer, `${rel} must cite the rfc-summary.md cap requirement (${capPointer})`);
   }
 
   // 5. P25 plain-language new-decision review rules and governance tooling pointers across prompts, synced compliance-verifier subagents, and canonical guides
@@ -2520,7 +2528,9 @@ test('REQ-GOV-093 environment: real repository five-harness canonical and synced
   assert.match(rfcsAgents, /governance:sync/, 'rfcs/AGENTS.md must document governance:sync');
   assert.match(rfcsAgents, /check:refs|audit:refs/, 'rfcs/AGENTS.md must document check:refs or audit:refs');
 
-  // 6. REQ-HRN-254 headroom unlocked in generated docs/engineering/context-profiles.md
+  // 6. Generated docs/engineering/context-profiles.md: budgets are soft (REQ-HRN-294), so every total stays
+  // within the 1,750,000-character context-window bound instead of its budget
+  const contextWindowBound = 1_750_000;
   const cpMd = readRel(REPO_ROOT, 'docs/engineering/context-profiles.md').replace(/\r\n/g, '\n');
 
   // Parse top summary table rows
@@ -2538,7 +2548,10 @@ test('REQ-GOV-093 environment: real repository five-harness canonical and synced
   }
   assert.ok(summaryRooms.size >= 7, `expected >= 7 profiles in context-profiles.md summary table; parsed ${summaryRooms.size}`);
   for (const [name, stats] of summaryRooms) {
-    assert.ok(stats.room >= 0 && stats.total <= stats.budget, `profile ${name} must stay within REQ-HRN-254 budget (room=${stats.room})`);
+    assert.ok(
+      stats.total <= contextWindowBound && stats.room === stats.budget - stats.total,
+      `profile ${name} must stay within the context-window bound (total=${stats.total}, room=${stats.room})`,
+    );
   }
   for (const unlocked of ['session-commander', 'mission-commander', 'rfc-writer'] as const) {
     const stats = summaryRooms.get(unlocked);
@@ -2566,8 +2579,8 @@ test('REQ-GOV-093 environment: real repository five-harness canonical and synced
   assert.ok(areaRows.size >= 14, `expected >= 14 code-agent areas in context-profiles.md; parsed ${areaRows.size}`);
   for (const [area, stats] of areaRows) {
     assert.ok(
-      stats.room >= 0 && stats.total <= stats.budget,
-      `code-agent area ${area} must stay within budget (total=${stats.total}, budget=${stats.budget}, room=${stats.room})`,
+      stats.total <= contextWindowBound && stats.room === stats.budget - stats.total,
+      `code-agent area ${area} must stay within the context-window bound (total=${stats.total}, budget=${stats.budget}, room=${stats.room})`,
     );
   }
   assert.ok(areaRows.has('harness'), 'code-agent table must include harness area');
@@ -3353,7 +3366,7 @@ test('REQ-HOK-605 REQ-HOK-606 runSync emits issue-preflight.ts --via agy under v
 // D1062-007 (#452): compliance-verifier context profile, four-harness sync,
 // root AGENTS.md context-dedup & npm run rfc guidance, and deployed-rule checks
 
-test('REQ-HRN-250 REQ-HRN-253 REQ-HRN-254 requires compliance-verifier profile in full mode, indexes it in context-profiles.md with bounded read-full, and enforces its budget', (t) => {
+test('REQ-HRN-250 REQ-HRN-253 requires compliance-verifier profile in full mode, indexes it in context-profiles.md with bounded read-full, and reports a total over its budget without failing', (t) => {
   // Negative control 1 (REQ-HRN-250): removing compliance-verifier profile fails sync and real CLI --check
   const missingDir = createFixtureRepo(t, fullProfilesTree());
   fs.rmSync(path.join(missingDir, 'agents/profiles/compliance-verifier.md'), { force: true });
@@ -3421,7 +3434,8 @@ test('REQ-HRN-250 REQ-HRN-253 REQ-HRN-254 requires compliance-verifier profile i
     `## compliance-verifier section must state 0 chars total, 240000 budget, 240000 room; got:\n${cvSection}`,
   );
 
-  // Negative control 2 (REQ-HRN-254): placing docs/decisions.md in read-full above budget fails sync and CLI
+  // Control 2: docs/decisions.md in read-full above the soft budget (REQ-HRN-294) passes sync and CLI --check with one
+  // warning line and an ## Overflows row
   const overBudgetDir = createFixtureRepo(
     t,
     fullProfilesTree({
@@ -3435,22 +3449,27 @@ test('REQ-HRN-250 REQ-HRN-253 REQ-HRN-254 requires compliance-verifier profile i
     }),
   );
 
-  assertFail(runSync(overBudgetDir, { check: false }), 'compliance-verifier over REQ-HRN-254 budget', [
-    'REQ-HRN-254',
+  assertWarn(runSync(overBudgetDir, { check: false }), 'compliance-verifier over its soft budget', [
+    'REQ-HRN-294',
     'compliance-verifier',
-    'docs/decisions.md',
     String(FIXTURE_DECISIONS.length),
-    /move|scope|raise/i,
-    'npm run agents:sync',
+    /supplements/i,
   ]);
   const overCli = runCli(['--check', '--root', overBudgetDir]);
-  assert.notEqual(overCli.status, 0, 'CLI --check must exit non-zero when compliance-verifier exceeds REQ-HRN-254 budget');
+  assert.equal(overCli.status, 0, `CLI --check must exit 0 when compliance-verifier is over its soft budget; stderr:\n${overCli.stderr}`);
   const overCliOut = `${overCli.stdout}${overCli.stderr}`;
-  assert.ok(overCliOut.includes('REQ-HRN-254'), `CLI --check must cite REQ-HRN-254; got:\n${overCliOut}`);
+  assert.ok(overCliOut.includes('REQ-HRN-294'), `CLI --check must cite REQ-HRN-294; got:\n${overCliOut}`);
   assert.ok(overCliOut.includes('compliance-verifier'), `CLI --check must name compliance-verifier; got:\n${overCliOut}`);
-  assert.ok(overCliOut.includes('docs/decisions.md'), `CLI --check must name docs/decisions.md; got:\n${overCliOut}`);
+  assert.match(
+    readRel(overBudgetDir, 'docs/engineering/context-profiles.md'),
+    new RegExp(
+      `^\\|\\s*\`compliance-verifier\`\\s*\\|\\s*${FIXTURE_DECISIONS.length}\\s*\\|\\s*${FIXTURE_DECISIONS.length - 1}\\s*\\|\\s*1\\s*\\|\\s*none\\s*\\|$`,
+      'm',
+    ),
+    'context-profiles.md ## Overflows must hold a compliance-verifier row with its total',
+  );
   assert.ok(overCliOut.includes(String(FIXTURE_DECISIONS.length)), `CLI --check must print counted char length; got:\n${overCliOut}`);
-  assert.equal(overCliOut.includes(overBudgetDir), false, 'CLI --check error must not leak absolute temp dir');
+  assert.equal(overCliOut.includes(overBudgetDir), false, 'CLI --check warning must not leak absolute temp dir');
 });
 
 test('REQ-HRN-271 REQ-HRN-281 REQ-HRN-283 embeds compliance-verifier profile body across all four generated harness subagents and fails --check on omitted profile body', (t) => {

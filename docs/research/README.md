@@ -4,12 +4,11 @@ Use this index to find each mission's dated findings, verification results,
 corrections and citations. Contributors, reviewers and agents can follow
 the links to the original notes and the decisions and RFCs they informed.
 
-v1.43 (2026-12-31, M2f16-031-rfc-writer-experiment-research) indexes
-[2f16-23](2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md)
-(the RFC writer instruction experiment and its test data, the first note
-kept in its own directory) and moves v1.40 to
-[version history](README-history.md) (D8326-007). See
-[version history](#version-history).
+v1.44 (2027-01-01, M27bc-006-research-trim) moves the rows for notes 7141-1
+to 7141-12 to the [earlier index rows](README-history.md#earlier-index-rows),
+cutting the generated research summary from 7,998 characters to 6,578 (soft
+cap 8,000), and moves v1.41 to [version history](README-history.md)
+(D2f16-048). See [version history](#version-history).
 
 ## How to read a note
 
@@ -43,17 +42,6 @@ establishes neither adoption nor implementation.
 
 | Note | Mission | Date | What it is | Verification | Corrections in the text | Cited by |
 | ---- | ------- | ---- | ---------- | ------------ | ----------------------- | -------- |
-| [7141-1](7141-1-cc-format-claude-code-format.md) | 7141-1-cc-format | 2026-12-08 | Claude Code JSONL transcripts in the seed corpus: record types, field paths, provenance fields, duplication, parser edge cases | 7141-6-verify-1: 17 / 4 / 7 | Errata for V4 (blob hash rule), V7, V8 and V21; `Since` for D7141-010, 013, 014 and 027 and for 7141-41-fixtures' workflow journal keys | [RFC-0002][rfc2], [RFC-0003][rfc3], [guard exceptions](../../.guard-allow) |
-| [7141-1 field catalog](7141-1-cc-format-field-catalog.json) | 7141-1-cc-format | 2026-12-08 | Machine-readable companion of 7141-1: every fixed-schema field path with presence, value types and formats | in 7141-1's section (V19 and its privacy check) | none | [RFC-0003][rfc3] |
-| [7141-2](7141-2-cursor-db-cursor-agent-store.md) | 7141-2-cursor-db | 2026-12-08 | Cursor agent CLI 1.x chat store (`store.db`): SQLite schema, blob encoding, record graph, per-message metadata, fixture builder | 7141-6-verify-2: 19 / 4 / 2 | Errata for claims 20 to 23 | [RFC-0002][rfc2], [RFC-0003][rfc3] |
-| [7141-3](7141-3-other-harness-formats.md) | 7141-3-other-harness | 2026-12-08 | Transcript formats of other harnesses (Antigravity in depth, Codex CLI, Gemini CLI and more) and the adapter ranking | 7141-6-verify-3: 26 / 1 / 6 | Erratum for row 4; `Since` for 7141-17's Antigravity CLI findings, D7141-025 and 026, and the Codex shapes at `openai/codex` 4355728b (7141-41's fixtures, compared by 4305-5-errata-b) | [RFC-0003][rfc3] |
-| [7141-4](7141-4-stack-app-stack.md) | 7141-4-stack | 2026-12-08 | Application stack for RFC-0001 (desktop shell, UI framework, storage, test and build tools), with tool evaluations | 7141-6-verify-4: 21 / 1 / 1 | Errata for claims 6 (v1.1 its scope; v1.2 its cause, Electron's install script) and 18; `Since` for D7141-028 and leak check 7141-27 | [RFC-0001][rfc1], [RFC-0002][rfc2], [RFC-0008][rfc8]. Eleven [tool-evaluation records][tools] cite the note, namely [Electron ASAR][electron-asar], [electron-builder][electron-builder], [Electron Forge][electron-forge], [Electron][electron], [Node][node], [Playwright][playwright], [React][react], [TanStack Virtual][tanstack], [TypeScript][typescript], [Vite][vite] and [Vitest][vitest]. |
-| [7141-5](7141-5-oss-devops-plan.md) | 7141-5-oss-devops | 2026-12-08 | Plan for repository scaffolding, CI/CD, release, supply chain and the transcript leak guard | 7141-6-verify-5: 25 / 1 / 1 | Errata for V27 and sections 9.1 and 10 (Electron has no install script since 42); `Since` for D7141-031 and 035, RFC-0000, RFC-0007, the RFC template, leak check 7141-27, RFC-0008's 30-day `min-release-age` and `npm@12.2.2`, Dependabot's cooldown and groups (REQ-BLD-272, which replaced REQ-BLD-129; D7141-094), and CI's zizmor-action v0.8.1 | D7141-035, [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0010][rfc10]. Seventeen [tool-evaluation records][tools] cite the note, namely [actionlint][actionlint], [attest Action][attest-action], [Biome][biome], [CodeQL Action][codeql-action], [electron-builder][electron-builder], [Electron Forge][electron-forge], [GitHub Actions][github-actions], [Gitleaks][gitleaks], [lefthook][lefthook], [npm sbom][npm-sbom], [Playwright][playwright], [React][react], [secretlint][secretlint], [TypeScript][typescript], [Vite][vite], [Vitest][vitest] and [zizmor][zizmor]. |
-| [7141-7](7141-7-sweep-vendor-findings.md) | 7141-7-sweep-vendor | 2026-12-08 | Agentic development guidance published by AI coding tool vendors | 7141-11-verify-7: 23 / 0 / 1; 7 downgraded | `Since` for D7141-052, leak check 7141-27, and 7141-71's Codex review heading (V-03) and loaded harness-engineering page (C-24) | [Agentic development][agentic] v1.2, through 7141-12 |
-| [7141-8](7141-8-sweep-academic-findings.md) | 7141-8-sweep-academic | 2026-12-08 | 2025-2026 research on agentic software engineering | 7141-11-verify-8: 31 / 2 / 0; 6 downgraded | Errata for V7, V33 and two older sources left unflagged; `Since` for D7141-029 and 033 and the `AGENTS.md` tool rule | [RFC-0004][rfc4]; agentic development v1.2, through 7141-12 |
-| [7141-9](7141-9-sweep-practice-findings.md) | 7141-9-sweep-practice | 2026-12-08 | Practitioner and open-source practice for agentic development | 7141-11-verify-9: 30 / 1 / 3; 8 downgraded | Errata for V23 and V31; `Since` for D7141-029, 030, 031, 033 and 052, RFC-0000, RFC-0005, RFC-0007 and leak check 7141-27 | [RFC-0004][rfc4], [RFC-0007][rfc7]; agentic development v1.2, through 7141-12 |
-| [7141-10](7141-10-sweep-forensic-findings.md) | 7141-10-sweep-forensic | 2026-12-08 | Forensic and legal fitness: rules of evidence, forensic standards and e-discovery practice; not legal advice | 7141-11-verify-10: 31 / 0 / 0; 4 downgraded | none | D7141-038, [methodology][method], [RFC-0002][rfc2], [RFC-0006][rfc6]; agentic development v1.2, through 7141-12 |
-| [7141-12](7141-12-critic-gaps.md) | 7141-12-critic | 2026-12-08 | Critic: merges the verified sweeps 7141-7 to 7141-10 into ranked changes for agentic development v1.2, product gaps and RFIs | none; built from verified findings only, and lists the claims still unverified | `Since` for D7141-029 to 033 and 052, RFC-0005 and RFC-0007 | D7141-029 to 033 (answers to its RFIs), [agentic development][agentic] v1.2, [RFC-0003][rfc3] |
 | [7141-13](7141-13-claude-mech-mechanisms.md) | 7141-13-claude-mech | 2026-12-08 | How Claude Code loads instruction files and rules, runs hooks and defines agents, from its docs and local probes | 7141-15-verify-13: 74 / 2 / 3 | Errata for V2, V43, V68, V70 and V78; `Since` for 7141-71's hook-output overflow (section 2) and trust exemptions (section 3) | [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0014][rfc14], [harness comparison][parity] |
 | [7141-14](7141-14-cursor-mech-mechanisms.md) | 7141-14-cursor-mech | 2026-12-08 | How Cursor loads instructions and rules, runs hooks and defines agents, and how Codex CLI, Gemini CLI and Copilot read `AGENTS.md` | 7141-15-verify-14: 54 / 2 / 2 | Errata for Verification rows 31 and 54; `Since` for 7141-20 section 8 (sections 0, 1 and 5, implications 3 to 5) and for 7141-71's hook trust (section 2) and subagent nesting (section 3) | [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0014][rfc14] |
 | [7141-17](7141-17-agy-cli-format.md) | 7141-17-agy | 2026-12-08 | Antigravity CLI (`agy`): tool evaluation and on-disk session format from three throwaway sessions (D7141-026) | no independent verifier; the author checked each finding on the recorded sessions; section 7 checks 7141-3 | none | [RFC-0003][rfc3] |
@@ -105,6 +93,9 @@ establishes neither adoption nor implementation.
 | [2f16-22](2f16-22-357-pr-dispositions.md) | Mde66-001-357-pr-dispositions (for M2f16-022-424-followups) | 2026-12-31 | One row per pull request numbered `#358` or `#384` to `#420` (27 pull requests; 11 numbers are issues): changes to governance records, defects, corrections to `#424`'s audit register and each record's disposition on `main` at `8d750e93` | no independent verifier; the author read every fact through `gh` and `git` and logged each command; doc-reviewed by Mde66-005-docrev-research-note, which spot-checked seven rows | none | `#424` (quarantine audit criterion) |
 | [2f16-23](2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md) | M2f16-023-rfc-writer-improvement (recorded by M2f16-031-rfc-writer-experiment-research) | 2026-12-31 | RFC writer instruction replays: four arms on three round 1 reviews, twelve blind round 2 reviews (the 50 percent bar not met), 633 classified findings from the day's review loops, recommendations for writer, reviewer and process; test data in its `data/` directory | Mf698-001-verify-results recomputed 538 values from `data/`: every number in the note matched; one byte column of `results.tsv` followed a different counting rule, which `data/README.md` now defines; three wording points and one count (self-review fixes on sample 1, 16 to 15) corrected before commit | none | `#475` |
 
+Rows for notes 7141-1 to 7141-12 are in the
+[earlier index rows](README-history.md#earlier-index-rows).
+
 ## Review credits
 
 | Notes | Evidence review | Document review |
@@ -134,18 +125,20 @@ and reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Version history
 
+v1.43 (2026-12-31, M2f16-031-rfc-writer-experiment-research) indexes
+[2f16-23](2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md)
+(the RFC writer instruction experiment and its test data, the first note
+kept in its own directory) and moves v1.40 to
+[version history](README-history.md) (superseded D8326-007). See
+[version history](#version-history).
+
 v1.42 (2026-12-31, Mde66-001-357-pr-dispositions) indexes
 [2f16-22](2f16-22-357-pr-dispositions.md) (one disposition per quarantined
 `#357` pull request for `#424`) and moves v1.39 to
-[version history](README-history.md) (D8326-007). See
+[version history](README-history.md) (superseded D8326-007). See
 [version history](#version-history).
 
-v1.41 (2026-12-29, Mff61-004) removes retired `#357` CSV references and cleans
-superseded, undefined and session-relative citations (`#424`, `P25`), moving
-v1.38 to [version history](README-history.md) (D8326-007). See
-[version history](#version-history).
-
-See [version history](README-history.md) for v1.40 through v1.0.
+See [version history](README-history.md) for v1.41 through v1.0.
 
 [decisions]: ../decisions.md
 [principles]: ../design-principles.md
@@ -157,16 +150,13 @@ See [version history](README-history.md) for v1.40 through v1.0.
 [tools]: ../engineering/tool-evaluations/README.md
 [vite]: ../engineering/tool-evaluations/vite.md
 [template]: ../../rfcs/TEMPLATE.md
-[method]: ../methodology.md
 [rfc1]: ../../rfcs/0001-architecture.md
 [rfc2]: ../../rfcs/0002-data-model-provenance-dedup.md
 [rfc3]: ../../rfcs/0003-ingest-adapters.md
 [rfc4]: ../../rfcs/0004-threat-model.md
 [rfc5]: ../../rfcs/0005-agent-harness.md
-[rfc6]: ../../rfcs/0006-exports-and-bates-numbering.md
 [rfc7]: ../../rfcs/0007-agent-attestation.md
 [rfc8]: ../../rfcs/0008-repository-build-release.md
-[rfc10]: ../../rfcs/0010-updates.md
 [rfc11]: ../../rfcs/0011-user-interface.md
 [rfc12]: ../../rfcs/0012-search.md
 [rfc13]: ../../rfcs/0013-application-files-and-logging.md
@@ -189,23 +179,6 @@ See [version history](README-history.md) for v1.40 through v1.0.
 [codex]: ../engineering/tool-evaluations/codex.md
 [definition]: ../../agents/harnesses/codex.json
 [matrix]: ../engineering/harness-matrix.md
-[electron-asar]: ../engineering/tool-evaluations/electron-asar.md
-[electron-builder]: ../engineering/tool-evaluations/electron-builder.md
-[electron-forge]: ../engineering/tool-evaluations/electron-forge.md
 [electron]: ../engineering/tool-evaluations/electron.md
 [node]: ../engineering/tool-evaluations/node.md
-[playwright]: ../engineering/tool-evaluations/playwright.md
-[react]: ../engineering/tool-evaluations/react.md
-[tanstack]: ../engineering/tool-evaluations/tanstack-react-virtual.md
-[typescript]: ../engineering/tool-evaluations/typescript.md
 [vitest]: ../engineering/tool-evaluations/vitest.md
-[actionlint]: ../engineering/tool-evaluations/actionlint.md
-[attest-action]: ../engineering/tool-evaluations/attest-action.md
-[biome]: ../engineering/tool-evaluations/biome.md
-[codeql-action]: ../engineering/tool-evaluations/codeql-action.md
-[github-actions]: ../engineering/tool-evaluations/github-actions.md
-[gitleaks]: ../engineering/tool-evaluations/gitleaks.md
-[lefthook]: ../engineering/tool-evaluations/lefthook.md
-[npm-sbom]: ../engineering/tool-evaluations/npm-sbom.md
-[secretlint]: ../engineering/tool-evaluations/secretlint.md
-[zizmor]: ../engineering/tool-evaluations/zizmor.md

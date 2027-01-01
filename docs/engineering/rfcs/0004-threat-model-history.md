@@ -4,11 +4,32 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0004)
 
-Archived `Versions:` entries (`v1.0` to `v1.33`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.34`, newest first) moved verbatim
 from `RFC-0004` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.34 (2026-12-31, missions M469f-004-rfc-amendments,
+  M469f-008-rfc-sec-move, M469f-009-rfc-round2-revision,
+  M7a31-002-rfc-round3-revision, M7a31-003-rfc-setup-automation,
+  M7a31-006-rfc-round4-revision and M7a31-009-rfc-round5-revision,
+  `#474`; no requirement changed, `D7141-041`): adds threat row `T28` for
+  self-hosted macOS runner jobs in throwaway VMs on the maintainer's Mac
+  and trust boundary 10, points `T26`'s residual-risk text at `T28`, and
+  maps Proposed RFC-0043's `REQ-VMR` rows (`D2f16-018`, `D2f16-020`,
+  pending acceptance) in `T28`, whose controls apply once RFC-0043 is
+  accepted, whose rows stay in RFC-0043 and whose residual risks each
+  name an owner and a revisit trigger, the network helper's install as
+  the commander approved it and its gateway reach as he accepted it
+  (`D2f16-024`), and, from the last review round (`D2f16-025`), the
+  merged `setup` code that runs as the maintainer's user before any
+  print, the first clone of the runner account, the cached
+  authorization of a killed setup step, the helper's local escalation
+  trigger, the gateway list as a snapshot, unread refused jobs, the
+  twice-pinned releases and the missing per-request time limit; adds
+  the `T28` sentence to the Threats note and the persistent runner
+  bullet to `## Alternatives`; archives `v1.31` in
+  `0004-threat-model-history.md`.
 - v1.33 (2026-12-30, `#473`; no requirement changed, `D7141-041`): maps
   RFC-0008 `REQ-BLD-239` in place of superseded `REQ-BLD-095` in `T14`
   (`D1062-001`, `D1062-009`) and archives `v1.30` in

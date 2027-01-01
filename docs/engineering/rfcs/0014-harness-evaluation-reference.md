@@ -18,12 +18,12 @@ Antigravity (root `CLAUDE.md` 559, `AGENTS.md` 8,527,
 `docs/design-principles.md` 14,654, `.cursor/rules/design-principles.mdc`
 14,875, `.agents/rules/design-principles.md` 14,876, matching Python's
 `len()`), 260, 39 and 597 characters under since-superseded REQ-HRN-204's
-24,000. D65ce-011 raised the budget by half to 36,000 characters
-(REQ-HRN-152), which leaves 12,260, 12,039 and 12,597 characters of room
-at that commit. With principles v1.42 (pull request #140) the totals are
-24,152, 24,373 and 23,815 characters, 11,848, 11,627 and 12,185 under
-36,000; the first two would have failed since-superseded REQ-HRN-204's
-24,000.
+24,000. Since-superseded D65ce-011 raised the budget by half to 36,000
+characters (REQ-HRN-152), which leaves 12,260, 12,039 and 12,597
+characters of room at that commit. With principles v1.42 (pull
+request #140) the totals are 24,152, 24,373 and 23,815 characters, 11,848,
+11,627 and 12,185 under 36,000; the first two would have failed
+since-superseded REQ-HRN-204's 24,000.
 
 On 2026-12-12, after principles v1.37 recorded D717a-001 to 007 and
 `npm run agents:sync` regenerated `.agents/rules/design-principles.md`,

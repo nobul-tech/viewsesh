@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 111 | 88 | 23 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 113 | 90 | 23 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 13 | 10 | 3 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 168 | 117 | 51 |
@@ -276,12 +276,13 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-064 | 0040 | `tools/governance/test/rfc-reader.test.ts` |
 | REQ-GOV-065 | 0040 | `tools/governance/test/frontmatter-codemod.test.ts` |
 | REQ-GOV-070 | 0040 | `tools/agent-sync/test/sync.test.ts`, `tools/governance/test/frontmatter-codemod.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/macos-metadata.test.ts`, `tools/governance/test/trace.test.ts`, `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/workflows.test.ts` |
-| REQ-GOV-071 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-072 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
-| REQ-GOV-073 | 0040 | `tools/governance/test/governance-sync-superseded.test.ts`, `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-074 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/md-lint/test/dupes.test.ts` |
 | REQ-GOV-075 | 0040 | `tools/governance/test/governance-sync.test.ts` |
 | REQ-GOV-076 | 0040 | `tools/governance/test/governance-sync.test.ts` |
+| REQ-GOV-077 | 0040 | `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/soft-caps.test.ts` |
+| REQ-GOV-078 | 0040 | `tools/governance/test/governance-sync-superseded.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/soft-caps.test.ts` |
+| REQ-GOV-079 | 0040 | `tools/agent-sync/test/soft-budgets.test.ts`, `tools/agent-sync/test/sync.test.ts` |
 | REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
@@ -291,7 +292,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-090 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/ci/test/pr-preflight.test.ts` |
 | REQ-GOV-091 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
 | REQ-GOV-092 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
-| REQ-GOV-093 | 0040 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-GOV-094 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
@@ -390,7 +390,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-070 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts` |
-| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/issue-preflight-logging.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/ci/test/pr-preflight.test.ts`, `tools/harness-eval/test/validate-cases.test.ts`, `tools/repo-check/test/harness-hooks.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
+| REQ-HRN-071 | 0005 | `tools/agent-hooks/test/agy-hooks-shell-hardening.test.ts`, `tools/agent-hooks/test/agy-hooks-symlink-hardening.test.ts`, `tools/agent-hooks/test/attest-commit-msg.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/agent-hooks/test/issue-preflight-logging.test.ts`, `tools/agent-hooks/test/issue-preflight-routing.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first-shell-hardening.test.ts`, `tools/agent-hooks/test/test-first-symlink-hardening.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/agent-sync/test/soft-budgets.test.ts`, `tools/ci/test/pr-preflight.test.ts`, `tools/governance/test/soft-caps.test.ts`, `tools/harness-eval/test/validate-cases.test.ts`, `tools/repo-check/test/harness-hooks.test.ts`, `tools/repo-check/test/issues-workflow.test.ts` |
 | REQ-HRN-073 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-081 | 0005 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-082 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -449,7 +449,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-251 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-252 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-253 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-254 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-255 | 0005 | `tools/agent-hooks/test/subagent-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-263 | 0005 | `tools/agent-gates/test/review.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -473,6 +472,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-293 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-294 | 0005 | `tools/agent-sync/test/soft-budgets.test.ts` |
+| REQ-HRN-295 | 0005 | `tools/agent-sync/test/soft-budgets.test.ts` |
+| REQ-HRN-296 | 0005 | `tools/agent-sync/test/soft-budgets.test.ts` |
 | REQ-HRN-306 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-307 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-310 | 0014 | `tools/harness-eval/test/codex-evidence.test.ts` |

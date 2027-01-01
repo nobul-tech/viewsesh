@@ -30,7 +30,8 @@ Completed companion document changes shipped on `main` (`v1.2` through
   it applies is the session commander's Df9cf-018, so no other document
   needs a change.
 - Made with v1.7 (pull request #140, `525377b`, mission
-  65ce-4-budgets-and-decisions): `docs/decisions.md` (D65ce-011),
+  65ce-4-budgets-and-decisions): `docs/decisions.md` (since-superseded
+  D65ce-011),
   `docs/design-principles.md` (v1.42),
   [RFC-0005](../../../rfcs/0005-agent-harness.md) v1.15 (REQ-HRN-289 to
   292), the deterministic tier's budget constant and its tests
@@ -95,8 +96,9 @@ Still to make, each by its own pull request:
 
 - [RFC-0005](../../../rfcs/0005-agent-harness.md) (Accepted): v1.7, on `main`
   since 2026-12-10 (pull request #44, `a71d4b8`), specifies the context
-  profiles REQ-HRN-245 and 246 probe (REQ-HRN-250 to 255 and
-  since-superseded REQ-HRN-256 and 257), supersedes REQ-HRN-055 by
+  profiles REQ-HRN-245 and 246 probe (REQ-HRN-250 to 253 and 255,
+  since-superseded REQ-HRN-254 and since-superseded REQ-HRN-256 and 257),
+  supersedes REQ-HRN-055 by
   REQ-HRN-255, which REQ-HRN-214 cites, supersedes REQ-HRN-054 by
   REQ-HRN-266, and adds `gates:review` (REQ-HRN-263 and since-superseded
   REQ-HRN-264). Still to make, by a later RFC-0005 pull request or mission

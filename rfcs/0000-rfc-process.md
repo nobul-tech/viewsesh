@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-08"
 accepted_by: D7141-076
 created: "2026-12-08"
-version: "1.10"
+version: "1.11"
 target:
   - v0.0
 description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
@@ -29,6 +29,15 @@ superseded_by: []
 
 Versions:
 
+- v1.11 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`,
+  IDs kept, zero normative changes: superseded `REQ-GOV-071` becomes
+  `REQ-GOV-077`, superseded `REQ-HRN-254` becomes `REQ-HRN-294` and
+  superseded `D8326-013` becomes `D2f16-048` in "Writing and review" step 2
+  and the reviewer profile room risk, which now reads the soft budget as an
+  overflow; `0000-rfc-process-reference.md` (`REF-0000-03`) cites the
+  successor rows the same way, and `0000-rfc-process-test-plan.md` drops
+  superseded `REQ-GOV-071` and `073` from its `RFC-0040` range, adds their
+  successors `REQ-GOV-077` and `078`, and leaves out `REQ-GOV-079`.
 - v1.10 (2026-12-31, missions M4589-001-docs-and-rfcs,
   M2f16-002-finish-426-review-records and M2f16-016-finish-426-ship, `#426`)
   adds `REQ-GOV-030` to `034` (`D8efc-002`, `D2ffd-002`, `D1062-001`
@@ -208,7 +217,7 @@ Recovery from trace failures and `npm run features:check`:
    (`REQ-GOV-029`). Run `npm run governance:sync`, `npm run trace` and
    `npm run agents:sync`. Compare the [summary][summary] to the source.
    Fix missing fields or shorten the description under
-   [RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-071` (`D8326-013`, S6)
+   [RFC-0040](0040-governance-lifecycle.md) `REQ-GOV-077` (`D2f16-048`, S11)
    and recheck. Use the [reader](0036-rfc-reader.md) (Proposed) with `--full`
    for full reads.
 3. Follow the [PR process][pr] (D7141-016), apply the `rfc` label
@@ -686,13 +695,13 @@ number over all of them (`REQ-GOV-033`).
   back is the trigger for a content-hash recheck before staging.
 - **Reviewer profile room (residual risk):** `rfc-reviewer` reads this RFC,
   its skill and `RRR-TEMPLATE.md` in full, which at v1.10 leaves about
-  3,000 characters of its `RFC-0005` `REQ-HRN-254` budget beside the largest
+  3,000 characters of its `RFC-0005` `REQ-HRN-294` budget beside the largest
   RFC, `RFC-0008` (`docs/engineering/context-profiles.md`); growth past that
-  fails `npm run agents:sync`. The session commander owns the risk; the
-  trigger is an `RFC-0005` `REQ-HRN-254` failure of `npm run agents:sync`
-  for `rfc-reviewer`, or the start of `#476`, answered by `#499` moving
-  `RFC-0008` bulk into supplements until `npm run agents:sync -- --check`
-  exits `0`.
+  is an overflow of `npm run agents:sync`. The session commander owns the
+  risk; the trigger is an `RFC-0005` `REQ-HRN-294` overflow of
+  `npm run agents:sync` for `rfc-reviewer`, or the start of `#476`, answered
+  by `#499` moving `RFC-0008` bulk into supplements until
+  `npm run agents:sync` reports no `rfc-reviewer` overflow.
 - **Bot changes to the template (residual risk):** A bot pull request is
   exempt from `## Compliance review`. Merge-base authority keeps such a
   change from weakening its own gate. The session commander owns the risk;
@@ -801,3 +810,4 @@ the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
   `D1062-006`) and `docs/plans/424-unified-governance-lifecycle.md` v1.1.
 - S10: `docs/decisions.md` at `c5e9107b` (`D8efc-002`, `D1062-001`
   superseding `D2ffd-003`, which superseded `D8326-021`) and issue `#426`.
+- S11: `docs/decisions.md` at `755cc07b` plus `D2f16-048` (`#528`).

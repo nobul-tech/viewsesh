@@ -269,9 +269,9 @@ relying on the author's summary or self-review.
    code blocks or `agents/instructions-allow.json` when present). Confirm
    always-loaded files keep one version entry (`REQ-HRN-265`), respect
    `D2432-003` selection-before-measurement planning alongside `D8326-003`
-   `REQ-HRN-254` profile budgets, keep `REQ-GOV-071` (`40,000` characters for
+   `REQ-HRN-294` profile budgets, keep `REQ-GOV-077` (`40,000` characters for
    `rfc-summary.md`) and `REQ-HRN-276` (`24,000` bytes for `.agents/rules/`)
-   caps unchanged via telegraphic tightening (`D8326-013`), and match their
+   caps unchanged via telegraphic tightening (`D2f16-048`), and match their
    generated artifacts across `.claude/`, `.cursor/`, `.agents/` and `.codex/`
    (`REQ-HRN-006`, `REQ-HRN-027`, `REQ-HRN-268`). Verify `D1062-007` context
    deduplication: role-specific prompts and delegation briefs omit

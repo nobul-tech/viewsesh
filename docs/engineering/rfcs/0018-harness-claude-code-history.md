@@ -4,10 +4,26 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0018)
 
-Archived `Versions:` entries (`v1.0`, newest first) moved verbatim from
-`RFC-0018` (`REQ-GOV-016`, `D8326-004`).
+Archived `Versions:` entries (`v1.0` to `v1.1`, newest first) moved
+verbatim from `RFC-0018` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
+
+- v1.1 (2026-12-21, mission M6c72-001-rfc0018-claude-code for
+  M8326-006-native-harnesses): recovers v1.0 from `65ce-13-rfcs` (`34f37b3e`,
+  crediting Claude Code session `65ce`, `D2882-013`) and reconciles it against
+  merged Phase 7 (`RFC-0005` v1.27, `RFC-0014` v1.11, `RFC-0017` v1.6 at
+  `0e75f277`) and Phase 8 hook specifications (`RFC-0024` to `0035`). Updates
+  `### Artifact delivery` to all ten `RFC-0017` v1.6 categories
+  (`instructions` replacing `guides`, `area-rules` transition under
+  `REQ-HEN-021`/`REQ-HRN-175`, `hook-writer` under `REQ-HRN-174`,
+  `REQ-HRN-171`/`172` and `REQ-DLV-022` permissions, `data` and `tools`). Maps
+  all twelve Phase 8 hooks with `-cc` shims (`--harness claude-code`), native
+  `additionalContext` delivery for `0024`/`0025`, `RFC-0033` session capture
+  for `REQ-HCC-007`, and `RFC-0013` 30-day compliance log rotation. Reconciles
+  `REQ-HCC-001` to `007` with `REQ-HRN-153`, `158` to `164` and
+  `201-recovery.csv` while keeping `Status: Proposed` and one remaining design
+  review round (`D7141-086`, `D8326-003`, `D8326-004`).
 
 - v1.0 (2026-12-13, mission 65ce-13-2-rfc0018): first version, on
   [RFC-0017](../../../rfcs/0017-harness-engineering.md)'s template. Records

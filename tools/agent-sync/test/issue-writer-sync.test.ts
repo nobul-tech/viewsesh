@@ -356,7 +356,7 @@ test('REQ-ISS-016 canonical issue-writer skill, prompt, and profile exist with s
   assert.ok(promptText.includes('npm run issue:view'), 'prompt must direct verifying via npm run issue:view');
   assert.match(promptText, /scratch/i, 'prompt must state scratch-write discipline');
 
-  // Profile checks (REQ-HRN-252, REQ-HRN-254).
+  // Profile checks (REQ-HRN-252; the budget is soft under REQ-HRN-294).
   const profileParts = splitFrontmatter(profileText);
   assert.match(profileParts.fm, /^profile:\s*issue-writer$/m, 'profile frontmatter must set profile: issue-writer');
   assert.match(profileParts.fm, /^budget:\s*360000$/m, 'profile frontmatter must set budget: 360000');
@@ -534,7 +534,7 @@ test('REQ-ISS-016 environment: real CLI agents:sync --check and lint:instruction
     assert.ok(bytes <= 24_000, `.agents/rules/${file} is ${bytes} bytes (limit 24,000)`);
   }
 
-  // Verify docs/engineering/context-profiles.md lists issue-writer <= 360,000 and code-agent <= 360,000 (REQ-HRN-254).
+  // Verify docs/engineering/context-profiles.md lists issue-writer <= 360,000 and code-agent <= 360,000 (superseded REQ-HRN-254).
   const profilesDoc = readRel(REPO_ROOT, 'docs/engineering/context-profiles.md');
   assert.match(
     profilesDoc,

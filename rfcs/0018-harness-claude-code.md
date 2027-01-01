@@ -2,7 +2,7 @@
 rfc: "0018"
 status: Proposed
 created: "2026-12-13"
-version: "1.3"
+version: "1.4"
 target:
   - v0.1
 description: "Claude Code native harness integration covering loading order, permissions, hook shims, evaluation launches and attestation."
@@ -21,6 +21,12 @@ superseded_by: []
 
 Versions:
 
+- v1.4 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`, zero
+  normative changes; all 7 `REQ-HCC-*` rows stay unchanged. In "Artifact
+  delivery", `context-profiles`, cites `REQ-HRN-294` for superseded
+  `REQ-HRN-254` in the delivery range and the profile-check control, and
+  archives `v1.1` in `-history.md` (`REQ-GOV-016`).
+
 - v1.3 (2026-12-29, mission Mdc3a-003-rfcs-0013-0018-0019-0020-cleanup)
   replaces superseded `D7141-050` with `D2ffd-002` in the hook binding table,
   rephrases the unregistered feature placeholder in plain prose (`D1062-001`),
@@ -32,23 +38,7 @@ Versions:
   `## Supplements` (`REQ-GOV-017` to `019`, `D8326-010`). All 7 `REQ-HCC-*`
   rows and launch headings stay unchanged.
 
-- v1.1 (2026-12-21, mission M6c72-001-rfc0018-claude-code for
-  M8326-006-native-harnesses): recovers v1.0 from `65ce-13-rfcs` (`34f37b3e`,
-  crediting Claude Code session `65ce`, `D2882-013`) and reconciles it against
-  merged Phase 7 (`RFC-0005` v1.27, `RFC-0014` v1.11, `RFC-0017` v1.6 at
-  `0e75f277`) and Phase 8 hook specifications (`RFC-0024` to `0035`). Updates
-  `### Artifact delivery` to all ten `RFC-0017` v1.6 categories
-  (`instructions` replacing `guides`, `area-rules` transition under
-  `REQ-HEN-021`/`REQ-HRN-175`, `hook-writer` under `REQ-HRN-174`,
-  `REQ-HRN-171`/`172` and `REQ-DLV-022` permissions, `data` and `tools`). Maps
-  all twelve Phase 8 hooks with `-cc` shims (`--harness claude-code`), native
-  `additionalContext` delivery for `0024`/`0025`, `RFC-0033` session capture
-  for `REQ-HCC-007`, and `RFC-0013` 30-day compliance log rotation. Reconciles
-  `REQ-HCC-001` to `007` with `REQ-HRN-153`, `158` to `164` and
-  `201-recovery.csv` while keeping `Status: Proposed` and one remaining design
-  review round (`D7141-086`, `D8326-003`, `D8326-004`).
-
-- Older versions (v1.0): see
+- Older versions (v1.0 to v1.1): see
   [version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md#versions).
 
 ## Summary
@@ -400,8 +390,8 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 - **Delivery**: `agents/profiles/*.md` (including `hook-writer.md`,
   `REQ-HRN-174`) and generated `docs/engineering/context-profiles.md` reach
   Claude Code via delegation prompts, `session-context` / `required-context-cc`,
-  `subagent-context`, and generated reviewer bodies (`REQ-HRN-250` to `255`,
-  `291`). Reading follows `D2432-003` selection-before-measurement
+  `subagent-context`, and generated reviewer bodies (`REQ-HRN-250` to `253`,
+  `255`, `291`, `294`). Reading follows `D2432-003` selection-before-measurement
   (`REQ-HRN-173`), using totals for planning only (`Df9cf-051` temporary
   405,000-character compatibility cap for `session-commander`).
 - **Enforcement**: `advises`.
@@ -409,7 +399,7 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 - **Gap**: zero live runs have confirmed `subagent-context` or profile reading
   reaching a Claude Code subagent (`2.1.346` runs halted at sign-in, `#151`).
   **Control**: snapshot tests (`REQ-HRN-255`, `291`), profile checks
-  (`REQ-HRN-254`), and delegation prompts quoting profile instructions.
+  (`REQ-HRN-294`), and delegation prompts quoting profile instructions.
 
 #### `permissions`
 
@@ -589,7 +579,7 @@ Verification cases for `RFC-0018` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0018-harness-claude-code-history.md):
-  archived `RFC-0018` changelog entries (`v1.0`).
+  archived `RFC-0018` changelog entries (`v1.0` to `v1.1`).
 - [Test plan](../docs/engineering/rfcs/0018-harness-claude-code-test-plan.md)
   (`TC-0018-01`): verification cases for `REQ-HCC-001` to `007` and the
   manual release gate.

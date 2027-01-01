@@ -26,10 +26,10 @@ Read `rfcs/0005-agent-harness.md`,
 `rfcs/0042-hook-issue-preflight.md#Requirements` (`D1062-004`) before editing
 harness sources or tools. Check principles `P14` and `P16` to `P25` plus
 decisions `D40ff-001`, `005`, `008`, `010`, `D717a-002`, `003`, `005`, `006`,
-`018`, `019`, `D65ce-007`, `008`, `011`, `021`, `D2882-001`, `D2432-003` to
+`018`, `019`, `D65ce-007`, `008`, `021`, `D2882-001`, `D2432-003` to
 `010`, `Df9cf-038`, `041`, `043`, `051`, `058`, `059`, `062`, `D8326-003`,
 `004`, `008`, `024`, `D8efc-003`, `004`, `D2ffd-002`, `006`, `D1062-001`,
-`004`, and `005`.
+`004`, `005`, and `D2f16-048`.
 
 For Codex changes, read `Proposed` `rfcs/0017-harness-engineering.md` and
 `rfcs/0023-harness-codex.md`. Keep CLI fixture observations, hosted trials, and

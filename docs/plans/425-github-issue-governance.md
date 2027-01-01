@@ -191,7 +191,8 @@ supplements (`5 of 15` authorities passed, excluded as a template per
   reconciled v1.4 under `D1062-005`), and registered section-sliced
   `rfcs/0041-github-issue-governance.md#Requirements` in `agents/rules/build.md`
   and `rfcs/0042-hook-issue-preflight.md#Requirements` in
-  `agents/rules/harness.md` (`REQ-HRN-069`, `REQ-HRN-254`, `REQ-ISS-015(7)`).
+  `agents/rules/harness.md` (`REQ-HRN-069`, superseded `REQ-HRN-254`,
+  `REQ-ISS-015(7)`).
 - Companion RFC cross-reference amendments: applied on `#457` atop `#460`
   (`25bf8672`) across six Accepted RFCs (`RFC-0004` v1.32, `RFC-0005` v1.34,
   `RFC-0008` v1.41, `RFC-0014` v1.14, `RFC-0015` v1.16, `RFC-0016` v1.10) and

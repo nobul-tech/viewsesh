@@ -82,7 +82,7 @@ Rejected frontmatter samples (each exits 1 fail-closed):
 ## EX-0040-02
 
 Compiled derived index snapshots and JSON CLI output from
-`npm run governance:sync` (`REQ-GOV-071` to `REQ-GOV-075`).
+`npm run governance:sync` (`REQ-GOV-072`, `074`, `075`, `077` and `078`).
 
 Compact 5-column passive `docs/engineering/rfc-summary.md` excerpt (historical
 pre-acceptance `v1.7` snapshot; exact 372-char header + active-only
@@ -174,7 +174,12 @@ illustrative `chars` value):
 
 `docs/engineering/governance-index.json` excerpt (`schemaVersion: 1`,
 historical pre-acceptance `v1.7` snapshot, byte-order-sorted keys, seven
-independent `D2882-019` evidence stages):
+independent `D2882-019` evidence stages). The snapshot predates the
+top-level `overflows` array of `REQ-GOV-078`, which is `[]` when nothing is
+over its cap and otherwise holds entries such as
+`{ "excess": 1, "limit": 40000, "since": "0123456789ab", "size": 40001,
+"subject": "docs/engineering/rfc-summary.md" }`, or with the subject
+`docs/engineering/rfc-summary.md#RFC-0008` for a row over `1,000`:
 
 ```json
 {

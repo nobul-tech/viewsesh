@@ -1,6 +1,7 @@
 // Harness artifact generator and checker: REQ-HRN-005, 006, 015, 027, 041,
-// 043, 046..052, 058, 059, 066, 069, 250..254, 265, 268..272, 276, 280, 281,
-// 283, 284, 289, 293 (RFC-0005) and REQ-GOV-070 (RFC-0040). Plain Node 26 built-ins only.
+// 043, 046..052, 058, 059, 066, 069, 250..253, 265, 268..272, 276, 280, 281,
+// 283, 284, 289, 293, 294..296 (RFC-0005) and REQ-GOV-070, REQ-GOV-079 (RFC-0040).
+// Plain Node 26 built-ins only.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -11,6 +12,9 @@ import { hasDisallowedCodePoint, stripDisallowedCodePoints } from '../../governa
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, checkCodexPaths, codexBindings, codexReviewer } from './codex.ts';
 import { buildHarnessMatrix, checkHarnessMatrixColumns, HARNESS_MATRIX_PATH } from './harness-matrix.ts';
+import { classifyProfileTotal, OverflowRecord, overBoundError, overBudgetWarning, researchSummaryWarning } from './overflows.ts';
+
+export { classifyProfileTotal } from './overflows.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 
@@ -87,6 +91,8 @@ export type AlwaysLoadedStats = Record<HarnessName, HarnessBudget>;
 export type SyncResult = {
   ok: boolean;
   errors: string[];
+  /** One line per overflow under a soft limit (REQ-HRN-294, REQ-HRN-296) or rewritten `Since` (REQ-HRN-295). */
+  warnings: string[];
   written: string[];
   removed: string[];
   alwaysLoaded: AlwaysLoadedStats;
@@ -778,7 +784,7 @@ function compactCitations(raw: string): string {
   return plain === '' ? 'none' : truncateCell(plain, 18);
 }
 
-function generateResearchSummary(root: string, expected: Map<string, Buffer>, errors: string[]): void {
+function generateResearchSummary(root: string, expected: Map<string, Buffer>, overflows: OverflowRecord): void {
   const indexFull = absPath(root, 'docs/research/README.md');
   if (!fs.existsSync(indexFull)) return;
   const lines = fs.readFileSync(indexFull, 'utf8').replace(/\r\n/g, '\n').split('\n');
@@ -806,7 +812,7 @@ function generateResearchSummary(root: string, expected: Map<string, Buffer>, er
   if (rows.length === 0) return;
 
   const doc = [
-    generatedComment('docs/research/README.md', 'D8326-007'),
+    generatedComment('docs/research/README.md', 'D2f16-048'),
     '',
     '# Research summary',
     '',
@@ -816,11 +822,10 @@ function generateResearchSummary(root: string, expected: Map<string, Buffer>, er
     '',
   ].join('\n');
 
-  const byteLen = Buffer.byteLength(doc, 'utf8');
-  if (doc.length > RESEARCH_SUMMARY_MAX || byteLen > RESEARCH_SUMMARY_MAX) {
-    errors.push(
-      `D8326-007 docs/engineering/research-summary.md: file ${doc.length} chars (${byteLen} bytes) exceeds 8,000-char cap (${rows.length} indexed notes). Trim or compact note descriptions in docs/research/README.md before running npm run agents:sync.`,
-    );
+  // REQ-HRN-296: a soft cap in UTF-16 code units; an overflow is reported and recorded, never a failure.
+  if (doc.length > RESEARCH_SUMMARY_MAX) {
+    const subject = { subject: 'docs/engineering/research-summary.md', size: doc.length, limit: RESEARCH_SUMMARY_MAX };
+    overflows.add(subject, researchSummaryWarning(doc.length, RESEARCH_SUMMARY_MAX));
   }
   expected.set('docs/engineering/research-summary.md', Buffer.from(doc, 'utf8'));
 }
@@ -1437,6 +1442,7 @@ function validateAndGenerateProfiles(
   indexedRfcs: IndexedRfc[],
   expected: Map<string, Buffer>,
   errors: string[],
+  overflows: OverflowRecord,
 ): void {
   const dir = absPath(root, 'agents/profiles');
   if (!fs.existsSync(dir)) return;
@@ -1519,11 +1525,11 @@ function validateAndGenerateProfiles(
             .map((x) => `rfcs/${x.name}`)
             .sort()
         : [];
-  const checkBudget = (label: string, m: { files: CountedFile[]; total: number }, budget: number): void => {
-    if (m.total > budget)
-      errors.push(
-        `REQ-HRN-254 ${label}: read-in-full ${m.total} exceeds budget ${budget}:\n${m.files.map((f) => `  - ${f.path}: ${f.chars}`).join('\n')}\nMove files from read-full to search, section-scope an RFC reference, or raise the budget in rfcs/0005-agent-harness.md and the profile with its reason before running npm run agents:sync.`,
-      );
+  // REQ-HRN-294: a budget is soft (reported and recorded); only the context-window bound fails.
+  const checkBudget = (label: string, m: { files: CountedFile[]; total: number }, p: ParsedProfile): void => {
+    const verdict = classifyProfileTotal(m.total, p.budget);
+    if (verdict === 'over-bound') errors.push(overBoundError(label, p.relSource, m));
+    else if (verdict === 'over-budget') overflows.add({ subject: label, size: m.total, limit: p.budget }, overBudgetWarning(label, m.total, p.budget));
   };
 
   const summaryRows: string[][] = [];
@@ -1552,7 +1558,7 @@ function validateAndGenerateProfiles(
         if (r === undefined) return [];
         const m = measure([...statics, ...r.rfcs, ...r.readFirst]);
         max = Math.max(max, m.total);
-        checkBudget(`${p.name} (${area})`, m, p.budget);
+        checkBudget(`${p.name} (${area})`, m, p);
         return [
           [`\`${area}\``, m.files.map((f) => `\`${f.path}\` (${f.chars})`).join(', ') || 'none', String(m.total), String(p.budget), String(p.budget - m.total)],
         ];
@@ -1564,7 +1570,7 @@ function validateAndGenerateProfiles(
       const rows = rfcTargets.map((rfcRel) => {
         const m = measure([...statics, rfcRel]);
         max = Math.max(max, m.total);
-        checkBudget(`${p.name} (${rfcRel})`, m, p.budget);
+        checkBudget(`${p.name} (${rfcRel})`, m, p);
         return [`\`${rfcRel}\``, String(m.total), String(p.budget), String(p.budget - m.total)];
       });
       summaryRows.push([`\`${p.name}\``, `${max} (max RFC)`, String(p.budget), String(p.budget - max), phs.join(', ')]);
@@ -1581,7 +1587,7 @@ function validateAndGenerateProfiles(
       lines.push(...mdTable(['RFC', 'Total', 'Budget', 'Room'], ['l', 'r', 'r', 'r'], rows), '');
     } else {
       const m = measure(statics);
-      checkBudget(p.name, m, p.budget);
+      checkBudget(p.name, m, p);
       summaryRows.push([`\`${p.name}\``, String(m.total), String(p.budget), String(p.budget - m.total), phs.join(', ') || 'none']);
       if (m.files.length > 0)
         lines.push(
@@ -1603,6 +1609,7 @@ function validateAndGenerateProfiles(
     '',
     ...mdTable(['Profile', 'Read-in-full total', 'Budget', 'Room', 'Placeholders'], ['l', 'r', 'r', 'r', 'l'], summaryRows),
     '',
+    ...overflows.render(),
     ...sections,
   ]
     .join('\n')
@@ -1629,9 +1636,14 @@ function checkGitattributes(root: string, expected: Map<string, Buffer>, errors:
   }
 }
 
-function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map<string, Buffer>; reviewerSubagents: Set<string> } {
+function buildExpectedArtifacts(
+  root: string,
+  errors: string[],
+  check: boolean,
+): { expected: Map<string, Buffer>; reviewerSubagents: Set<string>; overflows: OverflowRecord } {
   const expected = new Map<string, Buffer>();
   const reviewerSubagents = new Set<string>();
+  const overflows = new OverflowRecord(root, check);
   const fullMode = fs.existsSync(absPath(root, 'agents/hard-rules.json'));
   const requireIssueWriter = fullMode && fs.existsSync(absPath(root, 'rfcs/0041-github-issue-governance.md'));
 
@@ -1682,9 +1694,9 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     }
   }
 
-  // 3. Load compiled RFC index (RFC-0040 REQ-GOV-070) and generate research summary (D8326-007) before read-first and profile checks
+  // 3. Load compiled RFC index (RFC-0040 REQ-GOV-070) and generate research summary (REQ-HRN-296) before read-first and profile checks
   const rfcIndex = loadRfcIndex(root, fullMode, errors);
-  generateResearchSummary(root, expected, errors);
+  generateResearchSummary(root, expected, overflows);
 
   // 4. Source rules in agents/rules/*.md (REQ-HRN-043, REQ-HRN-269, REQ-HRN-280)
   const parsedRules = new Map<string, ParsedRule>();
@@ -1841,8 +1853,8 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     }
   }
 
-  // 7. Context profiles (REQ-HRN-250..254)
-  validateAndGenerateProfiles(root, fullMode, parsedRules, rfcIndex.indexedRfcs, expected, errors);
+  // 7. Context profiles and their overflows (REQ-HRN-250..253, REQ-HRN-294, REQ-HRN-295)
+  validateAndGenerateProfiles(root, fullMode, parsedRules, rfcIndex.indexedRfcs, expected, errors, overflows);
 
   // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
   const codex = codexBindings(root, errors);
@@ -1960,7 +1972,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     }
   }
 
-  return { expected, reviewerSubagents };
+  return { expected, reviewerSubagents, overflows };
 }
 
 /** Strips YAML frontmatter and fenced code blocks before counting version entry paragraphs. */
@@ -2217,7 +2229,8 @@ function subagentWritePermissionDefect(rel: string, actualText: string): string 
 /** Synchronizes or checks generated harness artifacts for the repository at `root`. */
 export function runSync(root: string, options: SyncOptions): SyncResult {
   const sourceErrors: string[] = [];
-  const { expected, reviewerSubagents } = buildExpectedArtifacts(root, sourceErrors);
+  const { expected, reviewerSubagents, overflows } = buildExpectedArtifacts(root, sourceErrors, options.check);
+  const { warnings } = overflows;
   const emptyStats: AlwaysLoadedStats = {
     claude: { total: 0, files: [] },
     cursor: { total: 0, files: [] },
@@ -2228,6 +2241,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     return {
       ok: false,
       errors: sourceErrors,
+      warnings,
       written: [],
       removed: [],
       alwaysLoaded: emptyStats,
@@ -2260,11 +2274,11 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     }
 
     const alwaysLoaded = computeAlwaysLoadedStats(root, expected);
-    return { ok: true, errors: [], written, removed, alwaysLoaded };
+    return { ok: true, errors: [], warnings, written, removed, alwaysLoaded };
   }
 
-  // Check mode (--check)
-  const errors: string[] = [];
+  // Check mode (--check); the ## Overflows record is compared in every cell except Since (REQ-HRN-295).
+  const errors: string[] = [...overflows.drift];
 
   for (const [rel, expectedBuf] of expected) {
     const full = absPath(root, rel);
@@ -2311,6 +2325,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
   return {
     ok: errors.length === 0,
     errors,
+    warnings,
     written: [],
     removed: [],
     alwaysLoaded,
@@ -2327,6 +2342,11 @@ Options:
                 and Antigravity rule byte limits without modifying files.
   --root <dir>  Run against <dir> instead of this repository root.
   --help, -h    Print this text.
+
+A context profile over its budget, or a research summary over its 8,000-character
+cap, prints one warning line and keeps a row in the Overflows table of
+docs/engineering/context-profiles.md; the run still exits 0. A profile total over
+the context-window bound of 1,750,000 characters exits 1 (REQ-HRN-294..296).
 
 Exit codes: 0 clean, 1 drift or validation failure, 2 usage error, 3 internal error.
 `;
@@ -2362,6 +2382,7 @@ export function main(args: string[]): number {
   }
 
   const result = runSync(root, { check });
+  for (const warning of result.warnings) process.stderr.write(`${warning}\n`);
   if (!result.ok) {
     for (const err of result.errors) {
       process.stderr.write(`${err}\n`);

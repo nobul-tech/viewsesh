@@ -1,4 +1,4 @@
-<!-- Generated from docs/research/README.md (D8326-007);
+<!-- Generated from docs/research/README.md (D2f16-048);
      edit the source and run npm run agents:sync. -->
 
 # Research summary
@@ -7,17 +7,6 @@ Full index, verification and errata: [docs/research/README.md](../research/READM
 
 | Note | Date | Summary | Cited |
 | --- | --- | --- | --- |
-| [7141-1](../research/7141-1-cc-format-claude-code-format.md) | 2026-12-08 | Claude Code JSONL transcripts i... | RFC-0002, RFC-0003 |
-| [7141-1 field catalog](../research/7141-1-cc-format-field-catalog.json) | 2026-12-08 | Machine-readable companion of 7... | RFC-0003 |
-| [7141-2](../research/7141-2-cursor-db-cursor-agent-store.md) | 2026-12-08 | Cursor agent CLI 1.x chat store... | RFC-0002, RFC-0003 |
-| [7141-3](../research/7141-3-other-harness-formats.md) | 2026-12-08 | Transcript formats of other har... | RFC-0003 |
-| [7141-4](../research/7141-4-stack-app-stack.md) | 2026-12-08 | Application stack for RFC-0001... | RFC-0001, RFC-0002 +1 |
-| [7141-5](../research/7141-5-oss-devops-plan.md) | 2026-12-08 | Plan for repository scaffolding... | D7141-035, RFC-0004 +3 |
-| [7141-7](../research/7141-7-sweep-vendor-findings.md) | 2026-12-08 | Agentic development guidance pu... | Agentic develop... |
-| [7141-8](../research/7141-8-sweep-academic-findings.md) | 2026-12-08 | 2025-2026 research on agentic s... | RFC-0004 |
-| [7141-9](../research/7141-9-sweep-practice-findings.md) | 2026-12-08 | Practitioner and open-source pr... | RFC-0004, RFC-0007 |
-| [7141-10](../research/7141-10-sweep-forensic-findings.md) | 2026-12-08 | Forensic and legal fitness: rul... | D7141-038, RFC-0002 +1 |
-| [7141-12](../research/7141-12-critic-gaps.md) | 2026-12-08 | Critic: merges the verified swe... | D7141-029, RFC-0003 |
 | [7141-13](../research/7141-13-claude-mech-mechanisms.md) | 2026-12-08 | How Claude Code loads instructi... | RFC-0005, RFC-0007 +1 |
 | [7141-14](../research/7141-14-cursor-mech-mechanisms.md) | 2026-12-08 | How Cursor loads instructions a... | RFC-0005, RFC-0007 +1 |
 | [7141-17](../research/7141-17-agy-cli-format.md) | 2026-12-08 | Antigravity CLI (`agy`): tool e... | RFC-0003 |

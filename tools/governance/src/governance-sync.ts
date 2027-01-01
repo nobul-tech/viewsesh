@@ -1,4 +1,5 @@
-// Unified governance derived index compiler and verifier (RFC-0040 REQ-GOV-052, REQ-GOV-070 to REQ-GOV-076).
+// Unified governance derived index compiler and verifier (RFC-0040 REQ-GOV-052, REQ-GOV-070, REQ-GOV-072,
+// REQ-GOV-074 to REQ-GOV-078).
 
 import { isUtf8 } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
@@ -9,6 +10,7 @@ import { type DecisionRow, parseDecisions } from './decisions.ts';
 import { type FeatureEntry, type FeatureSchemaContext, validateFeaturesSchema } from './features-schema.ts';
 import { type ParsedFrontmatter, type RfcStatus, stripDisallowedCodePoints } from './frontmatter.ts';
 import { isMacosMetadata } from './macos-metadata.ts';
+import { isValidSince, lazyHeadSince, sinceDefect } from './overflow-since.ts';
 import { type CrossRfcInput, validateCrossRfcs, validateRfcFile } from './rfcs.ts';
 import { type ProofKind, type ReqDef, scanTestFile } from './trace.ts';
 
@@ -104,7 +106,7 @@ const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const ALLOWED_EMAILS: ReadonlySet<string> = new Set(['info@nobul.tech', 'jose@nobul.tech']);
 
 const RFC_SUMMARY_HEADER = [
-  '<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-071);',
+  '<!-- Generated from rfcs/ by npm run governance:sync (RFC-0040 REQ-GOV-077);',
   '     edit the source and run npm run governance:sync. -->',
   '',
   '# RFC summary',
@@ -132,6 +134,8 @@ const USAGE = [
   '  --root <dir>  Repository root directory (defaults to current working directory or repository root).',
   '  --json        Emit deterministic UTF-8 JSON envelope (schemaVersion: 1) on stdout.',
   '  --help, -h    Print this usage text.',
+  'An rfc-summary.md row over 1,000 or a file over 40,000 UTF-16 code units is a warning and an',
+  'overflows entry in governance-index.json; the run still exits 0 (REQ-GOV-077, REQ-GOV-078).',
   'Exit codes: 0 clean, 1 findings/drift, 2 usage error, 3 I/O/containment/internal error.',
   '',
 ].join('\n');
@@ -1187,6 +1191,129 @@ function formatWarningsText(warnings: readonly GovernanceSyncWarning[]): string 
   return warnings.map((w) => `Warning: ${w.file} [${w.code}] ${w.message}\n`).join('');
 }
 
+const GOVERNANCE_INDEX = 'docs/engineering/governance-index.json';
+const RFC_SUMMARY = 'docs/engineering/rfc-summary.md';
+const OVERFLOW_FIX = `Author of the change runs npm run governance:sync, commits ${GOVERNANCE_INDEX}, and reruns npm run governance:sync -- --check.`;
+
+type OverflowSubject = { subject: string; size: number; limit: number };
+type OverflowEntry = { excess: number; limit: number; since: string; size: number; subject: string };
+
+/** A part of the index on disk that readOverflowsOnDisk could not use (REQ-HRN-071); `at` is the position in `overflows`. */
+type OverflowSkip =
+  | { reason: 'unparsable' }
+  | { reason: 'not-array' }
+  | { reason: 'not-object'; at: number }
+  | { reason: 'no-subject'; at: number }
+  | { reason: 'repeat'; at: number; subject: string };
+
+/**
+ * The `overflows` entries of the index on disk by subject, and every skip with its reason; no
+ * entries when the index is absent (its drift check reports it), the index does not parse or
+ * `overflows` is missing or not a list.
+ */
+function readOverflowsOnDisk(buf: Buffer | null): { entries: Map<string, Record<string, unknown>>; skips: OverflowSkip[] } {
+  const entries = new Map<string, Record<string, unknown>>();
+  const skips: OverflowSkip[] = [];
+  if (buf === null) return { entries, skips };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(buf.toString('utf8'));
+  } catch {
+    return { entries, skips: [{ reason: 'unparsable' }] };
+  }
+  const list = typeof parsed === 'object' && parsed !== null ? (parsed as { overflows?: unknown }).overflows : undefined;
+  if (list === undefined) return { entries, skips };
+  if (!Array.isArray(list)) return { entries, skips: [{ reason: 'not-array' }] };
+  list.forEach((item: unknown, at) => {
+    const e = typeof item === 'object' && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>) : undefined;
+    if (e === undefined) skips.push({ reason: 'not-object', at });
+    else if (typeof e.subject !== 'string') skips.push({ reason: 'no-subject', at });
+    else if (entries.has(e.subject)) skips.push({ reason: 'repeat', at, subject: e.subject });
+    else entries.set(e.subject, e);
+  });
+  return { entries, skips };
+}
+
+/** REQ-HRN-071: the one-line `overflow-entry-skipped` message of a skip in a write run, naming known subjects only (no raw entry text). */
+function overflowSkipMessage(skip: OverflowSkip, known: ReadonlySet<string>, rewritten: readonly string[], since: string): string {
+  const anew = rewritten.length === 0 ? 'no since was rewritten from HEAD' : `this run wrote the since of ${rewritten.join(', ')} anew from HEAD as ${since}`;
+  const keep = `Commit ${GOVERNANCE_INDEX} to keep it (owner: the author of the change).`;
+  switch (skip.reason) {
+    case 'unparsable':
+      return `${GOVERNANCE_INDEX} does not parse as JSON, so its overflows entries were not read; ${anew}. ${keep}`;
+    case 'not-array':
+      return `The overflows value of ${GOVERNANCE_INDEX} is not an array, so its entries were not read; ${anew}. ${keep}`;
+    case 'not-object':
+      return `Entry overflows[${skip.at}] of ${GOVERNANCE_INDEX} is not an object and was skipped; this run wrote the index without it. ${keep}`;
+    case 'no-subject':
+      return `Entry overflows[${skip.at}] of ${GOVERNANCE_INDEX} has no string subject and was skipped; this run wrote the index without it. ${keep}`;
+    case 'repeat': {
+      const name = known.has(skip.subject) ? ` ${skip.subject}` : '';
+      return `Entry overflows[${skip.at}] of ${GOVERNANCE_INDEX} repeats the subject${name} of an earlier entry and was skipped; the earlier entry was kept and this run wrote the index without the repeat. ${keep}`;
+    }
+  }
+}
+
+/**
+ * REQ-GOV-078: the `overflows` array of governance-index.json. A write run carries a valid `since`
+ * forward and writes a missing or malformed one anew from HEAD with one `overflow-since-rewritten`
+ * warning (REQ-HRN-071); --check keeps the value on disk, never consults HEAD, and returns drift.
+ */
+function reconcileOverflows(
+  subjects: readonly OverflowSubject[],
+  read: { entries: ReadonlyMap<string, Record<string, unknown>>; skips: readonly OverflowSkip[] },
+  mode: 'write' | 'check',
+  headSince: () => string,
+  warnings: GovernanceSyncWarning[],
+): { entries: OverflowEntry[]; drift: GovernanceSyncDiagnostic[] } {
+  const onDisk = read.entries;
+  const rewritten: string[] = [];
+  const drift: GovernanceSyncDiagnostic[] = [];
+  const driftOf = (code: string, message: string): GovernanceSyncDiagnostic => ({ code, file: GOVERNANCE_INDEX, line: null, message, fix: OVERFLOW_FIX });
+  const sorted = [...subjects].sort((a, b) => compareByteOrder(a.subject, b.subject));
+  const entries = sorted.map(({ subject, size, limit }): OverflowEntry => {
+    const excess = size - limit;
+    const disk = onDisk.get(subject);
+    const diskSince = disk?.since;
+    let since: string;
+    if (mode === 'check') {
+      since = typeof diskSince === 'string' ? diskSince : 'none';
+      if (disk === undefined) {
+        drift.push(driftOf('overflow-missing', `overflows has no entry for ${subject}, which is over its cap (${size} > ${limit}).`));
+      } else {
+        if (disk.size !== size || disk.limit !== limit || disk.excess !== excess)
+          drift.push(driftOf('overflow-stale', `overflows entry for ${subject} is stale; this run measures size ${size}, limit ${limit}, excess ${excess}.`));
+        if (!isValidSince(diskSince))
+          drift.push(driftOf('overflow-since-invalid', `overflows entry for ${subject} has a since that is ${sinceDefect(diskSince)}.`));
+      }
+    } else if (isValidSince(diskSince)) {
+      since = diskSince;
+    } else {
+      since = headSince();
+      if (disk === undefined) rewritten.push(subject);
+      else
+        warnings.push({
+          code: 'overflow-since-rewritten',
+          file: GOVERNANCE_INDEX,
+          message: `The since of the overflows entry for ${subject} was ${sinceDefect(diskSince)}; this run wrote it anew from HEAD as ${since}. Commit ${GOVERNANCE_INDEX} to keep it (owner: the author of the change).`,
+        });
+    }
+    return { excess, limit, since, size, subject };
+  });
+  if (mode === 'write') {
+    const known = new Set(sorted.map((s) => s.subject));
+    const since = rewritten.length === 0 ? '' : headSince();
+    for (const skip of read.skips)
+      warnings.push({ code: 'overflow-entry-skipped', file: GOVERNANCE_INDEX, message: overflowSkipMessage(skip, known, rewritten, since) });
+  }
+  if (mode === 'check') {
+    const expected = new Set(sorted.map((s) => s.subject));
+    for (const subject of [...onDisk.keys()].filter((s) => !expected.has(s)).sort(compareByteOrder))
+      drift.push(driftOf('overflow-kept', `overflows holds an entry for ${subject}, which is within its cap.`));
+  }
+  return { entries, drift };
+}
+
 export function runGovernanceSync(options: GovernanceSyncOptions): GovernanceSyncResult {
   const mode: 'write' | 'check' = options.check ? 'check' : 'write';
   const redactPaths: string[] = [options.root, path.resolve(options.root)];
@@ -1536,6 +1663,7 @@ export function runGovernanceSync(options: GovernanceSyncOptions): GovernanceSyn
     }
 
     const rfcSummaryRows: string[] = [];
+    const overflowSubjects: OverflowSubject[] = [];
     const rfcIndexEntries: Record<string, unknown>[] = [];
     const govRfcsObj: Record<string, unknown> = {};
 
@@ -1545,14 +1673,14 @@ export function runGovernanceSync(options: GovernanceSyncOptions): GovernanceSyn
       const reqsCell = formatSummaryRequirementsCell(byDomain);
       const descCell = `**${escapeMdCell(rfc.title)}** — ${escapeMdCell(fm.description)}`;
       const row = `| [${fm.rfc}](../../${rfc.file}) | ${fm.status} | v${fm.version} | ${reqsCell} | ${descCell} |`;
+      // REQ-GOV-077: a soft cap; an overflow is a warning and an overflows entry (REQ-GOV-078), never a diagnostic.
       if (row.length > RFC_SUMMARY_MAX_ROW_CHARS) {
-        diagnostics.push({
+        warnings.push({
           code: 'rfc-summary-row-cap',
-          file: 'docs/engineering/rfc-summary.md',
-          line: null,
-          message: `RFC-${fm.rfc} summary row length (${row.length} UTF-16 chars) exceeds ${RFC_SUMMARY_MAX_ROW_CHARS}-char row cap.`,
-          fix: `RFC author tightens title or description in ${rfc.file} and reruns npm run governance:sync and npm run governance:sync -- --check.`,
+          file: RFC_SUMMARY,
+          message: `RFC-${fm.rfc} row is ${row.length} UTF-16 code units, over its ${RFC_SUMMARY_MAX_ROW_CHARS}-unit soft cap by ${row.length - RFC_SUMMARY_MAX_ROW_CHARS}; the author of the change tightens the title or description in ${rfc.file}. The overflows entry in ${GOVERNANCE_INDEX} tracks it meanwhile.`,
         });
+        overflowSubjects.push({ subject: `${RFC_SUMMARY}#RFC-${fm.rfc}`, size: row.length, limit: RFC_SUMMARY_MAX_ROW_CHARS });
       }
       rfcSummaryRows.push(row);
 
@@ -1605,18 +1733,24 @@ export function runGovernanceSync(options: GovernanceSyncOptions): GovernanceSyn
 
     const rfcSummaryMd = `${RFC_SUMMARY_HEADER}${rfcSummaryRows.join('\n')}${rfcSummaryRows.length > 0 ? '\n' : ''}`;
     if (rfcSummaryMd.length > RFC_SUMMARY_MAX_CHARS) {
-      diagnostics.push({
+      warnings.push({
         code: 'rfc-summary-total-cap',
-        file: 'docs/engineering/rfc-summary.md',
-        line: null,
-        message: `Compiled docs/engineering/rfc-summary.md length (${rfcSummaryMd.length} UTF-16 chars) exceeds ${RFC_SUMMARY_MAX_CHARS}-char cap.`,
-        fix: `RFC authors tighten RFC descriptions to keep docs/engineering/rfc-summary.md within ${RFC_SUMMARY_MAX_CHARS} UTF-16 chars, then rerun npm run governance:sync and npm run governance:sync -- --check.`,
+        file: RFC_SUMMARY,
+        message: `${RFC_SUMMARY} is ${rfcSummaryMd.length} UTF-16 code units, over its ${RFC_SUMMARY_MAX_CHARS}-unit soft cap by ${rfcSummaryMd.length - RFC_SUMMARY_MAX_CHARS}; the author of the change tightens RFC titles or descriptions. The overflows entry in ${GOVERNANCE_INDEX} tracks it meanwhile.`,
       });
+      overflowSubjects.push({ subject: RFC_SUMMARY, size: rfcSummaryMd.length, limit: RFC_SUMMARY_MAX_CHARS });
     }
+    const overflows = reconcileOverflows(
+      overflowSubjects,
+      readOverflowsOnDisk(existingOutputBufs.get(GOVERNANCE_INDEX) ?? null),
+      mode,
+      lazyHeadSince(rootReal),
+      warnings,
+    );
 
     const rfcIndexJson = toCanonicalJson({ rfcs: rfcIndexEntries, schemaVersion: 1 });
 
-    // Build governance-index.json collections (REQ-GOV-073).
+    // Build governance-index.json collections (REQ-GOV-078).
     const linkedReqsByDecision = new Map<string, Set<string>>();
     for (const [reqId, info] of reqById.entries()) {
       for (const decId of info.decisions) {
@@ -1740,6 +1874,7 @@ export function runGovernanceSync(options: GovernanceSyncOptions): GovernanceSyn
     const governanceIndexJson = toCanonicalJson({
       decisions: govDecisionsObj,
       features: govFeaturesObj,
+      overflows: overflows.entries,
       principles: govPrinciplesObj,
       requirements: govRequirementsObj,
       rfcs: govRfcsObj,
@@ -1803,6 +1938,8 @@ export function runGovernanceSync(options: GovernanceSyncOptions): GovernanceSyn
           records.push({ bytes: spec.bytes, file: spec.file, status: 'unchanged' });
         }
       }
+      // REQ-GOV-078: name each missing, stale or kept overflows entry and each invalid since.
+      diagnostics.push(...overflows.drift);
       return finalize(diagnostics.length === 0 ? 0 : 1, records, compiled);
     }
 

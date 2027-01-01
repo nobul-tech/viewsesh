@@ -1,11 +1,36 @@
 # Research notes: version history
 
-This archive preserves earlier version entries from the
-[research notes index](README.md) under D8326-007. The index keeps the
-latest three entries inline. Entries appear newest first, verbatim as
-written.
+This archive preserves earlier version entries and index rows from the
+[research notes index](README.md) under D2f16-048. The index keeps its
+latest three version entries inline and moves its oldest rows here when its
+generated summary nears its cap. Entries and rows appear newest first,
+verbatim as written.
+
+## Earlier index rows
+
+The index moved these rows here in its v1.44. Its [Index](README.md#index)
+section explains the columns and the verification counts.
+
+| Note | Mission | Date | What it is | Verification | Corrections in the text | Cited by |
+| ---- | ------- | ---- | ---------- | ------------ | ----------------------- | -------- |
+| [7141-12](7141-12-critic-gaps.md) | 7141-12-critic | 2026-12-08 | Critic: merges the verified sweeps 7141-7 to 7141-10 into ranked changes for agentic development v1.2, product gaps and RFIs | none; built from verified findings only, and lists the claims still unverified | `Since` for D7141-029 to 033 and 052, RFC-0005 and RFC-0007 | D7141-029 to 033 (answers to its RFIs), [agentic development][agentic] v1.2, [RFC-0003][rfc3] |
+| [7141-10](7141-10-sweep-forensic-findings.md) | 7141-10-sweep-forensic | 2026-12-08 | Forensic and legal fitness: rules of evidence, forensic standards and e-discovery practice; not legal advice | 7141-11-verify-10: 31 / 0 / 0; 4 downgraded | none | D7141-038, [methodology][method], [RFC-0002][rfc2], [RFC-0006][rfc6]; agentic development v1.2, through 7141-12 |
+| [7141-9](7141-9-sweep-practice-findings.md) | 7141-9-sweep-practice | 2026-12-08 | Practitioner and open-source practice for agentic development | 7141-11-verify-9: 30 / 1 / 3; 8 downgraded | Errata for V23 and V31; `Since` for D7141-029, 030, 031, 033 and 052, RFC-0000, RFC-0005, RFC-0007 and leak check 7141-27 | [RFC-0004][rfc4], [RFC-0007][rfc7]; agentic development v1.2, through 7141-12 |
+| [7141-8](7141-8-sweep-academic-findings.md) | 7141-8-sweep-academic | 2026-12-08 | 2025-2026 research on agentic software engineering | 7141-11-verify-8: 31 / 2 / 0; 6 downgraded | Errata for V7, V33 and two older sources left unflagged; `Since` for D7141-029 and 033 and the `AGENTS.md` tool rule | [RFC-0004][rfc4]; agentic development v1.2, through 7141-12 |
+| [7141-7](7141-7-sweep-vendor-findings.md) | 7141-7-sweep-vendor | 2026-12-08 | Agentic development guidance published by AI coding tool vendors | 7141-11-verify-7: 23 / 0 / 1; 7 downgraded | `Since` for D7141-052, leak check 7141-27, and 7141-71's Codex review heading (V-03) and loaded harness-engineering page (C-24) | [Agentic development][agentic] v1.2, through 7141-12 |
+| [7141-5](7141-5-oss-devops-plan.md) | 7141-5-oss-devops | 2026-12-08 | Plan for repository scaffolding, CI/CD, release, supply chain and the transcript leak guard | 7141-6-verify-5: 25 / 1 / 1 | Errata for V27 and sections 9.1 and 10 (Electron has no install script since 42); `Since` for D7141-031 and 035, RFC-0000, RFC-0007, the RFC template, leak check 7141-27, RFC-0008's 30-day `min-release-age` and `npm@12.2.2`, Dependabot's cooldown and groups (REQ-BLD-272, which replaced REQ-BLD-129; D7141-094), and CI's zizmor-action v0.8.1 | D7141-035, [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0010][rfc10]. Seventeen [tool-evaluation records][tools] cite the note, namely [actionlint][actionlint], [attest Action][attest-action], [Biome][biome], [CodeQL Action][codeql-action], [electron-builder][electron-builder], [Electron Forge][electron-forge], [GitHub Actions][github-actions], [Gitleaks][gitleaks], [lefthook][lefthook], [npm sbom][npm-sbom], [Playwright][playwright], [React][react], [secretlint][secretlint], [TypeScript][typescript], [Vite][vite], [Vitest][vitest] and [zizmor][zizmor]. |
+| [7141-4](7141-4-stack-app-stack.md) | 7141-4-stack | 2026-12-08 | Application stack for RFC-0001 (desktop shell, UI framework, storage, test and build tools), with tool evaluations | 7141-6-verify-4: 21 / 1 / 1 | Errata for claims 6 (v1.1 its scope; v1.2 its cause, Electron's install script) and 18; `Since` for D7141-028 and leak check 7141-27 | [RFC-0001][rfc1], [RFC-0002][rfc2], [RFC-0008][rfc8]. Eleven [tool-evaluation records][tools] cite the note, namely [Electron ASAR][electron-asar], [electron-builder][electron-builder], [Electron Forge][electron-forge], [Electron][electron], [Node][node], [Playwright][playwright], [React][react], [TanStack Virtual][tanstack], [TypeScript][typescript], [Vite][vite] and [Vitest][vitest]. |
+| [7141-3](7141-3-other-harness-formats.md) | 7141-3-other-harness | 2026-12-08 | Transcript formats of other harnesses (Antigravity in depth, Codex CLI, Gemini CLI and more) and the adapter ranking | 7141-6-verify-3: 26 / 1 / 6 | Erratum for row 4; `Since` for 7141-17's Antigravity CLI findings, D7141-025 and 026, and the Codex shapes at `openai/codex` 4355728b (7141-41's fixtures, compared by 4305-5-errata-b) | [RFC-0003][rfc3] |
+| [7141-2](7141-2-cursor-db-cursor-agent-store.md) | 7141-2-cursor-db | 2026-12-08 | Cursor agent CLI 1.x chat store (`store.db`): SQLite schema, blob encoding, record graph, per-message metadata, fixture builder | 7141-6-verify-2: 19 / 4 / 2 | Errata for claims 20 to 23 | [RFC-0002][rfc2], [RFC-0003][rfc3] |
+| [7141-1 field catalog](7141-1-cc-format-field-catalog.json) | 7141-1-cc-format | 2026-12-08 | Machine-readable companion of 7141-1: every fixed-schema field path with presence, value types and formats | in 7141-1's section (V19 and its privacy check) | none | [RFC-0003][rfc3] |
+| [7141-1](7141-1-cc-format-claude-code-format.md) | 7141-1-cc-format | 2026-12-08 | Claude Code JSONL transcripts in the seed corpus: record types, field paths, provenance fields, duplication, parser edge cases | 7141-6-verify-1: 17 / 4 / 7 | Errata for V4 (blob hash rule), V7, V8 and V21; `Since` for D7141-010, 013, 014 and 027 and for 7141-41-fixtures' workflow journal keys | [RFC-0002][rfc2], [RFC-0003][rfc3], [guard exceptions](../../.guard-allow) |
 
 ## Version history
+
+v1.41 (2026-12-29, Mff61-004) removes retired `#357` CSV references and cleans
+superseded, undefined and session-relative citations (`#424`, `P25`), moving
+v1.38 to [version history](README-history.md) (D8326-007). See
+[version history](#version-history).
 
 v1.40 (2026-12-28, M27c5-003-housekeeping-research-exports) recovers and
 indexes [65ce-13-3](65ce-13-3-agent-cli-2-probes.md) (Cursor agent CLI 2.x
@@ -168,3 +193,37 @@ markers; the 7141-3 row credits 4305-5-errata-b. v1.3: mission 7141-46's markers
 in six notes; an Erratum may point to a later record. v1.2: leak check 7141-27's
 markers and the privacy-fix exception. v1.1: row for 7141-32. v1.0 (2026-12-09),
 mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
+
+[agentic]: ../engineering/agentic-development.md
+[method]: ../methodology.md
+[rfc1]: ../../rfcs/0001-architecture.md
+[rfc2]: ../../rfcs/0002-data-model-provenance-dedup.md
+[rfc3]: ../../rfcs/0003-ingest-adapters.md
+[rfc4]: ../../rfcs/0004-threat-model.md
+[rfc5]: ../../rfcs/0005-agent-harness.md
+[rfc6]: ../../rfcs/0006-exports-and-bates-numbering.md
+[rfc7]: ../../rfcs/0007-agent-attestation.md
+[rfc8]: ../../rfcs/0008-repository-build-release.md
+[rfc10]: ../../rfcs/0010-updates.md
+[tools]: ../engineering/tool-evaluations/README.md
+[actionlint]: ../engineering/tool-evaluations/actionlint.md
+[attest-action]: ../engineering/tool-evaluations/attest-action.md
+[biome]: ../engineering/tool-evaluations/biome.md
+[codeql-action]: ../engineering/tool-evaluations/codeql-action.md
+[electron]: ../engineering/tool-evaluations/electron.md
+[electron-asar]: ../engineering/tool-evaluations/electron-asar.md
+[electron-builder]: ../engineering/tool-evaluations/electron-builder.md
+[electron-forge]: ../engineering/tool-evaluations/electron-forge.md
+[github-actions]: ../engineering/tool-evaluations/github-actions.md
+[gitleaks]: ../engineering/tool-evaluations/gitleaks.md
+[lefthook]: ../engineering/tool-evaluations/lefthook.md
+[node]: ../engineering/tool-evaluations/node.md
+[npm-sbom]: ../engineering/tool-evaluations/npm-sbom.md
+[playwright]: ../engineering/tool-evaluations/playwright.md
+[react]: ../engineering/tool-evaluations/react.md
+[secretlint]: ../engineering/tool-evaluations/secretlint.md
+[tanstack]: ../engineering/tool-evaluations/tanstack-react-virtual.md
+[typescript]: ../engineering/tool-evaluations/typescript.md
+[vite]: ../engineering/tool-evaluations/vite.md
+[vitest]: ../engineering/tool-evaluations/vitest.md
+[zizmor]: ../engineering/tool-evaluations/zizmor.md

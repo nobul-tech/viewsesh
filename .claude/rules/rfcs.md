@@ -25,9 +25,9 @@ Use [RFC-0000](../../rfcs/0000-rfc-process.md#design) for replacements
 [RRR-TEMPLATE.md](../../docs/engineering/reviews/RRR-TEMPLATE.md) with
 `check:review` and `audit:reviews` (`D8efc-002`, `D1062-001`), and
 [RFC-0008](../../rfcs/0008-repository-build-release.md#traceability) for
-`trace` (`REQ-BLD-037`–`042`). Keep RFCs inside `REQ-HRN-254` budgets
-(`600k` `rfc-writer`, `360k` `code-agent`, `D8326-003`), move bulky
-non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
+`trace` (`REQ-BLD-037`–`042`). Keep RFCs inside `REQ-HRN-294` soft budgets
+(`600k` `rfc-writer`, `360k` `code-agent`, `D8326-003`, `D2f16-048`), move
+bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
 (`D8326-004`) and slice via `npm run rfc`
 ([RFC-0036](../../rfcs/0036-rfc-reader.md), `D8326-005`).
 
@@ -37,11 +37,11 @@ non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   RFI/superseded-ID cleanups (`D1062-001`).
 - `RFC-2` (`REQ-BLD-039`), `RFC-3` (`REQ-BLD-038`): Pick unique IDs in the
   RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
-- `RFC-4` (`REQ-GOV-071`): Keep strict YAML frontmatter (`REQ-GOV-060`), sole
+- `RFC-4` (`REQ-GOV-077`): Keep strict YAML frontmatter (`REQ-GOV-060`), sole
   `# RFC-<NNNN>: <title>`, `Versions:` and `## Summary`; keep descriptions
-  `<= 250` chars within
-  [summary limits](../../rfcs/0040-governance-lifecycle.md#requirements)
-  (`REQ-GOV-071`, `D2ffd-004`, `D8326-013`).
+  `<= 250` chars and tighten source text when a soft
+  [summary cap](../../rfcs/0040-governance-lifecycle.md#requirements)
+  overflows (`REQ-GOV-077`, `D2ffd-004`, `D2f16-048`).
 - `RFC-5` (`review`): Name mission/changes in `Versions:`; keep `<= 3` inline
   entries, archiving older verbatim in `-history.md` with one pointer
   (`REQ-GOV-016`, `D8326-004`).

@@ -14,7 +14,8 @@ resolved and leaving room for what the delegating agent adds. With v1.7,
 RFC-0005 is about 107,000 and the decision log about 57,800, so the
 harness resolution is about 180,000 and the `session-commander` total
 about 140,100, each still under its budget. The Budget column gives each
-budget as v1.16 sets it (D65ce-011, D65ce-013), and Room is counted
+budget as v1.16 sets it (superseded D65ce-011 and superseded D65ce-013),
+and Room is counted
 against it:
 
 | Profile | Counted | Total | Budget | Room |
@@ -42,9 +43,11 @@ to 400,000.
 At `e3a9fdb` (2026-12-13), `docs/engineering/context-profiles.md` gave
 three totals within 10% of their budgets: `session-commander` 167,559 of
 180,000, `rfc-writer` 399,821 of 400,000 (RFC-0008) and `code-agent`
-237,225 of 240,000 (`search`). D65ce-011 raises each by 50%, to 270,000,
+237,225 of 240,000 (`search`). Superseded D65ce-011 raises each by 50%, to
+270,000,
 600,000 and 360,000. The generated totals leave out the placeholder files
-the delegating agent fills, and D65ce-013 counts them toward "being hit":
+the delegating agent fills, and superseded D65ce-013 counts them toward
+"being hit":
 counted as the table above counts them, a review of RFC-0008 (272,208
 characters at `e3a9fdb`) passed `doc-reviewer`'s 200,000, and
 `mission-commander` (126,424 before its `{named}` RFCs) naming RFC-0008
@@ -52,8 +55,9 @@ reached 398,632 of 300,000, and `researcher` (25,623 before its `{named}`
 notes) naming research 7141-71 and 7141-61 reached 144,732 of 150,000. At
 `525377b`, `code-reviewer` (39,270 before its `{diff}`) reviewing PR #140,
 whose diff with context is 181,797 characters, reached 221,067 of 120,000.
-D65ce-013 raises those four by 50%, to 300,000, 450,000, 225,000 and
-180,000, so every profile's budget has risen under D65ce-011 or D65ce-013.
+Superseded D65ce-013 raises those four by 50%, to 300,000, 450,000, 225,000
+and 180,000, so every profile's budget has risen under superseded D65ce-011
+or superseded D65ce-013.
 A review of a diff as large as PR #140's still passes 180,000 by 41,067.
 The largest budget, 600,000, is about 53% of D7141-074's set.
 
@@ -76,13 +80,15 @@ measured against the 24,000-character budget of the time.
 | Antigravity total | 23,403 (597 under 24,000; 12,597 under 36,000) | ~21,607 (~2,393 under 24,000, estimated) |
 
 At `e3a9fdb` every harness stood within 10% of the 24,000-character
-budget, and D65ce-011 raised it by 50%, to 36,000 characters. The cost
+budget, and superseded D65ce-011 raised it by 50%, to 36,000 characters.
+The cost
 trade-off is accepted: context files raise inference cost "by over 20% on
 average" (Gloaguen et al.,
 [arXiv 2602.11988](https://arxiv.org/abs/2602.11988); RFC-0005,
 ["Area rules"](../../../rfcs/0005-agent-harness.md#area-rules)), and the
 36,000-character budget accepts up to 12,000 more always-loaded characters
-in every session. D65ce-011 took the third over-budget action of RFC-0005
+in every session. Superseded D65ce-011 took the third over-budget action of
+RFC-0005
 "Always-loaded text" in v1.15, raising 24,000 to 36,000 (REQ-HRN-289
 replacing REQ-HRN-275; RFC-0014 REQ-HRN-152 replacing RFC-0014 REQ-HRN-204).
 
@@ -106,7 +112,8 @@ replacing REQ-HRN-275; RFC-0014 REQ-HRN-152 replacing RFC-0014 REQ-HRN-204).
   in Antigravity at `729857b`), trim prose without removing any principle
   statement or decision citation, or record a justified budget-increase
   decision or RFI when genuinely needed. The third action raised 24,000 to
-  36,000 in v1.15 (D65ce-011; figures in [REF-0005-02](#ref-0005-02)).
+  36,000 in v1.15 (superseded D65ce-011; figures in
+  [REF-0005-02](#ref-0005-02)).
 - When does role-based reading replace D7141-074's every-RFC reading?
   Settled (mission 7141-81's coordinator, review after): as RFC-0005,
   ["Context profiles"](../../../rfcs/0005-agent-harness.md#context-profiles)
@@ -188,12 +195,14 @@ The RFC also follows:
   `SessionStart` check comparing `package-lock.json` against
   `node_modules/.package-lock.json` to flag missing or stale `node_modules/`
   with an `npm ci` status line.
-- D65ce-011: each context-size budget within 10% of its cap at `e3a9fdb`
+- Superseded D65ce-011: each context-size budget within 10% of its cap at
+  `e3a9fdb`
   rises by 50%: always-loaded text to 36,000 characters, `session-context`
   output to 15,000, and the `session-commander`, `rfc-writer` and
   `code-agent` profiles to 270,000, 600,000 and 360,000; limits a harness
   imposes stay as they are.
-- D65ce-013: files a profile's placeholders resolve to count toward
+- Superseded D65ce-013: files a profile's placeholders resolve to count
+  toward
   "being hit"; `doc-reviewer` rises to 300,000, `mission-commander` to
   450,000, `researcher` to 225,000 and `code-reviewer` to 180,000.
 - D65ce-042: the code reviewer fails a requirement whose only tests
@@ -539,7 +548,8 @@ An orchestrator needs to know what every RFC covers, where it stands and
 what it connects to, more than its full text.
 
 `npm run governance:sync` compiles `docs/engineering/rfc-summary.md`
-(`REQ-GOV-071`) as a passive five-column Markdown table (`RFC`, `Status`,
+(superseded `REQ-GOV-071`) as a passive five-column Markdown table (`RFC`,
+`Status`,
 `Ver`, `Requirements`, `Description`) sorted by ascending RFC number,
 paired with machine-readable `docs/engineering/rfc-index.json`
 (`REQ-GOV-072`):
@@ -559,20 +569,22 @@ Each numbered RFC begins with strict inline YAML frontmatter (`REQ-GOV-060`,
 `## Summary`, and `npm run trace` reads requirement IDs from the first
 column of requirement tables
 ([RFC-0008](../../../rfcs/0008-repository-build-release.md#traceability) REQ-BLD-037).
-`REQ-GOV-071` keeps `docs/engineering/rfc-summary.md` within 40,000
-characters total (`D8326-013`) and 1,000 characters per row. Generated
+Superseded `REQ-GOV-071` keeps `docs/engineering/rfc-summary.md` within
+40,000 characters total (superseded `D8326-013`) and 1,000 characters per
+row. Generated
 and checked by `npm run governance:sync -- --check` (`REQ-GOV-075`,
 ahead of `agents:sync -- --check`, which reads `rfc-index.json` for
 `REQ-HRN-069`), it stays synchronized on `main` without hand edits, and
-`RFC-4` in `agents/rules/rfcs.md` maps directly to `REQ-GOV-071`
-(`REQ-GOV-093`).
+`RFC-4` in `agents/rules/rfcs.md` maps directly to superseded
+`REQ-GOV-071` (superseded `REQ-GOV-093`).
 
 From RFC-0005 "Alternatives" (entries weighed before `v1.35`, as written):
 
 - Every RFC for every delegate (D7141-074): superseded for delegates by
   role-based profiles under D7141-157 (superseding D7141-151); about
   1,130,000 characters, about 65% of a 1M-token window by the commander's
-  count (`REF-0005-07`), against at most 600,000 under a profile (D65ce-011).
+  count (`REF-0005-07`), against at most 600,000 under a profile (superseded
+  D65ce-011).
 - Hand-written RFC summaries: rejected; they drift from their RFCs, where
   a generated summary is checked on every pull request.
 - The principles' citation lists moved to `decisions.md` (research
@@ -585,7 +597,8 @@ From RFC-0005 "Alternatives" (entries weighed before `v1.35`, as written):
 - Raising the always-loaded budget immediately: replaced by the three-step
   over-budget policy (D40ff-005, D40ff-008, REQ-HRN-289): move single-area
   detail to `agents/rules/` or trim prose first, and raise the budget by
-  justified decision or RFI when genuinely needed. D65ce-011 is that
+  justified decision or RFI when genuinely needed. Superseded D65ce-011 is
+  that
   decision for v1.15's 36,000.
 - Using `@[label](path)` in root `AGENTS.md` for Antigravity principles:
   rejected; bare `@docs/design-principles.md` is Claude Code's syntax, so
@@ -617,3 +630,31 @@ From RFC-0005 "Alternatives" (entries weighed before `v1.35`, as written):
   byte equality would false-positive immediately after `npm ci`. Structural
   comparison over `lockfileVersion` and installed/non-optional `packages`
   entries finishes in ~1 ms with zero false positives (REQ-HRN-292).
+
+## REF-0005-12
+
+**Context-window bound: derivation and evidence (`REQ-HRN-294`,
+`D2f16-048`).**
+
+A profile's read-in-full set blocks work only when it cannot fit in the
+model's context window beside what the agent already carries. The bound
+converts the tokens left after that baseline to characters:
+
+```text
+bound_chars = (W - B) x r = (1,000,000 - 125,000) x 2 = 1,750,000
+```
+
+The same figure applies to every profile. No working reserve is subtracted:
+the bound marks where required context stops fitting, and the budgets below
+it keep the planning pressure.
+
+| Input | Value | Evidence |
+| --- | ---: | --- |
+| `W`, model context window | 1,000,000 tokens | The measured session ran model `claude-fable-5-2` on 2027-01-01 (UTC) and held more than 240,000 context tokens without compaction, and the commander's count of 2026-12-09 in [REF-0005-07](#ref-0005-07) speaks of a 1M context window. The vendor's [models overview](https://platform.claude.com/docs/en/models/overview), read in a browser on 2027-01-01 (UTC), gives a context window of "1M tokens" for `claude-fable-5-2` and for Claude Opus 5.5 (`claude-opus-5-5`). |
+| `B`, baseline context before any read | 125,000 tokens | A delegated agent measured 124,141 context tokens at its first step, before it read anything (session `04abba90-556b-42c6-9ccc-c5864e0f2f16`, 2027-01-01); 125,000 rounds that up. |
+| `r`, characters per token | 2 | Steps of that agent that added only repository text measured 2.26 to 3.25 characters per token. The commander's count of about 1,130,000 characters at about 65% of the window (`REF-0005-07`) gives 1.74 with that overhead included. 2 rounds the measured range down, so the bound errs toward stopping early. |
+
+The sample is small (11 steps of one agent), so the inputs are estimates.
+The generator checks this default window only; for a launch on a model with
+a smaller window, the delegating agent applies the formula with that model's
+`W`.

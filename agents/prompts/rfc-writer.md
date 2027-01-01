@@ -195,12 +195,12 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `docs/design-principles.md` verbatim to the top of
    `docs/design-principles-history.md`. Apply `D2432-003`
    selection-before-measurement planning while keeping RFCs lean within
-   `REQ-HRN-254` profile budgets (`D8326-003`: `600,000` characters for
-   `rfc-writer`, `360,000` for `code-agent`). Keep `REQ-GOV-071` (`40,000`
+   `REQ-HRN-294` profile budgets (`D8326-003`: `600,000` characters for
+   `rfc-writer`, `360,000` for `code-agent`). Keep `REQ-GOV-077` (`40,000`
    characters for `docs/engineering/rfc-summary.md`, `1,000` per row) and
    `REQ-HRN-276` (`24,000` bytes per `.agents/rules/` file, including
    `.agents/rules/design-principles.md`) caps unchanged via telegraphic
-   tightening (`D8326-013`). Under `D1062-007`, omit design-principles load
+   tightening (`D2f16-048`). Under `D1062-007`, omit design-principles load
    directives from role prompts and delegation briefs; have critical roles
    verify the deployed rule (`.agents/rules/design-principles.md` or the
    active harness always-on rule) is loaded in context, citing

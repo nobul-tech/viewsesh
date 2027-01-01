@@ -81,10 +81,11 @@ Still needed for v1.7, each in its own change:
   request #45: REQ-HRN-243, 244); REQ-HRN-214 cites REQ-HRN-255 replacing
   REQ-HRN-055, and "Model-judged requirements" REQ-HRN-266 replacing
   REQ-HRN-054.
-- `docs/features.json`: features for REQ-HRN-250 to 255, REQ-HRN-263 and
-  REQ-HRN-265 to 267, `failing` until their tests pass, and for 256 to 262
-  and 264, since superseded by REQ-HRN-291, REQ-HRN-283, RFC-0040
-  REQ-GOV-060, REQ-GOV-070 to 072, REQ-GOV-075 and REQ-GOV-076,
+- `docs/features.json`: features for REQ-HRN-250 to 253, since-superseded
+  REQ-HRN-254, REQ-HRN-255, REQ-HRN-263 and REQ-HRN-265 to 267, `failing`
+  until their tests pass, and for 256 to 262 and 264, since superseded by
+  REQ-HRN-291, REQ-HRN-283, RFC-0040 REQ-GOV-060, REQ-GOV-070,
+  since-superseded REQ-GOV-071, REQ-GOV-072, REQ-GOV-075 and REQ-GOV-076,
   REQ-HRN-293, REQ-HRN-082 and REQ-HRN-081.
 - Mission 7141-70 builds `agents/profiles/`, the generator's profile,
   summary and gate checks, `tools/agent-gates/` and the hooks' new output,
@@ -170,9 +171,10 @@ removal of `tools/agent-hooks/src/check-on-stop.ts`,
 `docs/features.json` and `docs/progress.md`.
 
 Made alongside v1.15 (mission 65ce-4-budgets-and-decisions, in the same
-pull request; D65ce-011):
+pull request; superseded D65ce-011):
 
-- `docs/decisions.md` records D65ce-011, and `docs/design-principles.md`
+- `docs/decisions.md` records superseded D65ce-011, and
+  `docs/design-principles.md`
   cites it, as the since-superseded D7141-050 required (D2ffd-002 replaced
   that rule).
 - [RFC-0014](../../../rfcs/0014-harness-evaluation.md): REQ-HRN-152 supersedes
@@ -206,9 +208,10 @@ pull request; D65ce-011):
   their tests pass.
 
 Made alongside v1.16 (mission 65ce-4-budgets-and-decisions, in the same
-pull request; D65ce-013):
+pull request; superseded D65ce-013):
 
-- `docs/decisions.md` records D65ce-013, and `docs/design-principles.md`
+- `docs/decisions.md` records superseded D65ce-013, and
+  `docs/design-principles.md`
   P16 cites it, as the since-superseded D7141-050 required (D2ffd-002
   replaced that rule), its v1.42 entry moved to
   `docs/design-principles-history.md`.
@@ -299,3 +302,9 @@ Still needed for v1.25 (tracked across Phases 7 to 11):
 - Phase 9 (`0018` to `0020`, `0023`): complete native harness mechanics and
   per-surface qualification records linked from
   [RFC-0017](../../../rfcs/0017-harness-engineering.md).
+
+Still needed for v1.36:
+
+- `#528`: `docs/plans/528-soft-budgets.md` holds the order (failing tests,
+  generators, then citations) and the remaining citations of superseded
+  `REQ-HRN-254`.
