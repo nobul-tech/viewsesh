@@ -2353,3 +2353,73 @@ test('REQ-BLD-278 pin-bump with App secrets unset still exits 1 after the summar
   assert.ok(summaryLines(r.res.summaryMarkdown, 'gh', '2.107.0').length >= 1, r.detail);
   assert.ok(summaryLines(r.res.summaryMarkdown, 'codeql', 'https://api.github.com/advisories', '500').length >= 1, r.detail);
 });
+
+/** Synthetic: a published repository advisory in the upstream shape with one entry (free-text `patched_versions`). */
+const repoAdvisory = (ghsaId: string, ecosystem: string, name: string, range: string, patched: string | null): Record<string, unknown> => ({
+  ghsa_id: ghsaId,
+  cve_id: null,
+  severity: 'high',
+  state: 'published',
+  published_at: '2027-02-06T00:00:00Z',
+  withdrawn_at: null,
+  vulnerabilities: [{ package: { ecosystem, name }, vulnerable_version_range: range, patched_versions: patched }],
+});
+/** Synthetic: a reviewed global advisory in the upstream shape with one entry (`type` and `first_patched_version`, no `state`). */
+const globalAdvisory = (ghsaId: string, ecosystem: string, name: string, range: string, firstPatched: string | null): Record<string, unknown> => ({
+  ghsa_id: ghsaId,
+  cve_id: null,
+  type: 'reviewed',
+  severity: 'high',
+  published_at: '2027-02-06T00:00:00Z',
+  withdrawn_at: null,
+  vulnerabilities: [{ package: { ecosystem, name }, vulnerable_version_range: range, first_patched_version: firstPatched }],
+});
+
+test('REQ-BLD-278 pin-bump lists a 10-day-old npm 12.3.1 that a reviewed global entry for npm and npm covers as waiting with its GHSA identifier and opens no npm pull request, while the same candidate is fast-tracked when no entry covers it', async (t) => {
+  const root = makeFixtureRepo(t);
+  const routes = cqlRoutes([V4_39_3()], { 'https://registry.npmjs.org/npm': { body: { time: { '12.2.2': '2026-10-01T00:00:00Z', '12.3.1': TEN_DAYS_OLD } } } });
+  // Synthetic: an npm/cli repository advisory that 12.3.1 fixes, and a reviewed global advisory whose entry covers 12.3.1.
+  const fix = repoAdvisory('GHSA-dddd-eeee-ffff', 'npm', 'npm', '< 12.3.1', '12.3.1');
+  const covering = globalAdvisory(GHSA_ID, 'npm', 'npm', '= 12.3.1', null);
+
+  const uncovered = await runAdv(root, routes, { 'repo:npm/cli': [fix] });
+  assert.equal(uncovered.res.exitCode, 0, uncovered.detail);
+  assert.equal(uncovered.pr('npm')?.to, '12.3.1', uncovered.detail);
+  assert.equal(uncovered.pr('npm')?.securityFix, true, uncovered.detail);
+
+  const covered = await runAdv(root, routes, { 'repo:npm/cli': [fix], 'global:npm:npm': [covering] });
+  assert.equal(covered.res.exitCode, 0, covered.detail);
+  assert.equal(covered.pr('npm'), undefined, covered.detail);
+  assert.equal(waitingWith(covered.res.summaryMarkdown, '12.3.1', GHSA_ID), true, covered.detail);
+});
+
+test('REQ-BLD-278 pin-bump lists a 10-day-old zizmor CLI 1.33.0 that a reviewed global entry for pip and zizmor covers as waiting with its GHSA identifier and opens no zizmor pull request, while the same candidate is fast-tracked when no entry covers it', async (t) => {
+  const root = makeFixtureRepo(t);
+  // The zizmor-action Release v0.9.0 is far past 30 days; the zizmor CLI 1.33.0 it locks was uploaded 10 days ago.
+  const routes = cqlRoutes([V4_39_3()], { 'https://pypi.org/pypi/zizmor/1.33.0/json': { body: { urls: [{ upload_time_iso_8601: TEN_DAYS_OLD }] } } });
+  // Synthetic: a zizmorcore/zizmor repository advisory that 1.33.0 fixes, and a reviewed global advisory whose entry covers 1.33.0.
+  const fix = repoAdvisory('GHSA-dddd-eeee-ffff', 'pip', 'zizmor', '< 1.33.0', '1.33.0');
+  const covering = globalAdvisory(GHSA_ID, 'pip', 'zizmor', '= 1.33.0', null);
+
+  const uncovered = await runAdv(root, routes, { 'repo:zizmorcore/zizmor': [fix] });
+  assert.equal(uncovered.res.exitCode, 0, uncovered.detail);
+  assert.equal(uncovered.pr('zizmor')?.to, 'v0.9.0/1.33.0', uncovered.detail);
+  assert.equal(uncovered.pr('zizmor')?.securityFix, true, uncovered.detail);
+
+  const covered = await runAdv(root, routes, { 'repo:zizmorcore/zizmor': [fix], 'global:pip:zizmor': [covering] });
+  assert.equal(covered.res.exitCode, 0, covered.detail);
+  assert.equal(covered.pr('zizmor'), undefined, covered.detail);
+  assert.equal(waitingWith(covered.res.summaryMarkdown, '1.33.0', GHSA_ID), true, covered.detail);
+});
+
+test('REQ-BLD-278 pin-bump fast-tracks a 10-day-old v4.39.7 under the recorded GHSA-r4rr-x8p7-qv2x beside a withdrawn advisory whose entry reads = 4.39.7, a withdrawn advisory counting for nothing', async (t) => {
+  // Synthetic beside the recording: an advisory whose only entry covers 4.39.7, withdrawn.
+  const gone = cqlAdvisory(GHSA_ID, [advEntry('4.39.9', { vulnerable_version_range: '= 4.39.7' })], {
+    state: 'withdrawn',
+    withdrawn_at: '2027-02-08T00:00:00Z',
+  });
+  const sources = { ...cqlAdvRecorded(), [CQL_REPO_SOURCE]: [...recordedAdvisories(CQL_REPO_SOURCE), gone] };
+  const r = await runAdv(makeFixtureRepo(t), cqlRoutes([V4_39_7(YOUNG_10), V4_39_3()]), sources);
+  assert.equal(r.res.exitCode, 0, r.detail);
+  assert.equal(prTag(r.pr('codeql')), 'v4.39.7', r.detail);
+});

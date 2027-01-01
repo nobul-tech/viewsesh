@@ -510,6 +510,16 @@ const rejects275 = (r: Run, pkgAtVersion: string, approved: string, condition: R
       v.includes(pkgAtVersion) && PUB_10.test(finding) && ELIG_10.test(finding) && finding.includes(approved) && condition.test(finding) && narrowRemedy(remedy)
     );
   });
+/** The wording of three fast-track conditions that no other condition shares (REQ-BLD-233's `major bump` and `downgrade`, and the publisher). */
+const SOLE_275 = [/publisher/i, /major bump/i, /downgrade/i];
+/**
+ * True when no finding for `pkgAtVersion` names one of SOLE_275 beside the failed `condition`: REQ-BLD-275 names the fast-track
+ * condition that failed, so a finding that lists every condition does not name it.
+ */
+const namesNoOther275 = (r: Run, pkgAtVersion: string, condition: RegExp): boolean =>
+  r.res.violations
+    .filter((v) => v.includes(pkgAtVersion))
+    .every((v) => SOLE_275.filter((w) => !w.source.startsWith(condition.source)).every((w) => !w.test(parts(v)[0])));
 
 test('REQ-BLD-275 dependency-gate fast-tracks a 10-day-old ws 8.23.4 that its version-scoped entry (8.23.0) does not list, over the recorded advisories (GHSA-8862-65x6-997w patched at 8.23.4, rated high, and nothing of that rating covering 8.23.4), also when only the OSV record rates the fix high', async (t) => {
   // Hand-checked against the recording (S29, REF-0008-30): the reviewed global entries for the 8.x line and the OSV ratings.
@@ -536,6 +546,48 @@ test('REQ-BLD-275 dependency-gate fast-tracks a 10-day-old ws 8.23.4 that its ve
   const osvOnly = await run(ctx, wsRoutes({ osv: osvRecorded() }));
   log.expect('only the OSV record rates the fix high: exit 0', osvOnly.res.exitCode === 0, show(osvOnly));
   log.done();
+});
+
+test('REQ-BLD-275 dependency-gate fast-tracks a 10-day-old ws 8.23.4 when only a repository-level advisory rates its fix high, when the advisory naming its fix is rated critical, and beside a withdrawn high advisory whose range holds 8.23.4, and rejects it naming the failed condition when that advisory is not withdrawn', async (t) => {
+  const log = caseLog();
+  const ctx = wsPr(t, '8.23.0', '8.23.4');
+  const fixRange = '>= 8.0.0, < 8.23.4';
+  // Synthetic: a repository-level advisory in the upstream shape; the reviewed global list and the OSV answer are empty here.
+  const repoOnly = await run(ctx, wsRoutes(), { [WS_REPO]: [repoAdv('GHSA-aaaa-bbbb-gggg', [repoVuln('ws', 'npm', fixRange, '8.23.4')])] });
+  log.expect('only a repository-level advisory rates the fix high: exit 0', repoOnly.res.exitCode === 0, show(repoOnly));
+
+  // Synthetic: the only advisory naming the fix is rated critical.
+  const criticalFix = globalAdv('GHSA-aaaa-bbbb-hhhh', [globalVuln('ws', 'npm', fixRange, '8.23.4')], { severity: 'critical' });
+  const critical = await run(ctx, wsRoutes(), { [WS_GLOBAL]: [criticalFix] });
+  log.expect('the advisory naming the fix is rated critical: exit 0', critical.res.exitCode === 0, show(critical));
+
+  // Synthetic beside the recording: a further high advisory whose range holds 8.23.4, withdrawn and then not withdrawn.
+  const covering = globalAdv('GHSA-aaaa-bbbb-iiii', [globalVuln('ws', 'npm', '<= 8.23.4', '8.23.5')]);
+  const beside = (extra: Advisory[]): AdvSources => ({ ...wsRecorded(), [WS_GLOBAL]: [...recorded(WS_GLOBAL), ...extra] });
+  const gone = await run(ctx, wsRoutes({ osv: osvRecorded() }), beside(withdrawn([covering])));
+  log.expect('a withdrawn high advisory covers 8.23.4: exit 0', gone.res.exitCode === 0, show(gone));
+  const live = await run(ctx, wsRoutes({ osv: osvRecorded() }), beside([covering]));
+  log.expect('the same advisory not withdrawn: exit 1 naming the cover condition', rejects275(live, 'ws@8.23.4', '8.23.0', /cover/i), show(live));
+  log.done();
+});
+
+test('REQ-BLD-275 dependency-gate exits 1 naming ws@8.23.4 for a 10-day-old ws 8.23.4 whose version-scoped entry (8.23.0) the pull request itself adds, the merge base holding no approvedPackages entry for ws', async (t) => {
+  const ctx = makeRepo(
+    t,
+    { 'package-lock.json': lock({ ws: '8.23.0' }) },
+    {
+      '.github/tool-pins.json': pins((p) => {
+        p.approvedPackages.ws = { record: REC('ws'), versions: ['8.23.0'], reason: 'D2f16-014' };
+      }),
+      'package-lock.json': lock({ ws: '8.23.4' }),
+    },
+  );
+  const r = await run(ctx, wsRoutes({ osv: osvRecorded() }), wsRecorded());
+  assert.equal(r.res.exitCode, 1, show(r));
+  assert.ok(
+    r.res.violations.some((v) => v.includes('ws@8.23.4')),
+    show(r),
+  );
 });
 
 const XML_NAME = '@xmldom/xmldom';
@@ -580,6 +632,7 @@ test('REQ-BLD-275 dependency-gate fast-tracks a 10-day-old @xmldom/xmldom 0.9.13
 test('REQ-BLD-275 dependency-gate rejects a 10-day-old ws 8.23.2, which fixes GHSA-w7p6-25gg-jppr and is still covered by the recorded high GHSA-8862-65x6-997w, naming package, version, timestamps, approved versions, the failed condition and the narrower remedy', async (t) => {
   const r = await run(wsPr(t, '8.23.0', '8.23.2'), wsRoutes({ osv: osvRecorded() }), wsRecorded());
   assert.ok(rejects275(r, 'ws@8.23.2', '8.23.0', /cover/i), show(r));
+  assert.ok(namesNoOther275(r, 'ws@8.23.2', /cover/i), show(r));
 });
 
 test('REQ-BLD-275 dependency-gate rejects a 10-day-old ws 8.23.4 when every advisory is rated medium, when every advisory is withdrawn, when release notes are cited and no advisory exists, when the publisher is unverified and when the only high entry patched in the window names another package, each naming package, version, timestamps, approved versions, the failed condition and the narrower remedy', async (t) => {
@@ -615,6 +668,7 @@ test('REQ-BLD-275 dependency-gate rejects a 10-day-old ws 8.23.4 when every advi
   for (const [label, routes, sources, prBody, condition] of cases) {
     const r = await run(ctx, routes, sources, { prBody });
     log.expect(label, rejects275(r, 'ws@8.23.4', '8.23.0', condition), show(r));
+    log.expect(`${label}: no other condition named`, namesNoOther275(r, 'ws@8.23.4', condition), show(r));
   }
   log.done();
 });
@@ -637,6 +691,14 @@ test('REQ-BLD-275 dependency-gate rejects a 10-day-old ws move to 9.0.0 (another
   const newPath = scopedPr(t, 'ws', 'ws', ['8.23.0'], { ws: '8.23.0' }, { ws: '8.23.0', 'helper-dep/node_modules/ws': '8.23.4' });
   const noBase = await run(newPath, wsRoutes({ osv: osvRecorded() }), wsRecorded());
   log.expect('8.23.4 at a new lockfile path', rejects275(noBase, 'ws@8.23.4', '8.23.0', /merge[- ]base/i), show(noBase));
+  // Each finding names the condition that failed and none of the other conditions' own words.
+  const named: Array<[string, Run, string, RegExp]> = [
+    ['8.23.0 -> 9.0.0', major, 'ws@9.0.0', /major/i],
+    ['8.23.0 -> 8.22.0', down, 'ws@8.22.0', /downgrade/i],
+    ['8.23.4 -> 8.23.5', window, 'ws@8.23.5', /advisory/i],
+    ['8.23.4 at a new lockfile path', noBase, 'ws@8.23.4', /merge[- ]base/i],
+  ];
+  for (const [label, r, pkg, condition] of named) log.expect(`${label}: no other condition named`, namesNoOther275(r, pkg, condition), show(r));
   log.done();
 });
 
