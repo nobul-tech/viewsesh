@@ -1,7 +1,7 @@
 // Harness artifact generator and checker: REQ-HRN-005, 006, 015, 027, 041,
-// 043, 046..052, 058, 059, 066, 069, 250..253, 265, 268..272, 276, 280, 281,
-// 283, 284, 289, 293, 294..296 (RFC-0005) and REQ-GOV-070, REQ-GOV-079 (RFC-0040).
-// Plain Node 26 built-ins only.
+// 043, 046..052, 058, 059, 066, 069, 186..189, 250..253, 265, 268..270, 272,
+// 276, 280, 283, 284, 289, 293, 294..296 (RFC-0005), REQ-GOV-070, REQ-GOV-079
+// (RFC-0040) and REQ-AGT-001..003, 005..008 (RFC-0044). Plain Node 26 built-ins only.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -72,6 +72,8 @@ const GENERATED_DIRS: readonly string[] = [
   '.claude/skills',
   '.cursor/rules',
   '.cursor/agents',
+  '.grok/agents',
+  '.opencode/agents',
 ];
 
 export type HarnessName = 'claude' | 'cursor' | 'antigravity';
@@ -124,57 +126,152 @@ type ParsedRule = {
 };
 type ParsedProfile = { name: string; relSource: string; description: string; readFull: string[]; search: string[]; budget: number; body: string };
 
+/** One entry of the roster of generated agent types (RFC-0044 REQ-AGT-001). */
 type SubagentSpec = {
   name: string;
   sourcePrompt: string;
-  tools: readonly string[];
-  readonly: boolean;
-  claudeCursorReq: string;
   profilePath?: string;
+  antigravityTools: readonly string[];
+  rfc?: string;
 };
 
-const SUBAGENTS: readonly SubagentSpec[] = [
-  {
-    name: 'doc-reviewer',
-    sourcePrompt: 'agents/prompts/doc-reviewer.md',
-    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
-    readonly: false,
-    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-015, REQ-HRN-183',
-    profilePath: 'agents/profiles/doc-reviewer.md',
-  },
-  {
-    name: 'code-reviewer',
-    sourcePrompt: 'agents/prompts/code-reviewer.md',
-    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
-    readonly: false,
-    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-041, REQ-HRN-183',
-    profilePath: 'agents/profiles/code-reviewer.md',
-  },
-  {
-    name: 'compliance-verifier',
-    sourcePrompt: 'agents/prompts/compliance-verifier.md',
-    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
-    readonly: false,
-    claudeCursorReq: 'REQ-HRN-281, REQ-HRN-183',
-    profilePath: 'agents/profiles/compliance-verifier.md',
-  },
-  {
-    name: 'rfc-reviewer',
-    sourcePrompt: 'agents/prompts/rfc-reviewer.md',
-    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message', 'invoke_subagent'],
-    readonly: false,
-    claudeCursorReq: 'REQ-HRN-179, REQ-HRN-183',
-    profilePath: 'agents/profiles/rfc-reviewer.md',
-  },
-  {
-    name: 'issue-writer',
-    sourcePrompt: 'agents/prompts/issue-writer.md',
-    tools: ['read_file', 'write_file', 'edit_file', 'run_command', 'send_message'],
-    readonly: false,
-    claudeCursorReq: 'REQ-ISS-016, REQ-HRN-183',
-    profilePath: 'agents/profiles/issue-writer.md',
-  },
+/** The one roster of generated agent types (RFC-0044 REQ-AGT-001). */
+export const ROSTER_REL = 'agents/agent-types.json';
+const ROSTER_KEYS: ReadonlySet<string> = new Set(['name', 'prompt', 'profile', 'antigravityTools', 'rfc']);
+/** The Antigravity base tool set of D2f16-046, in the order and spelling of REF-0044-02 (REQ-AGT-003). */
+export const ANTIGRAVITY_BASE_TOOLS: readonly string[] = [
+  'read_file',
+  'write_file',
+  'edit_file',
+  'grep_search',
+  'run_command',
+  'invoke_subagent',
+  'send_message',
+  'run_workflow',
 ];
+/** Types whose Claude Code model is `fable` and whose Antigravity description names Carbon (REQ-AGT-005, REQ-AGT-006). */
+const FABLE_TYPES: ReadonlySet<string> = new Set(['rfc-writer', 'rfc-reviewer']);
+/** Existing types that need no agent RFC of their own (REQ-AGT-008, D2f16-047). */
+const TYPES_WITHOUT_AGENT_RFC: ReadonlySet<string> = new Set([
+  'doc-reviewer',
+  'code-reviewer',
+  'compliance-verifier',
+  'rfc-reviewer',
+  'issue-writer',
+  'rfc-writer',
+  'hook-writer',
+]);
+/** The directories that receive one definition per roster type (REQ-AGT-001). */
+const AGENT_DIR = {
+  claude: '.claude/agents',
+  cursor: '.cursor/agents',
+  grok: '.grok/agents',
+  antigravity: '.agents/agents',
+  opencode: '.opencode/agents',
+} as const;
+type AgentHarness = keyof typeof AGENT_DIR | 'codex';
+type DefinitionMeta = { spec: SubagentSpec; harness: AgentHarness };
+/** The directories an agent dispatch reference is read from (REQ-AGT-002). */
+const DISPATCH_SOURCE_DIRS: readonly string[] = ['agents/prompts', 'agents/profiles', 'agents/skills', 'agents/rules'];
+const RETEST = 'run npm run agents:sync and rerun npm run agents:sync -- --check';
+
+export function claudeModel(name: string): string {
+  return FABLE_TYPES.has(name) ? 'fable' : 'opus';
+}
+
+export function launchSentence(name: string): string {
+  return `Launch from a session on ${FABLE_TYPES.has(name) ? 'Carbon' : 'Neon'} at high effort.`;
+}
+
+export function antigravityToolsLine(spec: SubagentSpec): string {
+  return `tools: [${[...ANTIGRAVITY_BASE_TOOLS, ...spec.antigravityTools].join(', ')}]`;
+}
+
+function isSafeSourcePath(value: string, dir: string): boolean {
+  return value.startsWith(`${dir}/`) && !value.split('/').includes('..') && !value.includes('\\') && value.length > dir.length + 1;
+}
+
+/**
+ * Reads and validates `agents/agent-types.json` (REQ-AGT-001). Returns the roster, or undefined with one diagnostic per
+ * defect when the roster is missing or malformed or names a missing prompt or profile file.
+ */
+export function loadRoster(root: string, errors: string[], read?: (rel: string) => string | undefined, checkFiles = true): SubagentSpec[] | undefined {
+  const fix = `Restore ${ROSTER_REL} as RFC-0044 REF-0044-02 shows it, then ${RETEST}.`;
+  const fail = (what: string): undefined => {
+    errors.push(`REQ-AGT-001 ${ROSTER_REL}: ${what}. ${fix}`);
+    return undefined;
+  };
+  const readText = read ?? ((rel: string) => (fs.existsSync(absPath(root, rel)) ? fs.readFileSync(absPath(root, rel), 'utf8') : undefined));
+  const raw = readText(ROSTER_REL);
+  if (raw === undefined) return fail('the roster of generated agent types is missing');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return fail('the roster is not valid JSON');
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return fail('the roster is not a JSON object');
+  const top = parsed as Record<string, unknown>;
+  const extra = Object.keys(top).filter((k) => k !== 'types');
+  if (extra.length > 0) return fail(`the roster holds the top-level key ${extra.join(', ')}; types is its one key`);
+  if (!('types' in top)) return fail('the roster lacks the key types');
+  if (!Array.isArray(top.types)) return fail('the value of types is not a list');
+
+  const before = errors.length;
+  const specs: SubagentSpec[] = [];
+  const seen = new Set<string>();
+  top.types.forEach((item: unknown, index: number) => {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+      fail(`entry ${index + 1} is not a JSON object`);
+      return;
+    }
+    const e = item as Record<string, unknown>;
+    const label = typeof e.name === 'string' && /^[a-z0-9-]+$/.test(e.name) ? `entry "${e.name}"` : `entry ${index + 1}`;
+    let bad = false;
+    const defect = (what: string): void => {
+      fail(`${label} ${what}`);
+      bad = true;
+    };
+    for (const key of Object.keys(e)) if (!ROSTER_KEYS.has(key)) defect(`holds the key ${key}, which the roster does not allow`);
+    for (const key of ['name', 'prompt'] as const) if (!(key in e)) defect(`lacks the key ${key}`);
+    for (const key of ['name', 'prompt', 'profile', 'rfc'] as const) {
+      if (key in e && typeof e[key] !== 'string') defect(`key ${key} is not a string`);
+    }
+    if ('antigravityTools' in e && (!Array.isArray(e.antigravityTools) || e.antigravityTools.some((t) => typeof t !== 'string' || t.trim() === ''))) {
+      defect('key antigravityTools is not a list of tool-name strings');
+    }
+    if (typeof e.name === 'string') {
+      if (!/^[a-z0-9-]+$/.test(e.name)) defect(`key name ${JSON.stringify(e.name)} holds a character outside lower-case letters, digits and hyphens`);
+      else if (seen.has(e.name)) defect('key name repeats the name of an earlier entry');
+      seen.add(e.name);
+    }
+    if (typeof e.prompt === 'string' && !isSafeSourcePath(e.prompt, 'agents/prompts')) {
+      defect(`key prompt ${e.prompt} lies outside agents/prompts/ or holds a .. segment`);
+    }
+    if (typeof e.profile === 'string' && !isSafeSourcePath(e.profile, 'agents/profiles')) {
+      defect(`key profile ${e.profile} lies outside agents/profiles/ or holds a .. segment`);
+    }
+    if (bad) return;
+    specs.push({
+      name: e.name as string,
+      sourcePrompt: e.prompt as string,
+      ...(typeof e.profile === 'string' ? { profilePath: e.profile } : {}),
+      antigravityTools: Array.isArray(e.antigravityTools) ? (e.antigravityTools as string[]) : [],
+      ...(typeof e.rfc === 'string' ? { rfc: e.rfc } : {}),
+    });
+  });
+  if (errors.length > before) return undefined;
+  if (!checkFiles) return specs;
+  for (const spec of specs) {
+    for (const [key, rel] of [
+      ['prompt', spec.sourcePrompt],
+      ['profile', spec.profilePath],
+    ] as const) {
+      if (rel !== undefined && readText(rel) === undefined) fail(`entry "${spec.name}" key ${key} names ${rel}, which is missing`);
+    }
+  }
+  return errors.length > before ? undefined : specs;
+}
 
 function absPath(root: string, relPosix: string): string {
   return path.join(root, ...relPosix.split('/'));
@@ -540,7 +637,7 @@ function pruneEmptyDirs(root: string, relDir: string): void {
 function renderReviewer(spec: SubagentSpec, prompt: string, readProfile: (source: string) => string | undefined, errors: string[]) {
   const parsed = parseFrontmatter(prompt);
   if (!parsed.valid) {
-    errors.push(`REQ-HRN-271 ${spec.sourcePrompt}: ${parsed.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
+    errors.push(`REQ-HRN-188 ${spec.sourcePrompt}: ${parsed.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
     return undefined;
   }
   const desc =
@@ -551,7 +648,7 @@ function renderReviewer(spec: SubagentSpec, prompt: string, readProfile: (source
   if (profile !== undefined) {
     const context = parseFrontmatter(profile);
     if (!context.valid) {
-      errors.push(`REQ-HRN-271 ${spec.profilePath}: ${context.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
+      errors.push(`REQ-HRN-188 ${spec.profilePath}: ${context.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
     } else if (context.body.trim()) {
       body += '\n\n' + demoteHeadingsIfH1(context.body.trim());
       hasProfile = true;
@@ -561,8 +658,9 @@ function renderReviewer(spec: SubagentSpec, prompt: string, readProfile: (source
 }
 
 export function renderCodexReviewer(name: string, read: (source: string) => string) {
-  const spec = SUBAGENTS.find((entry) => entry.name === name);
-  if (!spec) throw new Error('Unknown Codex reviewer. Check the role name.');
+  const rosterErrors: string[] = [];
+  const spec = loadRoster('', rosterErrors, read, false)?.find((entry) => entry.name === name);
+  if (!spec) throw new Error(`Unknown Codex reviewer or invalid ${ROSTER_REL}. Check the role name and the roster.`);
   const prompt = read(spec.sourcePrompt);
   const rendered = renderReviewer(spec, prompt, read, []);
   if (!rendered?.body.trim() || (spec.profilePath && !rendered.hasProfile))
@@ -1636,11 +1734,15 @@ function checkGitattributes(root: string, expected: Map<string, Buffer>, errors:
   }
 }
 
-function buildExpectedArtifacts(
-  root: string,
-  errors: string[],
-  check: boolean,
-): { expected: Map<string, Buffer>; reviewerSubagents: Set<string>; overflows: OverflowRecord } {
+type ExpectedArtifacts = {
+  expected: Map<string, Buffer>;
+  reviewerSubagents: Set<string>;
+  roster: SubagentSpec[];
+  definitions: Map<string, DefinitionMeta>;
+  overflows: OverflowRecord;
+};
+
+function buildExpectedArtifacts(root: string, errors: string[], check: boolean): ExpectedArtifacts {
   const expected = new Map<string, Buffer>();
   const reviewerSubagents = new Set<string>();
   const overflows = new OverflowRecord(root, check);
@@ -1673,26 +1775,24 @@ function buildExpectedArtifacts(
     expected.set('.cursor/rules/design-principles.mdc', Buffer.from(cursorPrinciples, 'utf8'));
   }
 
-  // 2. Required saved prompts (REQ-HRN-284, REQ-HRN-179)
-  const missingRequiredPrompts = new Set<string>();
+  // 2. Required saved prompts (REQ-HRN-284, REQ-HRN-186) and the roster of generated agent types (REQ-AGT-001)
   const requiredPrompts = fullMode ? [...REQUIRED_PROMPTS, ...FULL_MODE_REQUIRED_PROMPTS] : REQUIRED_PROMPTS;
   for (const promptRel of requiredPrompts) {
     if (!fs.existsSync(absPath(root, promptRel))) {
-      missingRequiredPrompts.add(promptRel);
-      const reqId = FULL_MODE_REQUIRED_PROMPTS.includes(promptRel) ? 'REQ-HRN-179' : 'REQ-HRN-284';
+      const reqId = FULL_MODE_REQUIRED_PROMPTS.includes(promptRel) ? 'REQ-HRN-186' : 'REQ-HRN-284';
       errors.push(`${reqId} ${promptRel}: required saved prompt is missing. Restore ${promptRel} before running npm run agents:sync.`);
     }
   }
   if (requireIssueWriter) {
     for (const rel of ['agents/prompts/issue-writer.md', 'agents/profiles/issue-writer.md', 'agents/skills/issue-writer/SKILL.md']) {
       if (!fs.existsSync(absPath(root, rel))) {
-        if (rel === 'agents/prompts/issue-writer.md') missingRequiredPrompts.add(rel);
         errors.push(
-          `REQ-ISS-016 ${rel}: required canonical issue-writer source is missing (owner: author). Restore ${rel} and run npm run agents:sync followed by npm run check.`,
+          `REQ-ISS-018 ${rel}: required canonical issue-writer source is missing (owner: author). Restore ${rel} and run npm run agents:sync followed by npm run check.`,
         );
       }
     }
   }
+  const roster = loadRoster(root, errors) ?? [];
 
   // 3. Load compiled RFC index (RFC-0040 REQ-GOV-070) and generate research summary (REQ-HRN-296) before read-first and profile checks
   const rfcIndex = loadRfcIndex(root, fullMode, errors);
@@ -1856,23 +1956,11 @@ function buildExpectedArtifacts(
   // 7. Context profiles and their overflows (REQ-HRN-250..253, REQ-HRN-294, REQ-HRN-295)
   validateAndGenerateProfiles(root, fullMode, parsedRules, rfcIndex.indexedRfcs, expected, errors, overflows);
 
-  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
+  // 8. One definition per roster type on each harness (REQ-AGT-001, 003, 005, 006; REQ-HRN-186 to 189, 283, REQ-HCD-010)
   const codex = codexBindings(root, errors);
-  for (const spec of SUBAGENTS) {
-    const promptFull = absPath(root, spec.sourcePrompt);
-    if (!fs.existsSync(promptFull)) {
-      if (!fullMode && FULL_MODE_REQUIRED_PROMPTS.includes(spec.sourcePrompt)) {
-        continue;
-      }
-      if (spec.name === 'issue-writer' && !requireIssueWriter) {
-        continue;
-      }
-      if (!missingRequiredPrompts.has(spec.sourcePrompt)) {
-        errors.push(`REQ-HRN-271 ${spec.sourcePrompt}: source prompt is missing. Restore ${spec.sourcePrompt} before running npm run agents:sync.`);
-      }
-      continue;
-    }
-    const promptText = fs.readFileSync(promptFull, 'utf8');
+  const definitions = new Map<string, DefinitionMeta>();
+  for (const spec of roster) {
+    const promptText = fs.readFileSync(absPath(root, spec.sourcePrompt), 'utf8');
     errors.push(...promptBoundaryDefects(spec.sourcePrompt, promptText));
     const rendered = renderReviewer(
       spec,
@@ -1885,51 +1973,31 @@ function buildExpectedArtifacts(
     );
     if (!rendered) continue;
     const { desc, body, hasProfile } = rendered;
-    if (hasProfile) {
-      reviewerSubagents.add(`.agents/agents/${spec.name}.md`);
-      reviewerSubagents.add(`.claude/agents/${spec.name}.md`);
-      reviewerSubagents.add(`.cursor/agents/${spec.name}.md`);
-    }
+    const comment = `${generatedComment(spec.sourcePrompt, 'REQ-AGT-001, REQ-HRN-187')}\n\n`;
+    const emit = (harness: AgentHarness, rel: string, text: string | Buffer): void => {
+      if (hasProfile) reviewerSubagents.add(rel);
+      definitions.set(rel, { spec, harness });
+      expected.set(rel, Buffer.isBuffer(text) ? text : Buffer.from(text, 'utf8'));
+    };
 
-    const agyAgent =
-      '---\n' +
-      `name: ${spec.name}\n` +
-      `description: ${yamlString(desc)}\n` +
-      'model: inherit\n' +
-      `tools: [${spec.tools.join(', ')}]\n` +
-      '---\n\n' +
-      `${generatedComment(spec.sourcePrompt, 'REQ-HRN-271')}\n\n` +
-      body;
-    expected.set(`.agents/agents/${spec.name}.md`, Buffer.from(agyAgent, 'utf8'));
-
-    const claudeDisallowed = spec.readonly ? 'disallowedTools: [Edit, Write, NotebookEdit]\n' : '';
-    const claudeAgent =
-      '---\n' +
-      `name: ${spec.name}\n` +
-      `description: ${yamlString(desc)}\n` +
-      'model: inherit\n' +
-      claudeDisallowed +
-      '---\n\n' +
-      `${generatedComment(spec.sourcePrompt, spec.claudeCursorReq)}\n\n` +
-      body;
-    expected.set(`.claude/agents/${spec.name}.md`, Buffer.from(claudeAgent, 'utf8'));
-
-    const cursorAgent =
-      '---\n' +
-      `name: ${spec.name}\n` +
-      `description: ${yamlString(desc)}\n` +
-      'model: inherit\n' +
-      `readonly: ${spec.readonly ? 'true' : 'false'}\n` +
-      '---\n\n' +
-      `${generatedComment(spec.sourcePrompt, spec.claudeCursorReq)}\n\n` +
-      body;
-    expected.set(`.cursor/agents/${spec.name}.md`, Buffer.from(cursorAgent, 'utf8'));
-
-    if (codex !== undefined) {
-      const target = `${CODEX_AGENTS}/${spec.name}.toml`;
-      if (spec.profilePath !== undefined) reviewerSubagents.add(target);
-      expected.set(target, codexReviewer(spec.name, spec.sourcePrompt, desc, body));
-    }
+    emit(
+      'claude',
+      `${AGENT_DIR.claude}/${spec.name}.md`,
+      `---\nname: ${spec.name}\ndescription: ${yamlString(desc)}\nmodel: ${claudeModel(spec.name)}\n---\n\n${comment}${body}`,
+    );
+    emit(
+      'cursor',
+      `${AGENT_DIR.cursor}/${spec.name}.md`,
+      `---\nname: ${spec.name}\ndescription: ${yamlString(desc)}\nreadonly: false\n---\n\n${comment}${body}`,
+    );
+    emit('grok', `${AGENT_DIR.grok}/${spec.name}.md`, `---\nname: ${spec.name}\ndescription: ${yamlString(desc)}\n---\n\n${comment}${body}`);
+    emit(
+      'antigravity',
+      `${AGENT_DIR.antigravity}/${spec.name}.md`,
+      `---\nname: ${spec.name}\ndescription: ${yamlString(`${desc} ${launchSentence(spec.name)}`)}\nmodel: inherit\n${antigravityToolsLine(spec)}\n---\n\n${comment}${body}`,
+    );
+    emit('opencode', `${AGENT_DIR.opencode}/${spec.name}.md`, `---\ndescription: ${yamlString(desc)}\nmode: subagent\n---\n\n${comment}${body}`);
+    if (codex !== undefined) emit('codex', `${CODEX_AGENTS}/${spec.name}.toml`, codexReviewer(spec.name, spec.sourcePrompt, desc, body));
   }
 
   // 9. Hook bindings and command restrictions (REQ-HRN-286, REQ-HCD-011)
@@ -1972,7 +2040,7 @@ function buildExpectedArtifacts(
     }
   }
 
-  return { expected, reviewerSubagents, overflows };
+  return { expected, reviewerSubagents, roster, definitions, overflows };
 }
 
 /** Strips YAML frontmatter and fenced code blocks before counting version entry paragraphs. */
@@ -2154,11 +2222,11 @@ function checkAgyRuleByteCap(root: string, expected: Map<string, Buffer>, errors
   }
 }
 
-/** Statement (b) of the REQ-HRN-183 prompt boundary, matched after whitespace runs collapse to one space. */
+/** Statement (b) of the REQ-HRN-187 prompt boundary, matched after whitespace runs collapse to one space. */
 const CALLING_SESSION_STATEMENT_RE = /`git add`, `commit` and `push`[^.]*calling session/;
 
 /**
- * REQ-HRN-183 (TC-0005-55 control 8): the canonical prompt of each generated role cites `REQ-HRN-183` at its write
+ * REQ-HRN-187 (TC-0005-55 control 8): the canonical prompt of each roster type cites `REQ-HRN-187` at its write
  * boundary and states that `git add`, `commit` and `push` stay with the calling session or mission. Both are read from the
  * prompt body the agent receives, after its YAML frontmatter. Each diagnostic names only the statement that is missing.
  */
@@ -2168,15 +2236,201 @@ function promptBoundaryDefects(promptRel: string, promptText: string): string[] 
     .replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '')
     .replace(/\s+/g, ' ');
   const defects: string[] = [];
-  if (!text.includes('REQ-HRN-183')) {
+  if (!text.includes('REQ-HRN-187')) {
     defects.push(
-      `REQ-HRN-183 ${promptRel}: the write-boundary citation REQ-HRN-183 is missing. Restore the REQ-HRN-183 citation where the prompt states the role's write boundary and rerun npm run agents:sync -- --check.`,
+      `REQ-HRN-187 ${promptRel}: the write-boundary citation REQ-HRN-187 is missing. Restore the REQ-HRN-187 citation where the prompt states the role's write boundary and rerun npm run agents:sync -- --check.`,
     );
   }
   if (!CALLING_SESSION_STATEMENT_RE.test(text)) {
     defects.push(
-      `REQ-HRN-183 ${promptRel}: the calling-session statement is missing (\`git add\`, \`commit\` and \`push\` stay with the calling session or mission). Restore that statement and rerun npm run agents:sync -- --check.`,
+      `REQ-HRN-187 ${promptRel}: the calling-session statement is missing (\`git add\`, \`commit\` and \`push\` stay with the calling session or mission). Restore that statement and rerun npm run agents:sync -- --check.`,
     );
+  }
+  return defects;
+}
+
+/** The frontmatter lines of a Markdown definition, or an empty list where it has none. */
+function definitionFrontmatter(text: string): string[] {
+  const m = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text.replace(/\r\n/g, '\n'));
+  return m === null ? [] : m[1].split('\n');
+}
+
+/** The top-level keys, bare or quoted, of a TOML file and their raw values, read outside multi-line strings and tables. */
+function tomlTopLevel(text: string): Array<{ key: string; value: string }> {
+  const out: Array<{ key: string; value: string }> = [];
+  for (const line of text
+    .replace(/\r\n/g, '\n')
+    .replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, '""')
+    .split('\n')) {
+    if (/^\s*\[/.test(line)) break;
+    const m = /^\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*=\s*(.*)$/.exec(line);
+    if (m !== null) out.push({ key: m[1] ?? m[2] ?? m[3], value: m[4].trim() });
+  }
+  return out;
+}
+
+/**
+ * The key, model and launch-sentence defects of one generated definition's text (REQ-AGT-003, REQ-AGT-005,
+ * REQ-AGT-006). Each defect names the key, value or sentence; the caller adds the path and the repair.
+ */
+function definitionDefects(meta: DefinitionMeta, text: string): string[] {
+  const defects: string[] = [];
+  const name = meta.spec.name;
+  if (meta.harness === 'codex') {
+    for (const { key, value } of tomlTopLevel(text)) {
+      if (key === 'features') defects.push('REQ-AGT-003 carries a features key, which REQ-AGT-003 forbids in .codex/agents/');
+      if (key === 'model') defects.push(`REQ-AGT-005 carries a model key (${value}), which REQ-AGT-005 forbids in .codex/agents/`);
+    }
+    return defects;
+  }
+  const lines = definitionFrontmatter(text);
+  const keys = lines.flatMap((line) => /^([A-Za-z_][\w-]*):/.exec(line)?.[1] ?? []);
+  const forbidden: Record<Exclude<AgentHarness, 'codex'>, readonly string[]> = {
+    claude: ['tools'],
+    cursor: ['tools'],
+    grok: ['readonly', 'tools', 'disallowedTools'],
+    antigravity: [],
+    opencode: ['permissions', 'permission', 'tools'],
+  };
+  for (const key of forbidden[meta.harness]) {
+    if (keys.includes(key)) defects.push(`REQ-AGT-003 carries a ${key} key, which REQ-AGT-003 forbids in ${AGENT_DIR[meta.harness]}/`);
+  }
+  const modelLines = lines.filter((line) => line.startsWith('model:'));
+  const modelValue = modelLines.length === 1 ? (unquoteYamlScalar(modelLines[0].slice('model:'.length)) ?? modelLines[0]) : undefined;
+  const wantModel = meta.harness === 'claude' ? claudeModel(name) : meta.harness === 'antigravity' ? 'inherit' : undefined;
+  if (wantModel === undefined) {
+    if (modelLines.length > 0) defects.push(`REQ-AGT-005 carries a model key, which REQ-AGT-005 forbids in ${AGENT_DIR[meta.harness]}/`);
+  } else if (modelLines.length === 0) {
+    defects.push(`REQ-AGT-005 lacks the model key; REQ-AGT-005 gives model: ${wantModel}`);
+  } else if (modelLines.length > 1 || modelValue !== wantModel) {
+    defects.push(`REQ-AGT-005 carries model: ${modelLines.map((l) => l.slice('model:'.length).trim()).join(', ')}; REQ-AGT-005 gives model: ${wantModel}`);
+  }
+  if (meta.harness === 'antigravity') {
+    const want = antigravityToolsLine(meta.spec);
+    const toolLines = lines.filter((line) => line.startsWith('tools:'));
+    if (toolLines.length !== 1 || toolLines[0] !== want) {
+      defects.push(
+        `REQ-AGT-003 holds a tools key other than the one line "${want}"; found ${toolLines.length === 0 ? 'no tools key' : JSON.stringify(toolLines.join(' | '))}`,
+      );
+    }
+    const sentence = launchSentence(name);
+    const descLine = lines.find((line) => line.startsWith('description:'));
+    const description = descLine === undefined ? '' : (unquoteYamlScalar(descLine.slice('description:'.length)) ?? '');
+    if (!description.endsWith(sentence)) defects.push(`REQ-AGT-006 holds a description that does not end with "${sentence}"`);
+  }
+  return defects;
+}
+
+/** The code spans of a Markdown text outside fenced code blocks, each with its 1-based line (REQ-AGT-002). */
+function codeSpansOutsideFences(markdown: string): Array<{ line: number; text: string }> {
+  const spans: Array<{ line: number; text: string }> = [];
+  let fence: string | undefined;
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const open = /^\s{0,3}(`{3,}|~{3,})/.exec(lines[i]);
+    if (fence !== undefined) {
+      if (open !== null && open[1][0] === fence[0] && open[1].length >= fence.length && lines[i].trim() === open[1]) fence = undefined;
+      continue;
+    }
+    if (open !== null) {
+      fence = open[1];
+      continue;
+    }
+    for (const m of lines[i].matchAll(/(`+)(.+?)\1(?!`)/g)) spans.push({ line: i + 1, text: m[2].trim() });
+  }
+  return spans;
+}
+
+/** REQ-AGT-002: every dispatch reference (a code span that starts with `agent:`) in the agent sources names a roster type. */
+function dispatchDefects(root: string, roster: readonly SubagentSpec[]): string[] {
+  const names = new Set(roster.map((spec) => spec.name));
+  const defects: string[] = [];
+  for (const dir of DISPATCH_SOURCE_DIRS) {
+    for (const rel of listFilesRecursive(root, dir).filter((f) => f.endsWith('.md'))) {
+      for (const span of codeSpansOutsideFences(fs.readFileSync(absPath(root, rel), 'utf8'))) {
+        if (!span.text.startsWith('agent:')) continue;
+        const type = span.text.slice('agent:'.length);
+        if (!names.has(type)) {
+          defects.push(
+            `REQ-AGT-002 ${rel}:${span.line}: the dispatch reference names type "${type}", which is no roster type. Add the type under REQ-AGT-008 or reword the instruction, then ${RETEST}.`,
+          );
+        }
+      }
+    }
+  }
+  return defects;
+}
+
+/** The inline Markdown links of a text outside fenced code blocks and code spans, each with its 1-based line. */
+function inlineLinksOutsideCode(markdown: string): Array<{ line: number; link: string; target: string }> {
+  const links: Array<{ line: number; link: string; target: string }> = [];
+  let fence: string | undefined;
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const open = /^\s{0,3}(`{3,}|~{3,})/.exec(lines[i]);
+    if (fence !== undefined) {
+      if (open !== null && open[1][0] === fence[0] && open[1].length >= fence.length && lines[i].trim() === open[1]) fence = undefined;
+      continue;
+    }
+    if (open !== null) {
+      fence = open[1];
+      continue;
+    }
+    const prose = lines[i].replace(/(`+).+?\1(?!`)/g, (m) => ' '.repeat(m.length));
+    for (const m of prose.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+      links.push({ line: i + 1, link: lines[i].slice(m.index, m.index + m[0].length), target: m[1] });
+    }
+  }
+  return links;
+}
+
+/**
+ * REQ-AGT-007: no generated definition holds an inline link that resolves to the saved prompt or profile it inlines.
+ * Each diagnostic names the generated file and the link's line there, and the source file that holds the link.
+ */
+function selfLinkDefects(root: string, roster: readonly SubagentSpec[], expected: Map<string, Buffer>, definitions: Map<string, DefinitionMeta>): string[] {
+  const defects: string[] = [];
+  for (const spec of roster) {
+    const inlined = [spec.sourcePrompt, ...(spec.profilePath === undefined ? [] : [spec.profilePath])];
+    for (const source of inlined) {
+      const full = absPath(root, source);
+      if (!fs.existsSync(full)) continue;
+      for (const link of inlineLinksOutsideCode(fs.readFileSync(full, 'utf8'))) {
+        if (/^[a-z][a-z0-9+.-]*:/i.test(link.target) || link.target.startsWith('#')) continue;
+        const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(source), link.target.split('#')[0]));
+        if (!inlined.includes(resolved)) continue;
+        for (const [rel, meta] of definitions) {
+          if (meta.spec.name !== spec.name) continue;
+          const text = expected.get(rel)?.toString('utf8') ?? '';
+          const line =
+            text
+              .replace(/\r\n/g, '\n')
+              .split('\n')
+              .findIndex((l) => l.includes(link.link)) + 1;
+          defects.push(
+            `REQ-AGT-007 ${rel}:${line}: the inline link ${link.link} from ${source}:${link.line} resolves to ${resolved}, which this definition already holds. Reword ${source}, then ${RETEST}.`,
+          );
+        }
+      }
+    }
+  }
+  return defects;
+}
+
+/** REQ-AGT-008: each roster type outside the existing seven names its own agent RFC, and that file exists. */
+function agentRfcDefects(root: string, roster: readonly SubagentSpec[]): string[] {
+  const defects: string[] = [];
+  for (const spec of roster) {
+    if (TYPES_WITHOUT_AGENT_RFC.has(spec.name)) continue;
+    const want = `rfcs/<NNNN>-agent-${spec.name}.md`;
+    const fix = `Write that RFC from REF-0044-01, correct the entry in ${ROSTER_REL} and rerun npm run agents:sync -- --check.`;
+    if (spec.rfc === undefined) {
+      defects.push(`REQ-AGT-008 ${ROSTER_REL}: type ${spec.name} names no agent rfc; it needs ${want}. ${fix}`);
+    } else if (!new RegExp(`^rfcs/\\d{4}-agent-${spec.name}\\.md$`).test(spec.rfc)) {
+      defects.push(`REQ-AGT-008 ${ROSTER_REL}: type ${spec.name} names ${spec.rfc}, which is not of the form ${want}. ${fix}`);
+    } else if (!fs.existsSync(absPath(root, spec.rfc))) {
+      defects.push(`REQ-AGT-008 ${ROSTER_REL}: type ${spec.name} names ${spec.rfc}, which does not exist. ${fix}`);
+    }
   }
   return defects;
 }
@@ -2186,14 +2440,14 @@ function subagentWritePermissionDefect(rel: string, actualText: string): string 
   if (rel.startsWith('.claude/agents/') && rel.endsWith('.md')) {
     const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
     if (/^disallowedTools:/m.test(fm)) {
-      return 'restricts file-write permission (disallowedTools found; omit disallowedTools per REQ-HRN-183)';
+      return 'restricts file-write permission (disallowedTools found; omit disallowedTools per REQ-HRN-187)';
     }
     return undefined;
   }
   if (rel.startsWith('.cursor/agents/') && rel.endsWith('.md')) {
     const fm = /^---\n([\s\S]*?)\n---\n/.exec(normalized)?.[1] ?? '';
     if (/^readonly:\s*true$/m.test(fm) || !/^readonly:\s*false$/m.test(fm)) {
-      return 'restricts file-write permission (expected readonly: false per REQ-HRN-183)';
+      return 'restricts file-write permission (expected readonly: false per REQ-HRN-187)';
     }
     return undefined;
   }
@@ -2209,16 +2463,16 @@ function subagentWritePermissionDefect(rel: string, actualText: string): string 
             .filter(Boolean);
     const missing = (['write_file', 'edit_file'] as const).filter((t) => !tools.includes(t));
     if (missing.length > 0) {
-      return `missing file-write permission in tools allowlist (missing ${missing.join(', ')} per REQ-HRN-183)`;
+      return `missing file-write permission in tools allowlist (missing ${missing.join(', ')} per REQ-HRN-187)`;
     }
     return undefined;
   }
   if (rel.startsWith(`${CODEX_AGENTS}/`) && rel.endsWith('.toml')) {
     // A sandbox_mode key, bare or quoted, whose value holds read-only in any TOML string form restricts writes
-    // (REQ-HRN-183, TC-0005-55 control 4); a multi-line string value is read to its closing delimiter.
+    // (REQ-HRN-187, TC-0005-55 control 4); a multi-line string value is read to its closing delimiter.
     for (const m of normalized.matchAll(/^[ \t]*(?:sandbox_mode|"sandbox_mode"|'sandbox_mode')[ \t]*=[ \t]*("""[\s\S]*?"""|'''[\s\S]*?'''|[^\n]*)/gm)) {
       if ((m[1] ?? '').includes('read-only')) {
-        return 'restricts file-write permission (a sandbox_mode key whose value holds read-only found; permit durable review writes per REQ-HRN-183)';
+        return 'restricts file-write permission (a sandbox_mode key whose value holds read-only found; permit durable review writes per REQ-HRN-187)';
       }
     }
     return undefined;
@@ -2229,7 +2483,7 @@ function subagentWritePermissionDefect(rel: string, actualText: string): string 
 /** Synchronizes or checks generated harness artifacts for the repository at `root`. */
 export function runSync(root: string, options: SyncOptions): SyncResult {
   const sourceErrors: string[] = [];
-  const { expected, reviewerSubagents, overflows } = buildExpectedArtifacts(root, sourceErrors, options.check);
+  const { expected, reviewerSubagents, roster, definitions, overflows } = buildExpectedArtifacts(root, sourceErrors, options.check);
   const { warnings } = overflows;
   const emptyStats: AlwaysLoadedStats = {
     claude: { total: 0, files: [] },
@@ -2287,22 +2541,36 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
       errors.push(`${reqTag} ${rel}: generated file is missing. Run npm run agents:sync to generate it.`);
       continue;
     }
-    // REQ-HRN-183: the write-permission invariants hold on the output the sync template generates and on the file on
-    // disk, so a regressed template fails --check even when the on-disk file matches it.
+    // REQ-HRN-187, REQ-AGT-003, 005 and 006: the invariants hold on the output the sync template generates and on the
+    // file on disk, so a regressed template fails --check even when the on-disk file matches it.
+    const meta = definitions.get(rel);
     const templateDefect = subagentWritePermissionDefect(rel, expectedBuf.toString('utf8'));
     if (templateDefect !== undefined) {
       errors.push(
-        `REQ-HRN-183 ${reqTag} ${rel}: the sync template output ${templateDefect}. Repair the sync template in tools/agent-sync/src/, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
+        `REQ-HRN-187 ${reqTag} ${rel}: the sync template output ${templateDefect}. Repair the sync template in tools/agent-sync/src/, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
+      );
+    }
+    const templateDefects = meta === undefined ? [] : definitionDefects(meta, expectedBuf.toString('utf8'));
+    for (const defect of templateDefects) {
+      const [id, ...what] = defect.split(' ');
+      errors.push(
+        `${id} ${rel}: the sync template output ${what.join(' ')}. Correct the generator in tools/agent-sync/src/ or the roster entry, then ${RETEST}.`,
       );
     }
     const actualBuf = fs.readFileSync(full);
     if (!actualBuf.equals(expectedBuf)) {
-      const writePermDefect = subagentWritePermissionDefect(rel, actualBuf.toString('utf8'));
+      const actualText = actualBuf.toString('utf8');
+      const writePermDefect = subagentWritePermissionDefect(rel, actualText);
+      const diskDefects = meta === undefined ? [] : definitionDefects(meta, actualText).filter((d) => !templateDefects.includes(d));
+      for (const defect of diskDefects) {
+        const [id, ...what] = defect.split(' ');
+        errors.push(`${id} ${rel}: the file on disk ${what.join(' ')}. Correct the generator or the roster entry if needed, then ${RETEST}.`);
+      }
       if (writePermDefect !== undefined && writePermDefect !== templateDefect) {
         errors.push(
-          `REQ-HRN-183 ${reqTag} ${rel}: ${writePermDefect}. Repair the sync template if needed, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
+          `REQ-HRN-187 ${reqTag} ${rel}: ${writePermDefect}. Repair the sync template if needed, run npm run agents:sync, and rerun npm run agents:sync -- --check.`,
         );
-      } else {
+      } else if (diskDefects.length === 0) {
         errors.push(`${reqTag} ${rel}: generated file differs from its source. Run npm run agents:sync to regenerate it.`);
       }
     }
@@ -2311,10 +2579,14 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
   for (const genDir of generatedDirs) {
     for (const rel of listFilesRecursive(root, genDir)) {
       if (!expected.has(rel)) {
-        errors.push(`REQ-HRN-006 ${rel}: unmanaged file in generated directory has no source. Remove it or add its source and run npm run agents:sync.`);
+        const req = /^\.(?:claude|cursor|grok|agents|opencode|codex)\/agents\//.test(rel) ? 'REQ-AGT-001 REQ-HRN-006' : 'REQ-HRN-006';
+        errors.push(`${req} ${rel}: unmanaged file in generated directory has no source. Remove it or add its source and run npm run agents:sync.`);
       }
     }
   }
+
+  // REQ-AGT-002, 007 and 008: the dispatch references, self-links and agent RFCs of the roster.
+  errors.push(...dispatchDefects(root, roster), ...selfLinkDefects(root, roster, expected, definitions), ...agentRfcDefects(root, roster));
 
   checkHarnessMatrixColumns(root, errors);
   checkVersionEntries(root, errors);
@@ -2334,8 +2606,9 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
 
 const USAGE = `Usage: node tools/agent-sync/src/sync.ts [--check] [--root <dir>] [--help]
 
-Generates and verifies Claude Code, Cursor, Antigravity and Codex harness
-artifacts from docs/design-principles.md and agents/ (RFC-0005, RFC-0023).
+Generates and verifies Claude Code, Cursor, Antigravity, Codex and OpenCode
+harness artifacts from docs/design-principles.md and agents/, with one agent
+definition per type of agents/agent-types.json (RFC-0005, RFC-0023, RFC-0044).
 
 Options:
   --check       Verify generated files, version entries, always-loaded budgets

@@ -50,7 +50,7 @@ import { isGeneratedMarkdownPath, isPersistedReviewRecordPath, toPosix } from '.
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const DEFAULT_BOT_AUTHORS = '.github/bot-authors.json';
 const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', 'release-please']);
-const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/', '.codex/'];
+const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.grok/', '.agents/', '.codex/', '.opencode/'];
 // RRR-TEMPLATE.md governs the review gate, so a change to it needs a passing ## Compliance review (REQ-GOV-033, REQ-PRC-026).
 const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md', TEMPLATE_REL_PATH]);
 const GOVERNANCE_OR_BOT_EXACT: ReadonlySet<string> = new Set([

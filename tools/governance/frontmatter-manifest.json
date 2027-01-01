@@ -204,7 +204,7 @@
     "0041": {
       "description": "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer.",
       "target": ["v0.0"],
-      "requires": ["0000", "0005", "0015", "0016", "0040"]
+      "requires": ["0000", "0005", "0015", "0016", "0040", "0044"]
     },
     "0042": {
       "description": "Five-harness issue-preflight hook gating gh issue create and edit offline with GitHub MCP issue-mutation denials.",
@@ -215,6 +215,11 @@
       "description": "Throwaway macOS VM runners on the maintainer's Mac: one VM per job, a host controller, a separate best-effort VM workflow, queue watch, image pinning and qualification.",
       "target": ["v0.0"],
       "requires": ["0000", "0004", "0008"]
+    },
+    "0044": {
+      "description": "Master agent RFC: one roster under agents/ from which agents:sync generates every agent type for five harnesses with all tools, per-harness models, no self-reads and one RFC per new type.",
+      "target": ["v0.0"],
+      "requires": ["0000", "0005"]
     }
   }
 }

@@ -1,4 +1,4 @@
 # Generated from agents/prompts/compliance-verifier.md by npm run agents:sync.
 name = "compliance-verifier"
 description = "Review as compliance-verifier."
-developer_instructions = "Prompt for compliance-verifier.\n\nWrite only review records (`REQ-HRN-183`); leave `git add`, `commit` and `push` to the calling session or mission.\n"
+developer_instructions = "Prompt for compliance-verifier.\n\nWrite only review records (`REQ-HRN-187`); leave `git add`, `commit` and `push` to the calling session or mission.\n"

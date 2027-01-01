@@ -4,12 +4,35 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.34`) from
+Archived `Versions:` entries (`v1.0` to `v1.35`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). At most the
 latest three version entries stay in RFC-0005 (`REQ-GOV-016`).
 
 ## Versions
 
+- v1.35 (2026-12-30, missions M4589-001-docs-and-rfcs,
+  Ma642-002-rfc0005-delta, Ma642-013-r3-rfc0005-delta,
+  M3159-003-r4-rfc0005-delta and M3159-012-r5-rfc0005-delta, `#426`) adds
+  `REQ-HRN-183` (file-write permission for every subagent
+  `npm run agents:sync` generates, per-role write boundaries in each role
+  prompt, calling-session commit ownership and a sync invariant,
+  narrowing `REQ-HRN-005`, `041`, `045`, `179`, `271` and `281` under `P19`,
+  `D8efc-002`, `D8efc-004`), `REQ-HRN-184` (exempting
+  `docs/engineering/reviews/**` from `lint:dupes`, extending `REQ-HRN-014`)
+  and `REQ-HRN-185` (exempting persisted review records from the
+  `## Doc review` listing, extending `REQ-HRN-016`, `D1062-001`), refined in
+  place during review (`D2f16-017`); adds Design "Review-record writes", one
+  Motivation sentence, the write-scope check, a per-harness rollback
+  (`D2f16-023`) and `T16` residual risk in Security and privacy, and six
+  Alternatives entries; reconciles earlier read-only statements; moves
+  Motivation background, the Antigravity allowlist history, two
+  "Always-loaded text" history clauses, "RFC summary" detail and eleven
+  Alternatives entries weighed before `v1.35` to
+  `REF-0005-02` and `REF-0005-07` to `09` to restore `code-agent` `harness`
+  room (`D8326-004`); updates `TC-0005-04`,
+  `41`, `51` and `52` and adds `TC-0005-55` to `57` (`REQ-GOV-029`); leaves
+  all frozen Accepted rows intact (`D7141-041`); and archives `v1.32` and
+  `v1.33` in `0005-agent-harness-history.md`.
 - v1.34 (2026-12-30, `#425`; no requirement changed, `D7141-041`): separates
   the four-tool GitHub MCP policy allow-list (`RFC-0041` `REQ-ISS-015(1)`)
   from live five-harness issue denies (`RFC-0042` `REQ-HOK-606`) and notes

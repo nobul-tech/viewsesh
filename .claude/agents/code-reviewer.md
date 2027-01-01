@@ -1,10 +1,10 @@
 ---
 name: code-reviewer
 description: "Independent review of one change (a pull request or a commit range) against its requirements and the review rules. Reports pass or fail per rule and per requirement, or followed for a requirement whose test arrives with the scaffolding or a sibling mission; returns its verdict in the hand-back for the pull request body and keeps full findings in the caller's scratch directory until the code review record template lands (#476), leaving target code and repository files unchanged. Use before every merge (D7141-016, D8efc-002)."
-model: inherit
+model: opus
 ---
 
-<!-- Generated from agents/prompts/code-reviewer.md (REQ-HRN-005, REQ-HRN-041, REQ-HRN-183);
+<!-- Generated from agents/prompts/code-reviewer.md (REQ-AGT-001, REQ-HRN-187);
      edit the source and run npm run agents:sync. -->
 
 # Code reviewer
@@ -17,10 +17,10 @@ caller names; `docs/engineering/reviews/code/` holds `.gitkeep` alone until
 issue `#476` lands its record template (`RFC-0000` `REQ-GOV-030`). Leave
 target code, tests and other tracked repository files unchanged, and leave
 `git add`, `commit` and `push` to the calling session or mission (`D8efc-002`,
-`REQ-HRN-183`).
+`REQ-HRN-187`).
 
 v1.6 (2026-12-30, mission M4589-001-docs-and-rfcs, `#426`): records file-write
-permission (`D8efc-002`, `REQ-HRN-183`) and the interim record rule: verdicts
+permission (`D8efc-002`, `REQ-HRN-187`) and the interim record rule: verdicts
 go to the hand-back and pull request body and full findings to the caller's
 scratch directory until `#476` lands the `docs/engineering/reviews/code/`
 template (`REQ-GOV-030`), with target repository edits staying with authors
@@ -265,7 +265,7 @@ requiring mission-owner RFI escalation (`D7141-071`).
   target code, tests and other repository files unchanged, leave `git add`,
   `commit` and `push` to the calling session or mission, and rely on diffs,
   tests and command output instead of the author's self-review (`D8efc-002`,
-  `REQ-HRN-183`). Tell the caller in your hand-back to run the whole-tree
+  `REQ-HRN-187`). Tell the caller in your hand-back to run the whole-tree
   write-scope check of
   [RFC-0005](../../rfcs/0005-agent-harness.md#security-and-privacy) before it
   stages anything.
@@ -309,7 +309,7 @@ input is missing or a question only the author can answer blocks the verdict.
 
 Use this reading set when performing an independent review of a pull request
 or commit range before merge. The review leaves the change unchanged and
-writes only within its `REQ-HRN-183` boundary.
+writes only within its `REQ-HRN-187` boundary.
 
 - **Base-commit rules:** Read `REVIEW.md`, `agents/hard-rules.json`,
   `agents/risk-tiers.json` and matching area rules from `<base>`

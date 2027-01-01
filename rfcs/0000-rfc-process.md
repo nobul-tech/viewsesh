@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-08"
 accepted_by: D7141-076
 created: "2026-12-08"
-version: "1.11"
+version: "1.12"
 target:
   - v0.0
 description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
@@ -29,6 +29,10 @@ superseded_by: []
 
 Versions:
 
+- v1.12 (2027-01-01, session 2f16, `#475`) moves the three `REQ-HRN-183`
+  citations in `### Durable review records` to its successor
+  `REQ-HRN-187`, a citation-only cleanup that leaves every row and its
+  tests unchanged (`D1062-001`).
 - v1.11 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`,
   IDs kept, zero normative changes: superseded `REQ-GOV-071` becomes
   `REQ-GOV-077`, superseded `REQ-HRN-254` becomes `REQ-HRN-294` and
@@ -371,11 +375,11 @@ around it, and [TC-0000-02][tc2] pairs each failure with its negative control.
   verdicts and findings go until then. Issue `#476` owns the change, and its
   templates landing is the trigger that amends this rule.
 - **Direct writes and commit ownership (`D8efc-002`, `RFC-0005`
-  `REQ-HRN-183`):** Generated review agents hold file-write permission on
-  the harnesses `REQ-HRN-183` names so `rfc-reviewer` persists its report
+  `REQ-HRN-187`):** Generated review agents hold file-write permission on
+  the harnesses `REQ-HRN-187` names so `rfc-reviewer` persists its report
   directly to disk, while authors own target RFC and code edits and the
   calling session or mission owns verification, `git add`, `git commit` and
-  `git push`. Under `P19`, `REQ-HRN-183` narrows the read-only property of
+  `git push`. Under `P19`, `REQ-HRN-187` narrows the read-only property of
   the `REQ-GOV-021` orchestrator to this: it writes its assigned report path
   and no other file. Where a reviewer has no working file-write tool (OpenCode
   until `#431`, Codex until `#216` qualifies it live), the fallback of

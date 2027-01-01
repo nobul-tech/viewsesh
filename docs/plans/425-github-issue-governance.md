@@ -9,6 +9,10 @@ policy lives in [decisions.md](../decisions.md),
 [rfcs/](../../rfcs/README.md). Move this file to `docs/plans/completed/` once
 [#425][425] closes (`REQ-PRC-100`, `D65ce-045`).
 
+v1.9 (2027-01-01, `#475`): marks superseded `REQ-ISS-016` and its
+successor `REQ-ISS-018`, waives the two merged-range citations and records
+the merge of `#457` (`5fcdd272`).
+
 v1.8 (2026-12-30): updates plan state for `#457` after `#460` (`25bf8672`)
 merged core `#424` (leaving follow-up `#454` open) and the six companion RFC
 cross-reference amendments (`RFC-0004`, `0005`, `0008`, `0014`, `0015`, `0016`)
@@ -90,7 +94,7 @@ compliance audit baseline and the 204-issue empirical `Task` schema baseline.
 | Authority | Contract carried into `#425` |
 | --- | --- |
 | `D8efc-003`, `D8efc-004` | Co-design `#425` with `#424` ahead of `#426` across all five v0.0 harnesses (`Claude Code`, `Cursor agent CLI 2.x`, `Antigravity`, `Codex`, `OpenCode`); audit Proposed `RFC-0035` before any reference use; codify five issue anti-patterns and natural developer prose. |
-| `D2ffd-004` | Allocate `RFC-0041` (`REQ-ISS-001` to `099`) for GitHub issue governance and `RFC-0042` (`REQ-HOK-600` to `649`) for the single-purpose `P23` `issue-preflight` hook. |
+| `D2ffd-004` | Allocate `RFC-0041` (`REQ-ISS-001` to `099`) for GitHub issue governance and `RFC-0042` (`REQ-HOK-600` to `649`) for the single-purpose `P23` `issue-preflight` hook. <!-- check-refs-allow: REQ-ISS-016 — reserved RFC-0041 ID range, not a citation of the superseded row --> |
 | `D2ffd-005` | Enforce one author-conditional issue schema (universal public safety, title and problem; agent/maintainer fields optional for external contributors) covering `Task`, `Bug`, `Feature` and `harness_support`; track native `#425 -> #426` blocking. |
 | `D2ffd-006` | Keep `Task` CLI-only off public `.github/ISSUE_TEMPLATE/`; auto-generate only the three public web forms (`Bug`, `Feature` dropping the RFC dropdown, `harness_support`) plus `config.yml` from `0041-github-issue-governance-reference.md`; retire standalone `rfi` GitHub issues; standardize `Task` (`Condensed:`, hold blockquote, `## Problem`, optional `## Scope` allowing `###`, `## Specifications and features`, `## Definition of done`, native dependency graph, `Agent-Session:`); keep body length advisory (`D40ff-011`); preserve the four-producer automated-alert carve-out; include the `#425` codebase prerequisites. |
 | `D1062-003` to `D1062-005` | Accept `RFC-0041` (`v1.7`, reconciled `v1.8`) and `RFC-0042` (`v1.3`, reconciled `v1.4`) in `#442` (`9006eeee`); unify linear `O(n)` `countSentences()` in `tools/governance/src/decisions.ts`, align `REQ-ISS-007` and `REQ-HOK-608(1)` on all 24 `REQ-HRN-108` code points, and standardize `REQ-ISS-001` `'wx'` temp atomic replace with recovery (`D1062-005`, review after). |
@@ -176,6 +180,7 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 
 ### Specification, independent review and acceptance (`RFC-0041`, `RFC-0042`)
 
+<!-- check-refs-allow: REQ-ISS-016 — ID range of RFC-0041 as merged -->
 - Authored and merged `rfcs/0041-github-issue-governance.md` (`REQ-ISS-001` to
   `017`) plus
   `docs/engineering/rfcs/0041-github-issue-governance-{reference,diagrams,examples,test-plan,history}.md`,
@@ -203,8 +208,7 @@ supplements (`5 of 15` authorities passed, excluded as a template per
 ### Core prerequisites, forms, linter and four-harness baseline (`#425`)
 
 Implemented on the `#425` branch (details in
-[Concrete execution plan][exec-plan]), awaiting verification, independent
-reviews and merge:
+[Concrete execution plan][exec-plan]) and merged in `#457` (`5fcdd272`):
 
 - Core `#425` prerequisites (`RFC-0041` `REQ-ISS-015`): four-tool GitHub MCP
   allow-list, `workflows.ts` and `test-isolation.ts` (`VIEWSESH_HOOK_LOG_DIR`)
@@ -240,7 +244,7 @@ reviews and merge:
   `tools/agent-sync/src/sync.ts`, wire OpenCode V2's in-process TypeScript
   plugin to `evaluateIssuePreflight`, and enroll Codex and OpenCode in
   `tools/harness-eval/src/{eval,scheduled,status}.ts` to complete five-harness
-  behavioral proof (`REQ-ISS-016`, `017`, `REQ-HOK-605`, `607`, `610`).
+  behavioral proof (`REQ-ISS-017`, `018`, `REQ-HOK-605`, `607`, `610`).
   Five-harness proof features remain `failing` in `docs/features.json` until
   all five harnesses pass (`P8`).
 
@@ -366,8 +370,8 @@ gate PR readiness and merge:
    `PreToolUse`, `.claude/settings.json`, `.cursor/{cli,hooks}.json`,
    `sync.ts` -> `.agents/hooks.json`, `opencode.jsonc`, `harness-hooks.ts`).
 5. **`issue-writer` bundle, `ISS-1`–`ISS-5` rules, eval cases and tracking
-   (committed):** `REQ-ISS-016`, `REQ-ISS-017`, `REQ-HOK-610` (`agents/`,
-   `sync.ts`, `opencode.jsonc`, `tools/harness-eval/cases/*.json`,
+   (committed):** now-superseded `REQ-ISS-016`, `REQ-ISS-017`, `REQ-HOK-610`
+   (`agents/`, `sync.ts`, `opencode.jsonc`, `tools/harness-eval/cases/*.json`,
    `docs/features.json`, `docs/progress.md`).
 6. **Six companion RFC cross-reference amendments (committed):** narrow
    cross-reference amendments across `RFC-0004`, `0005`, `0008`, `0014`, `0015`
@@ -400,7 +404,7 @@ gate PR readiness and merge:
 | `F-ISS-001` | `REQ-ISS-001`–`003` | `issues-sync.test.ts` (`REQ-ISS-002 environment:`), `issue-lint.test.ts` | Promoted to `passing` |
 | `F-ISS-002` | `REQ-ISS-004`–`010` | `issue-lint.test.ts` (`REQ-ISS-005 property:`, `REQ-ISS-007 property:`), `sentences.test.ts` (`REQ-ISS-005 property:`), `p11-bounded-read.test.ts` (`REQ-ISS-007 property:`) | Promoted to `passing` |
 | `F-ISS-003` | `REQ-ISS-011`–`015` | `issue-lint.test.ts` (`REQ-ISS-011 property:`, `REQ-ISS-011 environment:`), `issue-ci.test.ts`, `audit-issues.test.ts` (`REQ-ISS-014 environment:`), `issues-workflow.test.ts` (`REQ-ISS-012 environment:`, `REQ-ISS-015 environment:`), `issue-view.test.ts`, `p11-bounded-read.test.ts`, `sentences.test.ts`, `harness-permissions.test.ts`, `test-isolation.test.ts`, `report-failure.test.ts`, `repo-settings.test.ts`, `status.test.ts`, `review.test.ts` | Kept `failing` pending post-merge live `issues.yml` webhook, `repo:settings` and `#147` backfill verification |
-| `F-ISS-004` | `REQ-ISS-016`–`017` | `issue-writer-sync.test.ts` (`REQ-ISS-016 environment:`), `issue-eval-cases.test.ts` (`REQ-ISS-017 environment:`) | Kept `failing` pending `#431` OpenCode native agent-sync and five-harness live eval proof |
+| `F-ISS-004` | `REQ-ISS-017`–`018` | `issue-writer-sync.test.ts` (`REQ-ISS-018 environment:`), `issue-eval-cases.test.ts` (`REQ-ISS-017 environment:`) | Kept `failing` pending `#431` OpenCode native agent-sync and five-harness live eval proof |
 | `F-HOK-600` | `REQ-HOK-600`–`604` | `issue-preflight-{parse,flags,fs,routing}.test.ts` (`REQ-HOK-600 environment:`, `REQ-HOK-604 environment:`), `integration/issue-preflight-timeout.test.ts` (`REQ-HOK-604 environment:`) | Promoted to `passing` |
 | `F-HOK-601` | `REQ-HOK-605`–`607` | `issue-preflight-adapters.test.ts` (`REQ-HOK-605 environment:`, `REQ-HOK-606 environment:`), `issue-preflight-concurrent.test.ts` (`REQ-HOK-607 environment:`), `harness-hooks.test.ts`, `sync.test.ts` | Kept `failing` pending `#431` OpenCode V2 TS plugin and live five-harness reach qualification |
 | `F-HOK-602` | `REQ-HOK-608`–`610` | `issue-preflight-logging.test.ts` (`REQ-HOK-608 property:`, `REQ-HOK-608 environment:`, `REQ-HOK-609 property:`, `REQ-HOK-609 environment:`), `issue-eval-cases.test.ts` (`REQ-HOK-610 environment:`) | Kept `failing` pending `#431` five-harness live behavioral evals |
