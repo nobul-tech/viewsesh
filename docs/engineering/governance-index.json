@@ -12783,8 +12783,13 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-types-repository.test.ts",
+            "tools/agent-sync/test/agent-types-roster.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -12830,8 +12835,13 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-types-keys.test.ts",
+            "tools/agent-sync/test/agent-types-repository.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -12878,8 +12888,14 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-types-keys.test.ts",
+            "tools/agent-sync/test/agent-types-repository.test.ts",
+            "tools/agent-sync/test/agent-types-template.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -12975,8 +12991,14 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-types-keys.test.ts",
+            "tools/agent-sync/test/agent-types-repository.test.ts",
+            "tools/agent-sync/test/agent-types-template.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -13022,8 +13044,14 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-types-keys.test.ts",
+            "tools/agent-sync/test/agent-types-repository.test.ts",
+            "tools/agent-sync/test/agent-types-template.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -13069,8 +13097,13 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-types-keys.test.ts",
+            "tools/agent-sync/test/agent-types-repository.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -13117,8 +13150,13 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-types-keys.test.ts",
+            "tools/agent-sync/test/agent-types-repository.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -13164,8 +13202,12 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/governance/test/agent-rfc-skeleton.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -13211,8 +13253,12 @@
           "status": "Proposed"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-dispatch-rfc-writer.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [],
@@ -56170,8 +56216,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-hook-writer.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -56885,8 +56935,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-amendment.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -56946,8 +57000,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-amendment.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -57000,8 +57058,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-amendment.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -57052,8 +57114,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-amendment.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
@@ -66238,8 +66304,13 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/agent-sync/test/agent-amendment.test.ts"
+          ],
+          "kinds": [
+            "environment",
+            "example"
+          ]
         }
       },
       "features": [
