@@ -33,9 +33,9 @@ Versions:
 
 - v1.37 (2027-01-01, `#528`; citation-only cleanup under `D1062-001`, IDs
   kept, zero normative changes): in `T16` the RFC-0040 index citations
-  read `REQ-GOV-072`, `074`, `077` and `078`, the successors of superseded
-  `REQ-GOV-071` and `073` (`D2f16-048`), in the requirement list and the
-  compiled-index residual risk; archives `v1.34` in
+  read `REQ-GOV-072` and `074` and the successors `077` and `078` of
+  superseded `REQ-GOV-071` and `073` (`D2f16-048`), in the requirement list
+  and the compiled-index residual risk; archives `v1.34` in
   `0004-threat-model-history.md` and sets this RFC's `## Supplements` history
   range to `v1.0` to `v1.34`.
 - v1.36 (2026-12-31, mission M2f16-036-codeql-pr-b, `#502`; citations and

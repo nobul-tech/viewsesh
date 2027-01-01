@@ -36,8 +36,8 @@ Versions:
   and the reviewer profile room risk, which now reads the soft budget as an
   overflow; `0000-rfc-process-reference.md` (`REF-0000-03`) cites the
   successor rows the same way, and `0000-rfc-process-test-plan.md` drops
-  `REQ-GOV-079` and superseded `REQ-GOV-071` and `073` from its `RFC-0040`
-  range.
+  superseded `REQ-GOV-071` and `073` from its `RFC-0040` range, adds their
+  successors `REQ-GOV-077` and `078`, and leaves out `REQ-GOV-079`.
 - v1.10 (2026-12-31, missions M4589-001-docs-and-rfcs,
   M2f16-002-finish-426-review-records and M2f16-016-finish-426-ship, `#426`)
   adds `REQ-GOV-030` to `034` (`D8efc-002`, `D2ffd-002`, `D1062-001`
@@ -810,4 +810,4 @@ the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
   `D1062-006`) and `docs/plans/424-unified-governance-lifecycle.md` v1.1.
 - S10: `docs/decisions.md` at `c5e9107b` (`D8efc-002`, `D1062-001`
   superseding `D2ffd-003`, which superseded `D8326-021`) and issue `#426`.
-- S11: `docs/decisions.md` at `93da664c` (`D2f16-048`).
+- S11: `docs/decisions.md` at `755cc07b` plus `D2f16-048` (`#528`).
