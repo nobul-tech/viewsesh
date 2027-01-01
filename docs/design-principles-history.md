@@ -13,6 +13,11 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.72 (2026-12-29, Mff61-004) drops the `#357` CSV quarantine banner, retires
+shadow-ledger CSV references, and updates `P18`, `P20` and `P22` active
+requirement references (`#424`). See
+[version history](design-principles-history.md) through v1.71.
+
 v1.71 (2026-12-28, M1062-010) updates P12 for `D1062-006` (paired test-plan
 negative controls, pre-implementation test review and seeded `[property]`
 verification). See [version history](design-principles-history.md) through

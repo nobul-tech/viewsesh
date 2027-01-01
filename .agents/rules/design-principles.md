@@ -13,10 +13,10 @@ Standalone constitution for every viewsesh change. See
 [AGENTS.md](AGENTS.md). Personal style stays in user instructions; P19
 resolves conflicts.
 
-v1.72 (2026-12-29, Mff61-004) drops the `#357` CSV quarantine banner, retires
-shadow-ledger CSV references, and updates `P18`, `P20` and `P22` active
-requirement references (`#424`). See
-[version history](docs/design-principles-history.md) through v1.71.
+v1.73 (2027-01-01, `#528`) makes the `P17` research summary and `P22` RFC
+summary caps soft (`D2f16-048`: overflow tracked, caps not raised), cites
+`REQ-GOV-077` for superseded `REQ-GOV-071` and keeps the `REQ-HRN-276` cap
+hard. See [version history](docs/design-principles-history.md) through v1.72.
 
 ## Product
 
@@ -224,8 +224,8 @@ requirement references (`#424`). See
   `REQ-*`), compile derived indexes (`governance-index.json`,
   `active-decisions.md`, `rfc-index.json`, 5-column `rfc-summary.md`)
   mechanically, and retire all six `#357` CSV ledgers under #424. Supplemental
-  history convention applies to top-level governance/index docs (`<= 8 KB`
-  `research-summary.md`). Exempt dated research, tool records, generated files
+  history convention applies to top-level governance/index docs (8 KB soft
+  `research-summary.md` cap). Exempt dated research, tool records, generated files
   and `docs/engineering/reviews/**` from dupe-sentence checks. Define shared
   review templates once in `docs/engineering/reviews/` (`RRR-TEMPLATE.md`,
   #426); cite permanent IDs only (#424, #425).
@@ -298,10 +298,12 @@ requirement references (`#424`). See
   text. `session-context` emits 1-line feature summary + pointers; inspect
   failing features only without active sprint. Keep `rfc-writer` (600K) +
   `code-agent` (360K) budgets via RFC supplements, compact `active-decisions.md`
-  and `npm run rfc` v2. Keep `REQ-GOV-071` (40 KB `rfc-summary.md`, via compact
-  5-column passive table + `rfc-index.json`, `<= 250`-char `description`) +
-  `REQ-HRN-276` (24 KB `.agents/rules/design-principles.md`) caps cleanly via
-  telegraphic tightening and standalone principles. Keep area guidance separate;
+  and `npm run rfc` v2. Summary caps are soft (`REQ-GOV-077` 40 KB
+  `rfc-summary.md` via compact 5-column passive table + `rfc-index.json`,
+  `<= 250`-char `description`; research summary): record overflow, keep caps,
+  tighten source text or move rows to history. Keep hard `REQ-HRN-276` cap
+  (24 KB `.agents/rules/design-principles.md`) via telegraphic tightening and
+  standalone principles. Keep area guidance separate;
   if late, keep protections, report gap, retest.
 - **P23 Give each hook one purpose.** Specify events, matchers, native I/O in
   own RFC. Emit concise pointers, counts, reading directions, rather than
