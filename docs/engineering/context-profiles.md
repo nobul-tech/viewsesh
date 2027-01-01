@@ -5,7 +5,7 @@
 
 | Profile | Read-in-full total | Budget | Room | Placeholders |
 | --- | ---: | ---: | ---: | --- |
-| `session-commander` | 344604 | 405000 | 60396 | none |
+| `session-commander` | 344615 | 405000 | 60385 | none |
 | `mission-commander` | 300459 | 450000 | 149541 | {brief}, {named} |
 | `rfc-writer` | 561522 (max RFC) | 600000 | 38478 | {rfc}, {brief} |
 | `rfc-reviewer` | 359312 (max RFC) | 360000 | 688 | {rfc} |
@@ -33,11 +33,11 @@ recording decisions.
 | --- | ---: |
 | `docs/engineering/active-decisions.md` | 200814 |
 | `docs/engineering/rfc-summary.md` | 11993 |
-| `docs/engineering/agentic-development.md` | 44145 |
+| `docs/engineering/agentic-development.md` | 44156 |
 | `rfcs/0000-rfc-process.md` | 68587 |
 | `rfcs/README.md` | 19065 |
 
-Read-in-full total: 344604 chars | Budget: 405000 chars | Room: 60396 chars
+Read-in-full total: 344615 chars | Budget: 405000 chars | Room: 60385 chars
 
 ## mission-commander
 

@@ -129,13 +129,13 @@ v1.43 (2026-12-31, M2f16-031-rfc-writer-experiment-research) indexes
 [2f16-23](2f16-23-rfc-writer-experiment/2f16-23-rfc-writer-experiment.md)
 (the RFC writer instruction experiment and its test data, the first note
 kept in its own directory) and moves v1.40 to
-[version history](README-history.md) (D8326-007). See
+[version history](README-history.md) (superseded D8326-007). See
 [version history](#version-history).
 
 v1.42 (2026-12-31, Mde66-001-357-pr-dispositions) indexes
 [2f16-22](2f16-22-357-pr-dispositions.md) (one disposition per quarantined
 `#357` pull request for `#424`) and moves v1.39 to
-[version history](README-history.md) (D8326-007). See
+[version history](README-history.md) (superseded D8326-007). See
 [version history](#version-history).
 
 See [version history](README-history.md) for v1.41 through v1.0.

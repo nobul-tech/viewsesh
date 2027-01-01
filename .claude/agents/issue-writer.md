@@ -64,7 +64,7 @@ all supported harnesses (`REQ-ISS-016`, `D2ffd-006`).
   items and native dependencies.
 - **Planning and recovery (`REQ-HRN-173`, `D2432-003`):** Select every source
   the issue requires before measuring volume against the 360,000-character
-  planning room in `docs/engineering/context-profiles.md` (`REQ-HRN-254`).
+  planning room in `docs/engineering/context-profiles.md` (`REQ-HRN-294`).
   Report truncated reads and reload missing ranges in smaller slices before
   drafting, escalate any capacity shortfall for direction, answer context
   questions from loaded sources alone (`Df9cf-048`) and cite only verified

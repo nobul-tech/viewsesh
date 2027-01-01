@@ -38,8 +38,8 @@ so every requirement, ID range and decision stays aligned across specifications.
   `docs/engineering/research-summary.md` or `docs/engineering/rfcs/`
   supplements as needed (keeping them out of `read-full`).
 - **Lean RFC planning (`D8326-003`, `REQ-HRN-173`):** Keep the 600,000-char
-  budget and `REQ-GOV-071` / `REQ-HRN-276` caps fixed via telegraphic tightening
-  (`D8326-013`). Move bulky non-normative material (`diagrams`, `examples`,
+  budget and `REQ-GOV-077` / `REQ-HRN-276` caps fixed via telegraphic tightening
+  (`D2f16-048`). Move bulky non-normative material (`diagrams`, `examples`,
   `reference`, `rollout`, `history`, `test-plan`) to
   `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` under `## Supplements`, with
   the three-line header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`,

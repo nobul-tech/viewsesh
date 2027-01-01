@@ -122,9 +122,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     open pull request can merge `main` in.
   - [#528](https://github.com/nobul-tech/viewsesh/issues/528), one part, in
     [#543](https://github.com/nobul-tech/viewsesh/pull/543) (squash
-    `1a70db9d`): the `REQ-GOV-093` environment test drops two assertions that
-    required more than 50,000 characters of profile room, a floor no
-    requirement row names, so a profile within its budget passes
+    `1a70db9d`): the superseded `REQ-GOV-093` environment test drops two
+    assertions that required more than 50,000 characters of profile room, a
+    floor no requirement row names, so a profile within its budget passes
     `npm run check` (`D2f16-034`). The rest of `#528` stays open.
   - [#542](https://github.com/nobul-tech/viewsesh/pull/542) (squash
     `2a06319b`): records `D2f16-038` to `D2f16-040` and `D2f16-044` in
