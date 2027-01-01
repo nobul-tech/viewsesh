@@ -8968,7 +8968,12 @@
       "retiredReason": null,
       "status": "failing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-sync/test/soft-budgets.test.ts",
+        "tools/agent-sync/test/sync.test.ts",
+        "tools/governance/test/governance-sync.test.ts",
+        "tools/governance/test/soft-caps.test.ts"
+      ]
     },
     "F-HCD-001": {
       "decisions": [],
@@ -10119,9 +10124,12 @@
         "REQ-HRN-296"
       ],
       "retiredReason": null,
-      "status": "failing",
+      "status": "passing",
       "supersededBy": null,
-      "tests": []
+      "tests": [
+        "tools/agent-sync/test/soft-budgets.test.ts",
+        "tools/agent-sync/test/sync.test.ts"
+      ]
     },
     "F-HRN-310": {
       "decisions": [],
@@ -61496,13 +61504,13 @@
           "decision": "D7141-098"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HRN-294"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61514,7 +61522,7 @@
           "tagsRequired": [
             "property"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 248,
@@ -61554,13 +61562,13 @@
           "decision": "D7141-098"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HRN-294"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61572,7 +61580,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 249,
@@ -61610,13 +61618,13 @@
           "decision": "D7141-098"
         },
         "execution": {
-          "verifiedBy": "unverified"
+          "verifiedBy": "features:check"
         },
         "implementation": {
           "featureIds": [
             "F-HRN-294"
           ],
-          "hasPassingFeature": false
+          "hasPassingFeature": true
         },
         "operationalVerification": {
           "status": "tracked",
@@ -61628,7 +61636,7 @@
           "tagsRequired": [
             "example"
           ],
-          "tagsSatisfied": false
+          "tagsSatisfied": true
         },
         "specification": {
           "line": 250,

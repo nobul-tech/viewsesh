@@ -120,8 +120,13 @@
       "title": "Soft rfc-summary.md caps and the overflows record in governance-index.json (RFC-0040)",
       "requirements": ["REQ-GOV-077", "REQ-GOV-078", "REQ-GOV-079"],
       "status": "failing",
-      "tests": [],
-      "note": "Accepted RFC-0040 successor rows for the RFC summary, the governance index and the decision-index profiles (D2f16-048): a summary over its cap is reported and recorded and blocks nothing. Specified only; governance:sync still fails on an over-cap summary until #528 lands the tests and code."
+      "tests": [
+        "tools/agent-sync/test/soft-budgets.test.ts",
+        "tools/agent-sync/test/sync.test.ts",
+        "tools/governance/test/governance-sync.test.ts",
+        "tools/governance/test/soft-caps.test.ts"
+      ],
+      "note": "Accepted RFC-0040 successor rows for the RFC summary, the governance index and the decision-index profiles (D2f16-048): a summary over its cap is reported and recorded and blocks nothing. REQ-GOV-077 and REQ-GOV-078 are implemented and tested; REQ-GOV-079 stays unproved until the citation sweep of #528 replaces the superseded IDs across the guidance surface and npm run audit:refs passes."
     },
     {
       "id": "F-HRN-179",
@@ -589,9 +594,9 @@
       "id": "F-HRN-294",
       "title": "Soft context-profile budgets, the context-window bound and the overflow record (RFC-0005)",
       "requirements": ["REQ-HRN-294", "REQ-HRN-295", "REQ-HRN-296"],
-      "status": "failing",
-      "tests": [],
-      "note": "Accepted RFC-0005 successor rows for the profile budget check (D2f16-048): a profile over its budget or a research summary over its cap is reported and recorded and blocks nothing, and only a total over the context-window bound fails. Specified only; agents:sync still fails on an over-budget profile until #528 lands the tests and code."
+      "status": "passing",
+      "tests": ["tools/agent-sync/test/soft-budgets.test.ts", "tools/agent-sync/test/sync.test.ts"],
+      "note": "Accepted RFC-0005 successor rows for the profile budget check (D2f16-048): a profile over its budget or a research summary over its cap is reported and recorded in the Overflows table of docs/engineering/context-profiles.md and blocks nothing, and only a total over the context-window bound fails. The property and example tests prove REQ-HRN-294 to REQ-HRN-296 (#528)."
     },
     {
       "id": "F-HRN-255",
