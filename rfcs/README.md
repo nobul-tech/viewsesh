@@ -64,7 +64,7 @@ rollover (REQ-GOV-016 to 019, REQ-RDR-013, D8326-004, D8326-010, D8326-014).
 | [0041](0041-github-issue-governance.md) | GitHub issue governance | Accepted |
 | [0042](0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted |
 | [0043](0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed |
-| [0044](0044-agent-types.md) | Agent types | Proposed |
+| [0044](0044-agent-types.md) | Agent types | Accepted |
 
 ## Requirement ID ranges
 
@@ -164,7 +164,7 @@ and reserves its own `REQ-AGT` block here when written.
 | `REQ-HOC-001` and up | 0039 (OpenCode development harness, `0039-harness-opencode.md`, queued under D8efc-004, #431, v0.0) |
 | `REQ-ISS-001` to `099` | 0041 (issue governance, `001`–`018` defined, `019`–`099` open, Accepted D1062-003, D2ffd-004–006, #425, v0.0) |
 | `REQ-VMR-001` to `099` | 0043 (ephemeral macOS VM runners, Proposed, D2f16-018, D2f16-020, #474, v0.0) |
-| `REQ-AGT-001` to `049` | 0044 (agent types: roster, generation, tools, models, self-reads and the agent RFC template, `001`–`010` defined, Proposed, D2f16-001 to D2f16-004, D2f16-021, D2f16-046, D2f16-047, #475, v0.0) |
+| `REQ-AGT-001` to `049` | 0044 (agent types: roster, generation, tools, models, self-reads and the agent RFC template, `001`–`010` defined, Accepted D2f16-049, D2f16-001 to D2f16-004, D2f16-021, D2f16-046, D2f16-047, #475, v0.0) |
 
 ## Reservation history
 

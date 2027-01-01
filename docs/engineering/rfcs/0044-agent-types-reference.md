@@ -193,9 +193,10 @@ Evidence and limits:
 ## REF-0044-03
 
 Relation to RFC-0005 and RFC-0041 (both Accepted). RFC-0044 edits
-neither. While RFC-0044 is Proposed, every row below binds as written. On
-acceptance, `REQ-AGT-001`, `003` and `005` narrow the clauses below under
-`P19`, the way superseded `REQ-HRN-183` narrowed the read-only clauses.
+neither. Until RFC-0044 was Accepted, every row below bound as written.
+Since its acceptance (`D2f16-049`), `REQ-AGT-001`, `003` and `005` narrow
+the clauses below under `P19`, the way superseded `REQ-HRN-183` narrowed
+the read-only clauses.
 
 | Accepted text | Effect of RFC-0044 on acceptance |
 | --- | --- |

@@ -52,7 +52,7 @@ Generated from `rfcs/` and repository test files.
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 17 | 0 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 11 | 0 |
 | [0043](../rfcs/0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed | 24 | 0 | 24 |
-| [0044](../rfcs/0044-agent-types.md) | Agent types | Proposed | 10 | 9 | 1 |
+| [0044](../rfcs/0044-agent-types.md) | Agent types | Accepted | 10 | 9 | 1 |
 
 ## Tested requirements
 
@@ -1107,6 +1107,7 @@ Generated from `rfcs/` and repository test files.
 
 | Requirement | RFC |
 | --- | --- |
+| REQ-AGT-004 | 0044 |
 | REQ-BLD-011 | 0008 |
 | REQ-BLD-013 | 0008 |
 | REQ-BLD-015 | 0008 |

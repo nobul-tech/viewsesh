@@ -351,8 +351,8 @@ verified migration to `area-context` (`REQ-HEN-021`, `REQ-HRN-175`).
 
 - **Delivery**: `npm run agents:sync` generates
   `.claude/agents/code-reviewer.md`, `doc-reviewer.md`,
-  `compliance-verifier.md` (the `model` of `REQ-AGT-005` of Proposed
-  RFC-0044; no `disallowedTools` key, so each role may write under
+  `compliance-verifier.md` (the `model` of `REQ-AGT-005` of RFC-0044;
+  no `disallowedTools` key, so each role may write under
   `REQ-HRN-187`) and, as the narrow
   non-reviewer exception of `REQ-HRN-174` (`Df9cf-038`),
   `.claude/agents/hook-writer.md`. Each reviewer carries its saved prompt

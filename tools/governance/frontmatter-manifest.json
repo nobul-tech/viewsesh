@@ -204,7 +204,7 @@
     "0041": {
       "description": "Author-conditional GitHub issue schema, generated public web forms, shared local and CI linter, and five-harness issue-writer.",
       "target": ["v0.0"],
-      "requires": ["0000", "0005", "0015", "0016", "0040"]
+      "requires": ["0000", "0005", "0015", "0016", "0040", "0044"]
     },
     "0042": {
       "description": "Five-harness issue-preflight hook gating gh issue create and edit offline with GitHub MCP issue-mutation denials.",

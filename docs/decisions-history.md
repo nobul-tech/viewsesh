@@ -5,6 +5,17 @@ This archive preserves earlier version entries from the
 added or corrected (D2f16-048). The decision log retains only its latest three
 version entries inline. Entries appear newest first with their original wording.
 
+v1.93 (2026-12-31, M2f16-036-codeql-pr-b) records `D2f16-012` (an approval
+by exception of a GitHub Action or tool covers its later releases; `#502`),
+`D2f16-014` (high- and critical-severity fixes are fast-tracked under all
+conditions; supersedes `D65ce-069`; `#502`), `D2f16-042` (a superseded
+requirement row's text may be kept word for word in the RFC's reference
+supplement when its cell would take a profile over budget; `#502`) and
+`D2f16-043` (accepted residual risks of the supply-chain policy and the
+rule that the fast track passes no version another high or critical
+advisory still covers; `#502`) and moves v1.90 to
+[history](decisions-history.md).
+
 v1.92 (2026-12-31, M2f16-032-finish-decisions-pr,
 M2f16-038-decisions-pr-2) records `D2f16-038` (Markdown, HTML or JSON over
 plain `.txt`, which stays for logs and other raw output), `D2f16-039`

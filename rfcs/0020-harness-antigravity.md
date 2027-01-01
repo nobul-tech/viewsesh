@@ -230,7 +230,7 @@ Delegates and reviewers start through `invoke_subagent` (flat `TypeName`,
   `conversationId !== rootConversationId` (`REQ-HRN-279`, `RFC-0024`).
 - **Tool restrictions and nesting**: Generated reviewers (`doc-reviewer`,
   `code-reviewer`, `compliance-verifier`) and `hook-writer` (`REQ-HRN-174`)
-  list the eight-tool base set of `REQ-AGT-003` of Proposed RFC-0044 in
+  list the eight-tool base set of `REQ-AGT-003` of RFC-0044 in
   explicit `tools` lists, which includes `write_file` and `edit_file`
   (`REQ-HRN-187`, `188`, `283`). `self` nesting is verified through depth
   10 on App 2.0 macOS (`f026-1`; depths above 10 untested).
@@ -331,7 +331,7 @@ comparisons live in `docs/engineering/harness-matrix.md` (`D65ce-008`).
   `REQ-HRN-187`). **Verified**: CLI `agy` 1.5.28 with a read-only reviewer
   tool list (40ff-1, probe 3b); the write-enabled lists and `hook-writer`
   remain `pending` native launch qualification on CLI (`REQ-AGT-004` of
-  Proposed RFC-0044, launch records on `#544`) and on App 2.0 (its own
+  RFC-0044, launch records on `#544`) and on App 2.0 (its own
   interactive record, REF-0020-03).
   **Probe**: `REQ-HRN-156`, `REQ-HRN-174`.
 
