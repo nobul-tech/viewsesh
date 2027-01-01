@@ -793,7 +793,7 @@ test('REQ-BLD-275 dependency-gate reports on a line naming the endpoint and HTTP
   log.done();
 });
 
-test('REQ-BLD-275 REQ-BLD-277 dependency-gate exits 2 naming the endpoint and HTTP 404, unretried and with no warning that the list holds no advisories, when the second page of the repository list a fast-track candidate packument names answers HTTP 404 after its first page was read', async (t) => {
+test('REQ-BLD-275 dependency-gate exits 2 naming the endpoint and HTTP 404, unretried and with no warning that the list holds no advisories, when the second page of the repository list a fast-track candidate packument names answers HTTP 404 after its first page was read', async (t) => {
   const log = caseLog();
   const ctx = wsPr(t, '8.23.0', '8.23.4');
   const endpoint = `${GH}/repos/websockets/ws/security-advisories`;
@@ -814,27 +814,35 @@ test('REQ-BLD-275 REQ-BLD-277 dependency-gate exits 2 naming the endpoint and HT
   log.done();
 });
 
-test('REQ-BLD-270 dependency-gate prints the URL of the repository list a packument names only in rejected-value form, cut to its first 80 code points, in the HTTP 404 warning and in the exit 2 line, when the repository name is 300 characters long', async (t) => {
+test('REQ-BLD-270 dependency-gate prints the URL of the repository list a packument names only in rejected-value form, its first 80 code points, in the HTTP 404 warning and in the exit 2 line, when the repository name is 100 characters long', async (t) => {
   const log = caseLog();
-  // Synthetic: a packument whose repository field names synthetic-owner/<300 x>; REQ-BLD-270 prints every upstream-derived
-  // string, a URL that carries one included, in rejected-value form. The long name is the negative control: printed whole, it
-  // would appear in the line; the short websockets/ws name of the test above still appears whole.
-  const longName = `synthetic-owner/${'x'.repeat(300)}`;
+  // Synthetic: a packument whose repository field names synthetic-owner/<100 x>, the longest repository name GitHub accepts;
+  // REQ-BLD-270 prints every upstream-derived string, a URL that carries one included, in rejected-value form. The long name is
+  // the negative control: its URL passes 80 code points, so printed whole the name would appear in the line, while the short
+  // websockets/ws URL of the tests above still fits whole.
+  const owner = 'synthetic-owner';
+  const longName = `${owner}/${'x'.repeat(100)}`;
   const key = `repo:${longName}`;
   const routes = (o: { osv?: unknown[] }): Routes => ({
     [`${NPM}/ws`]: packument('ws', longName, WS_TIMES),
     [OSV]: { body: { vulns: o.osv ?? [] } },
   });
   const ctx = wsPr(t, '8.23.0', '8.23.4');
-  // The rejected-value form opens with a double quote and holds the first 80 code points of the URL, the long name cut within.
-  const opening = `"${GH}/repos/synthetic-owner/`;
-  const bounded = (line: string): boolean => line.includes(opening) && !line.includes(longName) && !line.includes('x'.repeat(80));
+  /** The rejected-value form of the URL the gate requested for the list (page size and parameter order are its own choice). */
+  const printedUrl = (c: Cli): string | undefined => {
+    const asked = c.calls.find((u) => new URL(u).pathname === `/repos/${longName}/security-advisories`);
+    return asked === undefined ? undefined : rejectedForm(asked);
+  };
+  const bounded = (c: Cli, line: string): boolean => {
+    const form = printedUrl(c);
+    return form !== undefined && line.includes(form) && !line.includes(longName);
+  };
 
   const warned = await runCli(ctx, routes({ osv: osvRecorded() }), { [key]: httpStatus(404) });
   log.expect('HTTP 404: exit 0', warned.code === 0, showCli(warned));
   log.expect(
-    'HTTP 404: the warning prints the URL in rejected-value form, cut',
-    warned.err.some((line) => line.includes('warning:') && bounded(line)),
+    `HTTP 404: the warning prints the URL as ${printedUrl(warned)}`,
+    warned.err.some((line) => line.startsWith('dependency-gate: warning:') && bounded(warned, line)),
     showCli(warned),
   );
   log.expect('HTTP 404: no line prints the whole name', ![...warned.out, ...warned.err].some((line) => line.includes(longName)), showCli(warned));
@@ -842,8 +850,8 @@ test('REQ-BLD-270 dependency-gate prints the URL of the repository list a packum
   const failed = await runCli(ctx, routes({}), { [key]: httpStatus(500) });
   log.expect('HTTP 500: exit 2', failed.code === 2, showCli(failed));
   log.expect(
-    'HTTP 500: the exit 2 line prints the URL in rejected-value form, cut, with the status',
-    failed.err.some((line) => bounded(line) && /\b500\b/.test(line)),
+    `HTTP 500: the exit 2 line prints the URL as ${printedUrl(failed)} with the status`,
+    failed.err.some((line) => bounded(failed, line) && /\b500\b/.test(line)),
     showCli(failed),
   );
   log.expect('HTTP 500: no line prints the whole name', ![...failed.out, ...failed.err].some((line) => line.includes(longName)), showCli(failed));
