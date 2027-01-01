@@ -90,8 +90,8 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     them with `#475`.
   - [#482](https://github.com/nobul-tech/viewsesh/issues/482) in
     [#534](https://github.com/nobul-tech/viewsesh/pull/534) (squash
-    `174e6548`): `ci:dependency-gate` and `ci:pin-bump` look up the
-    CodeQL bundle Release only at `releases/tags/codeql-bundle-v<X.Y.Z>`
+    `174e6548`): `ci:dependency-gate` and `ci:pin-bump` look up the CodeQL
+    bundle Release only at `releases/tags/codeql-bundle-v<X.Y.Z>`
     (`REQ-BLD-270`), `ci:pin-bump` reports every unresolvable CodeQL candidate
     and moves the Action with `.github/tool-pins.json` in one pull request
     (`REQ-BLD-271`, `REQ-BLD-273`), and Dependabot leaves `github/codeql-action*`
@@ -105,14 +105,13 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `rfc-reviewer` returned `VERDICT: pass` in Round 4.
   - [#426](https://github.com/nobul-tech/viewsesh/issues/426) in
     [#540](https://github.com/nobul-tech/viewsesh/pull/540) (squash
-    `410b444a`): durable review records under
-    `docs/engineering/reviews/` with the shared `RRR-TEMPLATE.md`,
-    `check:review` and `audit:reviews`, write access for the generated
-    reviewer agent types and the `REPORT:` field of the `## RFC review`
-    gate. Six `rfc-reviewer` reports per RFC are committed; the findings
-    left at the fifth-round ceiling were ruled under `D2f16-026`, the last
-    round is closed by ruling under `D2f16-041`, and `#524` tracks five
-    accepted observations.
+    `410b444a`): durable review records under `docs/engineering/reviews/`
+    with the shared `RRR-TEMPLATE.md`, `check:review` and `audit:reviews`,
+    write access for the generated reviewer agent types and the `REPORT:`
+    field of the `## RFC review` gate. Six `rfc-reviewer` reports per RFC are
+    committed; the findings left at the fifth-round ceiling were ruled under
+    `D2f16-026`, the last round is closed by ruling under `D2f16-041`, and
+    `#524` tracks five accepted observations.
   - [#264](https://github.com/nobul-tech/viewsesh/issues/264) in
     [#537](https://github.com/nobul-tech/viewsesh/pull/537) (squash
     `d326307a`): `ci:test-integrity` no longer reports a test, a title or an
@@ -122,11 +121,11 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     merge, are still reported, except an edit `main` made identically, so an
     open pull request can merge `main` in.
   - [#528](https://github.com/nobul-tech/viewsesh/issues/528), one part, in
-    [#543](https://github.com/nobul-tech/viewsesh/pull/543)
-    (squash `1a70db9d`): the `REQ-GOV-093` environment test
-    drops two assertions that required more than 50,000 characters of profile
-    room, a floor no requirement row names, so a profile within its budget
-    passes `npm run check` (`D2f16-034`). The rest of `#528` stays open.
+    [#543](https://github.com/nobul-tech/viewsesh/pull/543) (squash
+    `1a70db9d`): the `REQ-GOV-093` environment test drops two assertions that
+    required more than 50,000 characters of profile room, a floor no
+    requirement row names, so a profile within its budget passes
+    `npm run check` (`D2f16-034`). The rest of `#528` stays open.
   - [#542](https://github.com/nobul-tech/viewsesh/pull/542) (squash
     `2a06319b`): records `D2f16-038` to `D2f16-040` and `D2f16-044` in
     [decisions.md](decisions.md) v1.92: Markdown, HTML or JSON over plain
