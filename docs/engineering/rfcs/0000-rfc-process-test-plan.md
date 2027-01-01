@@ -5,7 +5,7 @@
   RFC-0000)
 
 Verification catalog for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
-`026`–`029`) and `F-GOV-002` (`REQ-GOV-021`–`025`, `030`–`034`); superseded
+`026`–`029`) and `F-GOV-002` (`REQ-GOV-021`–`025`, `030`–`035`); superseded
 `REQ-GOV-006`–`015` are replaced by Accepted `RFC-0040` (`REQ-GOV-051`–`070`,
 `072`, `074`–`078`, `080`, `085`–`090`, `094`, `F-GOV-003`, `#424`,
 `D1062-002`) and Accepted `RFC-0016` `REQ-DLV-065` (`F-DLV-060`,
@@ -27,6 +27,7 @@ Verification matrix covering active `RFC-0000` requirements (`D8326-010`,
 | Exercise `rfc-reviewer` subagent fan-out (Pass 0 pre-gate + Passes 1–4 parallel specialist subagents, SHA pinning, 1-retry cap, fail-closed `completed < dispatched`) and consolidation on a synthetic flawed RFC, verifying 4-code taxonomy (`OBJ`/`COR`/`RISK`/`REC` with `01`-based `<NN>`), concrete negative controls (`REQ-GOV-021` Pass 0 pervasive-ambiguity halt with `PASSES: 0`; `REQ-GOV-022` style-nit/preference demotion out of `OBJ`/`COR`; `REQ-GOV-024` incomplete/contradicted Disposition Ledger emitting `DISPOSITION-LEDGER: incomplete` and `VERDICT: fail`), and deadlock circuit-breaker (`origin + 2`, two non-decreasing transitions, `Round 5` ceiling, post-ruling retest). Run `tools/ci/src/pr-body.ts` and `tools/md-lint/src/pr-review-check.ts` (unit + CLI `--range` in isolated temp repos with temp `HOME` and stripped `GIT_*` across Apple-silicon macOS, Windows 11 CRLF/paths and Ubuntu LTS) on passing blocks, non-passing/cross-field-contradictory blocks, malformed blocks, near-match headings, valid mechanical exemptions and invalid/missing-`--range` exemptions on `A`/`D`/`M`/`T` RFC diffs. | REQ-GOV-021 to 025 |
 | Exercise frozen-ID keep-ID exceptions (`REQ-GOV-026` superseding `REQ-GOV-004`: `[environment]` retag and non-behavioral legacy `RFI`/superseded-citation refresh logged in `Versions:` vs. rejected silent behavioral edit), post-acceptance PR squash-merge UTC adoption timestamps (`REQ-GOV-027`: `#23`, `#34`, `#44`, `#77` resolution and `REQ-GOV-003` escalation on disputed order), `docs/features.json` four-status lifecycle (`REQ-GOV-028`: `passing`, `failing`, `superseded`, `retired` rejecting silent deletion, unproved additions to passing groups and missing `supersededBy`/`retiredReason` fields; `D2ffd-001`, `D1062-001`), and paired negative controls (`REQ-GOV-029`, `D1062-006`: on new RFCs, `- Status:` promotions and new or amended rows, each distinct failure clause paired with concrete invalid input and expected diagnostic/exit/recovery outcome passes Pass 0/4 before acceptance or merge while untouched legacy Accepted rows route to `REC` per `REQ-GOV-022`; negative controls: a reviewed failure clause omitting a negative control, or a half-complete control stating input without expected outcome or expected outcome without concrete input, triggers blocking `COR` naming the requirement ID and missing element). Residual risk (`D1062-006`, `REF-0038-04`): forward completeness of every active parent `REQ-*` in `-test-plan.md` stays manual (`rfc-reviewer` Pass 4) until a post-`#424` `tools/governance/` follow-up adds automated coverage checking (owner: `#424` governance tooling; revisit trigger: post-`#424` cutover or any merged RFC omitting a `-test-plan.md` row). | REQ-GOV-026 to 029 |
 | Cases and negative controls for durable review records live in [TC-0000-02](#tc-0000-02). | REQ-GOV-030 to 034 |
+| Cases and negative controls for held files live in [TC-0000-03](#tc-0000-03). | REQ-GOV-035 |
 
 ## TC-0000-02
 
@@ -182,3 +183,45 @@ and no requirement-named test runs them, so `F-GOV-002` stays `failing`.
 The session commander owns the gap. The trigger is any change that would set
 `F-GOV-002` to `passing`: that change first adds an `RFC-0014` evaluation
 case or a temporary-repository command-line test for each of them.
+
+## TC-0000-03
+
+Cases and paired negative controls for held files (`REQ-GOV-035`,
+`REQ-GOV-029`, `D2f16-035`). Tests live in
+`tools/repo-check/test/held-files.test.ts` (`audit:reviews`) and
+`tools/md-lint/test/pr-review-held.test.ts` (`ci:doc-review`), in isolated
+temporary repositories with a temporary `HOME` and stripped `GIT_*`. Every
+exit `1` prints `P11`-sanitized `Found:`, `Fix:` and `Retest:` lines naming
+the file, the key and the defect. The fixture RFC is
+`rfcs/0099-sample.md`; its held file is
+`docs/engineering/rfcs/0099-sample-held.md`.
+
+### Held and applied files (`npm run audit:reviews`)
+
+| Case | Input | Expected observation | Proves |
+| --- | --- | --- | --- |
+| P1 | A held file with three rows keyed to `R2-REC-01` and `R3-OBS-01` of a committed report and to a `D*` row present in `docs/decisions.md`, each `Location` a file of the fixture RFC | Exit `0` | REQ-GOV-035 |
+| P2 | An applied file `docs/engineering/reviews/rfcs/0099-sample-held-applied-2027-01-01.md` holding two valid rows | Exit `0` | REQ-GOV-035 |
+| N1 | A row whose code is `COR`, or whose key names an `OBJ` finding | Exit `1` naming the key and "blocking finding" | REQ-GOV-035 |
+| N2 | 13 rows | Exit `1` naming the 12-row cap | REQ-GOV-035 |
+| N3 | A header and a table with no rows | Exit `1` naming "empty held file" and directing its deletion | REQ-GOV-035 |
+| N4 | A key naming a report absent from `docs/engineering/reviews/rfcs/`, a finding ID the report lacks, a `D*` ID absent from `docs/decisions.md`, or the same key on two rows | Exit `1` naming the unresolved or repeated key | REQ-GOV-035 |
+| N5 | A `Location` of `tools/repo-check/src/doc-refs.ts`, or of another RFC's file | Exit `1` naming the location and directing an issue | REQ-GOV-035 |
+| N6 | A held file missing its `- Supplement to:` line, with a table header other than the template's, or named `0098-other-held.md` with no `rfcs/0098-*.md` | Exit `1` naming the line or file | REQ-GOV-035 |
+| N7 | An applied file named `0099-sample-held-applied-2027-13-01.md`, or holding a row with code `COR` | Exit `1` naming the filename or key | REQ-GOV-035 |
+
+### Pull request gate (`npm run ci:doc-review -- --range`)
+
+| Case | Input | Expected observation | Proves |
+| --- | --- | --- | --- |
+| P3 | The pull request adds two rows and its `## RFC review` names both keys on `Held added:` | Exit `0` | REQ-GOV-035 |
+| P4 | `<mergeBase>` holds a held file with two rows; the pull request changes `rfcs/0099-sample.md`, deletes the held file and adds an applied file holding exactly those two rows | Exit `0` | REQ-GOV-035 |
+| P5 | As P4, and the pull request also adds one row it names on `Held added:`, which stays in the held file | Exit `0` | REQ-GOV-035 |
+| N8 | The pull request adds a row that no `Held added:` line names | Exit `1` naming the key and directing a `Held added:` line | REQ-GOV-035 |
+| N9 | The pull request changes `rfcs/0099-sample.md` and leaves a `<mergeBase>` row in the held file | Exit `1` naming the key and directing that every pending row be applied and moved | REQ-GOV-035 |
+| N10 | As P4, but the applied file omits one row, changes a row's text, or is absent | Exit `1` naming the missing or changed key | REQ-GOV-035 |
+
+An applied file stays as committed under the rules of
+[Report immutability](../../../rfcs/0000-rfc-process.md#report-immutability),
+which the calling session applies; no check detects an edit to one, as for
+reports.

@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-08"
 accepted_by: D7141-076
 created: "2026-12-08"
-version: "1.13"
+version: "1.14"
 target:
   - v0.0
 description: "Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof."
@@ -29,6 +29,15 @@ superseded_by: []
 
 Versions:
 
+- v1.14 (2027-01-01, session 2f16, `#525`) adds `REQ-GOV-035`
+  (`D2f16-035`, `D2f16-036`): one held file per RFC queuing accepted
+  `REC`, `RISK` and new non-blocking `OBS` findings whose fix is a
+  text-only edit of the RFC's own files, at most 12 rows in the layout of
+  the new `HELD-TEMPLATE.md`, each added row named on a `Held added:` line,
+  and every pending row taken by the next change to the RFC, which moves
+  the rows beside the review reports; extends `REQ-GOV-017`, `022`, `024`
+  and `030` under `P19` without editing their rows, adds `TC-0000-03`
+  and archives `v1.11` in `0000-rfc-process-history.md`.
 - v1.13 (2027-01-01, `#517`): non-normative supplement rewrite that edits
   no requirement row, so every ID and test stays as it was:
   `0000-rfc-process-reference.md` (`REF-0000-02`) rewrites the historical
@@ -41,16 +50,7 @@ Versions:
   citations in `### Durable review records` to its successor
   `REQ-HRN-187`, a citation-only cleanup that leaves every row and its
   tests unchanged (`D1062-001`).
-- v1.11 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`,
-  IDs kept, zero normative changes: superseded `REQ-GOV-071` becomes
-  `REQ-GOV-077`, superseded `REQ-HRN-254` becomes `REQ-HRN-294` and
-  superseded `D8326-013` becomes `D2f16-048` in "Writing and review" step 2
-  and the reviewer profile room risk, which now reads the soft budget as an
-  overflow; `0000-rfc-process-reference.md` (`REF-0000-03`) cites the
-  successor rows the same way, and `0000-rfc-process-test-plan.md` drops
-  superseded `REQ-GOV-071` and `073` from its `RFC-0040` range, adds their
-  successors `REQ-GOV-077` and `078`, and leaves out `REQ-GOV-079`.
-- Older versions (v1.0 to v1.10): see
+- Older versions (v1.0 to v1.11): see
   [version history](../docs/engineering/rfcs/0000-rfc-process-history.md).
 
 ## Summary
@@ -163,6 +163,7 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-032 | `tools/repo-check/src/review-reports.ts` shall expose targeted `npm run check:review -- <file...>` and repo-wide `npm run audit:reviews` (wired into `npm run check`), take its pure zero-I/O parsers from the leaf `tools/governance/src/review-schema.ts` that `tools/repo-check/`, `tools/md-lint/` and `tools/ci/` import one way ([Layout and ownership](#layout-and-ownership)), read the required `REV-<NNNN>-<NN>` H2 sections from the one four-backtick `markdown` fence under `## Report skeleton` in `docs/engineering/reviews/RRR-TEMPLATE.md`, validate each report and the layout of `REQ-GOV-030` under [Report validation](#report-validation), apply [Hostile-input bounds](#hostile-input-bounds) to every file it reads and exit `0` when every checked file passes (`D8efc-002`, `D1062-001`); if a report or layout entry fails validation or a bound, or a named target file is absent, then the linter shall exit `1`, and if `docs/engineering/reviews/RRR-TEMPLATE.md` is missing, unreadable, over its size bound, a symbolic link or outside the repository, or holds zero, several or an unclosed skeleton fence or duplicate or non-contiguous template IDs, then the linter shall exit `2`, in each case emitting `P11`-sanitized `Found:`, `Fix:` and `Retest:` diagnostics in ascending code-unit order of path naming the file, line, defect and targeted `npm run check:review -- <file>` command and directing the calling session (a report, within [Report immutability](#report-immutability)) or the author (any other file) to repair and rerun before push, and if the command line is unusable, then the linter shall exit `2` with `P11`-sanitized usage text and the caller shall correct the arguments and rerun (`D40ff-008`). [example] |
 | REQ-GOV-033 | Extending `REQ-GOV-025` under `P19` (`D8efc-002`, `D1062-001`), every pull request that `REQ-GOV-025` requires to record a passing `## RFC review` verdict block shall record exactly one such block whose fourteenth field `REPORT:` conforms to `docs/engineering/reviews/RRR-TEMPLATE.md` and names exactly one committed `docs/engineering/reviews/rfcs/` report per triggered RFC number, all from one review round ([Synchronized rounds](#synchronized-rounds)), `npm run ci:doc-review` (`tools/md-lint/src/pr-review-check.ts`) shall verify each named report under [Pull request gate](#pull-request-gate) and [Hostile-input bounds](#hostile-input-bounds) against `<head>` (under `--range`) or workspace `root` (under `--files`), binding it to every triggered RFC file of its number that exists there, without echoing raw pull request text (`REQ-HRN-071`), and every non-bot pull request that changes `docs/engineering/reviews/RRR-TEMPLATE.md` shall record a passing `## Compliance review` verdict (adding that path to the governed paths of `RFC-0015` `REQ-PRC-026` under `P19`); if `## RFC review` holds more than one verdict block, or `REPORT:` is missing, placeholder or malformed, repeats a path, names more than 64 paths, a path holding a backslash or a path absent from `<head>` or `root`, omits or repeats a triggered RFC number, or names a report that fails the schema of the governing template, is non-passing, holds other than one `VERDICT:` line in its first section, differs from the block in `ROUND:`, `REPORT:` or summed counts, differs in slug or version from a triggered RFC file of its number at `<head>` or `root` (at `<mergeBase>` solely when that number has no triggered file at `<head>`), binds to an RFC file whose frontmatter holds no valid `version`, or breaks a bound, or if the governing template is absent, or if a pull request changes `docs/engineering/reviews/RRR-TEMPLATE.md` without a passing `## Compliance review` verdict, then `npm run ci:doc-review` shall exit non-zero naming the defect by `REPORT:` entry index and parsed RFC number, the repeated block, or the changed template path, and direct the calling session to commit a validated passing report under `docs/engineering/reviews/rfcs/`, correct `REPORT:` and keep exactly one block, and the author to record the passing compliance verdict, and rerun `npm run check:review` and `npm run ci:doc-review` (`D40ff-008`). [example] [environment] |
 | REQ-GOV-034 | Before invoking `rfc-reviewer` on an RFC that cites newly adopted decisions, the RFC author (`rfc-writer`) shall commit the governing `D<sid4>-<nnn>` rows in `docs/decisions.md` while keeping `docs/design-principles.md` a standalone constitution without mandatory two-file parity (`D1062-001`, `D2ffd-002`, `P20`, `P25`); if the RFC at the pinned review commit cites a `D*` ID that `git show <pinned-sha>:docs/decisions.md` lacks, then `rfc-reviewer` Pass 0 shall emit a blocking `COR` naming the missing or uncommitted decision ID, and if an RFC cites a `D*` ID absent from `docs/decisions.md` on disk, then `npm run check:refs` shall exit `1` naming the missing decision ID, and in each case the author shall commit the adopted decision row in `docs/decisions.md` and rerun `npm run check:refs` and `rfc-reviewer` (`D40ff-008`, `D1062-001`). [example] |
+| REQ-GOV-035 | Extending `REQ-GOV-017`, `REQ-GOV-022`, `REQ-GOV-024` and `REQ-GOV-030` under `P19` (`D2f16-035`, `D2f16-036`), an RFC may have one held file `docs/engineering/rfcs/<NNNN>-<slug>-held.md` in the layout of `docs/engineering/reviews/HELD-TEMPLATE.md`, present only while it holds 1 to 12 rows, each queuing one accepted `REC`, `RISK` or `OBS` finding (`OBS`: a non-blocking observation with ID `R<origin-round>-OBS-<NN>`, counted in no verdict field) whose fix is a text-only edit of that RFC's own files, keyed to its finding in a committed review report or to the `D*` row that queued it, while `OBJ` and `COR` keep their blocking dispositions; a pull request that adds rows shall name each on a `Held added:` line under `## RFC review`, and a pull request that changes `rfcs/<NNNN>-<slug>.md` shall apply every row the held file holds at `<mergeBase>` and move those rows unchanged to a new `docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md` (UTC time `-<HH>-<MM>` added when that path holds a file), which stays as committed, leaving in the held file only rows it names on `Held added:`; if a held or applied file breaks the template, holds a code other than `REC`, `RISK` or `OBS`, a 13th row, a repeated or unresolved key or a `Location` outside its RFC's files, then `npm run audit:reviews` shall exit `1`, and if a pull request adds a row it does not name, or changes an RFC while a row present at `<mergeBase>` stays in its held file or no applied file holding exactly those rows is added, then `npm run ci:doc-review` shall exit `1`, each naming the file, key and defect and directing the author to move the finding to its blocking disposition or an issue, name the row, or apply every pending row and move it, then rerun that command (`D40ff-008`). [example] |
 
 ## Proof tags
 
@@ -325,6 +326,19 @@ of any class still open two rounds after its origin, while its RFC's open
 total keeps falling, is settled by a session commander ruling: the author
 applies the ruled change, the ledger records `Ruled` with the `D*` ID and
 the loop continues. The other halts of `REQ-GOV-023` stand.
+
+**Held findings (`REQ-GOV-035`, `D2f16-035`, `D2f16-036`).** Accepted
+non-blocking findings that a pull request leaves unapplied, round-3
+leftovers of `D2f16-036` among them, wait in the RFC's held file, after
+IETF's "Held for Document Update" errata state. The calling session adds
+and names rows; reviewers propose rows and write none. Work needing code or
+tests goes to an issue (`P16`). The next change to the RFC takes every
+pending row, so no pull request clears one row alone, and the applied rows
+move beside the review reports. A held file is a seventh supplement kind,
+`held`, with no H2 IDs and no `## Supplements` entry, since rows come and go
+without amending the RFC. Agents read it on demand
+(`npm run rfc -- <N> --held`). [HELD-TEMPLATE.md][held-template] holds the
+layout, the keys and the pull request line.
 
 **In-flight RFC PR transition and rollback (`REQ-GOV-025`).** Open RFC pull
 requests created before `REQ-GOV-025` lands obtain a Round 1 `rfc-reviewer`
@@ -741,7 +755,8 @@ Verification cases for `F-GOV-001` (`REQ-GOV-001`–`003`, `005`, `016`–`020`,
 (`D8326-010`). Cases and paired negative controls for `REQ-GOV-030`–`034`
 (`F-GOV-002`) live in [TC-0000-02][tc2], which also holds the cross-OS rows,
 the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
-`[example]`. Existing checks cover [RFC-0008][scripts].
+`[example]`. Cases and negative controls for `REQ-GOV-035` live in
+[TC-0000-03][tc3]. Existing checks cover [RFC-0008][scripts].
 
 ## Unresolved questions
 
@@ -766,6 +781,8 @@ the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
 [ref2]: ../docs/engineering/rfcs/0000-rfc-process-reference.md#ref-0000-02
 [ref3]: ../docs/engineering/rfcs/0000-rfc-process-reference.md#ref-0000-03
 [tc2]: ../docs/engineering/rfcs/0000-rfc-process-test-plan.md#tc-0000-02
+[tc3]: ../docs/engineering/rfcs/0000-rfc-process-test-plan.md#tc-0000-03
+[held-template]: ../docs/engineering/reviews/HELD-TEMPLATE.md
 
 ## Supplements
 
@@ -775,8 +792,9 @@ the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
 - [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
   archived version history (`v1.0` to `v1.10`).
 - [0000-rfc-process-test-plan.md](../docs/engineering/rfcs/0000-rfc-process-test-plan.md):
-  verification matrix (`TC-0000-01`) and durable review record cases with
-  paired negative controls (`TC-0000-02`).
+  verification matrix (`TC-0000-01`), durable review record cases with
+  paired negative controls (`TC-0000-02`) and held file cases
+  (`TC-0000-03`).
 - [0000-rfc-process-reference.md](../docs/engineering/rfcs/0000-rfc-process-reference.md):
   alternatives (`REF-0000-01`), historical source records, validation and
   index design (`REF-0000-02`) and traceability, impact, evidence and
@@ -804,3 +822,5 @@ the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
 - S10: `docs/decisions.md` at `c5e9107b` (`D8efc-002`, `D1062-001`
   superseding `D2ffd-003`, which superseded `D8326-021`) and issue `#426`.
 - S11: `docs/decisions.md` at `755cc07b` plus `D2f16-048` (`#528`).
+- S12: `docs/decisions.md` at `a11a2167` (`D2f16-032`, `D2f16-035`,
+  `D2f16-036`), issue `#525` and `docs/plans/525-held-findings.md`.

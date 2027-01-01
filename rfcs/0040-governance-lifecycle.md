@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-28"
 accepted_by: D1062-002
 created: "2026-12-27"
-version: "1.14"
+version: "1.15"
 target:
   - v0.0
   - v0.1
@@ -26,6 +26,15 @@ superseded_by: []
 
 Versions:
 
+- v1.15 (2027-01-01, session 2f16, `#525`, `D2f16-035`) adds
+  `REQ-GOV-095` (`npm run rfc` lists a held file under `--toc`, prints its
+  rows under `--held` and flags it in the header, narrowing `RFC-0000`
+  `REQ-GOV-030`'s unchanged-reader clause) and `REQ-GOV-096`
+  (`governance:sync` indexes held files as kind `held` with a row count;
+  `doc-refs.ts` exempts them from superseded-ID checks), their
+  `0040-governance-lifecycle-test-plan.md` rows and `## Sources` S6, and
+  archives `v1.12` in `0040-governance-lifecycle-history.md`
+  (`REQ-GOV-016`).
 - v1.14 (2027-01-01, session 2f16, `#475`) adds `check-refs-allow`
   waivers (`REQ-GOV-085`) where the `REQ-GOV-087` row, the `doc-refs.ts`
   Design prose and the matching `0040-governance-lifecycle-test-plan.md`
@@ -37,20 +46,7 @@ Versions:
   lookup (`REQ-GOV-078`) to the hardening list of `## Security and privacy`,
   with zero normative changes, and archives `v1.10` in
   `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
-- v1.12 (2026-12-31, mission Mb6ba-001-rfc-writer-soft-budgets, `#528`,
-  `D2f16-048`) supersedes `REQ-GOV-071` -> `REQ-GOV-077` (the 40,000- and
-  1,000-code-unit `rfc-summary.md` caps become soft limits: reported, recorded
-  and non-blocking), `REQ-GOV-073` -> `REQ-GOV-078` (an `overflows` array in
-  `governance-index.json`) and `REQ-GOV-093` -> `REQ-GOV-079` (a profile over
-  its budget stops failing `agents:sync -- --check`; `RFC-0005`
-  `REQ-HRN-294`); updates Design ("Governance index schema", "Compact passive
-  `rfc-summary.md` and redoable sizing"), `## Alternatives`, `## Test plan`,
-  `## Supplements`, `## Sources`, `0040-governance-lifecycle-test-plan.md`
-  (`REQ-GOV-029` negative controls) and `EX-0040-02`; applies `D1062-001`
-  citation cleanups
-  of superseded `D8326-013`, `REQ-GOV-071` and `REQ-GOV-093`; and archives
-  `v1.9` in `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
-- Older versions (v1.0 to v1.11): see
+- Older versions (v1.0 to v1.12): see
   [version history](../docs/engineering/rfcs/0040-governance-lifecycle-history.md).
 
 ## Summary
@@ -152,6 +148,7 @@ conditional `## Decision rollout` PR-body contract.
 | REQ-GOV-063 | `tools/md-lint/src/pr-review-check.ts` shall enforce `P19` narrowing over `RFC-0000 REQ-GOV-025`, `RFC-0005 REQ-HRN-180` and `RFC-0016 REQ-DLV-004` (`D2ffd-004`, `D2ffd-005`) by: (a) validating both split endpoints `<base>` and `<head>` of `--range` (non-empty, neither starting with `-`, zero whitespace/control/NUL chars; exit 2 on invalid input), invoking Git with `shell: false`, case-insensitive `/^GIT_/i` stripping, `--no-ext-diff --no-textconv --end-of-options` where supported, resolving `<mergeBase>` via `git merge-base`, always reading `.github/bot-authors.json` from `<mergeBase>` across ALL checks (`doc`, `compliance`, `rfc`), and revoking bot exemption across `checkPrComplianceReview` and `checkPrRfcReview` whenever ANY governance file (`docs/design-principles.md`, `docs/decisions.md`, `rfcs/NNNN-*.md`, `docs/features.json`) or `.github/bot-authors.json` changes; (b) parsing full base and head frontmatter via `tools/governance/src/frontmatter.ts` (normalizing `\r\n`, failing closed on parse error or legacy-to-YAML format switch) and disqualifying `EXEMPT: mechanical` on any diff changing `rfc`, `status`, `accepted_date`, `accepted_by`, `created`, `version`, `target`, `requires`, `supersedes` or `superseded_by`; and (c) performing fence-aware H2 heading-span mapping over BOTH `<mergeBase>:<file>` (old-side hunk lines) and `<head>:<file>` (new-side hunk lines), disqualifying any `A`/`D`/`T` RFC file change, any `\| REQ-* \|` row change, any hunk adding, deleting or modifying an H2 heading line or fenced-block boundary, or any edit outside the closed non-normative section allowlist (`## Motivation`, `## Alternatives`, `## Unresolved questions`, `## Supplements`, `## Sources`, plus non-normative `description`/`authors` typos) (`P10`); on disqualification or missing `--range`, `npm run ci:doc-review` shall exit 1 emitting sanitized `P11` diagnostics naming repo-relative file and disqualifier (zero raw PR or frontmatter payload echo) and direct full `rfc-reviewer` convergence and rerun (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-GOV-064 | `tools/governance/src/rfc-reader.ts` (`npm run rfc`) shall verify `realpath` containment inside `realpath(repoRoot)`, zero symlink components (intermediate or leaf) and regular-file (`isFile()`) checks across every RFC, companion supplement and `docs/engineering/rfc-index.json` read (replacing symlink-following `fs.statSync`), parse YAML frontmatter to emit compact default headers (RFC number, title, status, conditional acceptance fields, version, target, populated supersession lists and original `## Summary` line number) preserving byte-exact `--header` and `--full` outputs and safe full-file fallback, match `TC-<NNNN>-<NN>` alongside `FIG-`, `EX-` and `REF-` in `PERMANENT_ID_RE` (`/^((?:FIG\|EX\|REF\|TC)-\d{4}-\d{2})\b/`, retiring legacy `TP-` per `RFC-0000 REQ-GOV-018`), and implement `--list` and `--query` filtering (`--status`, `--req-area`, `--target`, `--decision`, `--requires`, `--json`) over bounded (`<= 4 MiB`, `schemaVersion === 1`) `docs/engineering/rfc-index.json` using exact literal matching (zero user-supplied `RegExp`) per Design, "RFC reader YAML and query contract" (`D2ffd-004`, `P5`, `P10`); on invalid flags, symlink/non-regular targets, missing index or unreadable files, `npm run rfc` shall exit non-zero (exit 2 usage, exit 3 I/O/schema/containment) with empty stdout and `P11`-sanitized stderr guidance (repo-relative paths only, zero raw untrusted CLI echo) directing caller repair and rerun (`D40ff-008`). [example] [environment] | v0.0 |
 | REQ-GOV-065 | Migrating existing `rfcs/NNNN-*.md` files to strict YAML frontmatter (`#424`, `REQ-GOV-060`) shall run via a deterministic TypeScript codemod verified first in a disposable repository copy (`TST-7`), taking a committed reviewed migration manifest for each RFC's `description`, `target` and `requires` (extracting the RFC-specific acceptance decision such as `D65ce-063` for multi-ID headers like `RFC-0021`, preserving its conditional fulfillment date `2026-12-15 >= 2026-12-14` per `REQ-GOV-091`), proving exact SHA-256 byte parity from `## Summary` to EOF on every RFC, and landing atomically with `rfcs/TEMPLATE.md`, `tools/governance/` (including `trace.ts` `parseRfcs` YAML parsing), `tools/agent-sync/` (`REQ-HRN-069` and `indexedRfcs` reading `rfc-index.json`), `tools/md-lint/src/pr-review-check.ts`, `tools/md-lint/src/generated.ts` and `.gitattributes` (`D2ffd-004`, `P6`); if any migrated RFC alters body bytes or fails `npm run governance:sync -- --check` or `npm run lint:md`, then verification shall exit 1 naming file and byte offset and direct codemod repair and rerun before merge (`D40ff-008`). [example] [environment] | v0.0 |
+| REQ-GOV-095 | Extending `REQ-GOV-064` under `P19` and narrowing `RFC-0000` `REQ-GOV-030`'s unchanged-reader clause (`D2f16-035`), `npm run rfc` shall list an RFC's held file (`RFC-0000` `REQ-GOV-035`) as supplement kind `held` under `--toc`, print its rows under `--held` (plain, or `{ schemaVersion: 1, rfc, file, rows }` under `--json`, where each row holds `key`, `code`, `location` and `change`, with `file: null`, an empty `rows` array and exit `0` when the RFC has no held file), and add one `Held: <n> rows` line to the default header view when the file exists, reading the file in no other view; if the held file fails the `REQ-GOV-064` containment or regular-file checks, exceeds 1,048,576 bytes or holds no row table in the `docs/engineering/reviews/HELD-TEMPLATE.md` layout, then `npm run rfc` shall exit `3` with empty stdout and `P11`-sanitized stderr naming the file and directing the author to run `npm run audit:reviews`, repair the file and rerun the command (`D40ff-008`). [example] | v0.0 |
 
 ### Governance workspace and compiled derived indexes
 
@@ -166,6 +163,7 @@ conditional `## Decision rollout` PR-body contract.
 | REQ-GOV-076 | `npm run governance:sync -- --check` shall verify that `rfcs/README.md`'s RFC table lists every `rfcs/NNNN-*.md` file once in ascending integer order with matching filename link, title and `status` matching frontmatter (`D2ffd-004`, `P17`); if any row is missing, orphaned or mismatched, then `--check` shall exit 1 naming RFC number, differing field and owner and direct aligning `rfcs/README.md` with RFC frontmatter and rerunning (`D40ff-008`). [example] | v0.0 |
 | REQ-GOV-077 | `npm run governance:sync` shall compile `docs/engineering/rfc-summary.md` (marked `linguist-generated=true` in `.gitattributes`) as a passive 5-column Markdown table (`\| RFC \| Status \| Ver \| Requirements \| Description \|`) sorted by ascending integer RFC number with one row per RFC, listing strictly active (`!superseded`) requirement IDs grouped by byte-order-sorted domain `<AREA>` using `..` ranges and comma-space separators (or `—` when zero active requirements), single-line normalized `**Title** — Description` (pipe characters escaped as `\|`, `description <= 250` UTF-16 code units), omitting `Size`, `Q`, `Out:`/`In:` and inline question bullets, and keeping 40,000 UTF-16 code units in total and 1,000 per row as soft caps (`D2ffd-004`, `D2f16-048`); while the file or a row exceeds its cap, `npm run governance:sync` and `npm run governance:sync -- --check` shall exit 0 when nothing else fails, report each overflow in one line (one `warnings[]` entry under `--json`) that names the file or row, its size, its cap and the excess and directs the author of the change to tighten the source text, and hold it as an entry of the record (`REQ-GOV-078`); if `--check` detects drift, then `npm run governance:sync -- --check` shall exit 1 printing the drift and direct the author of the change to rerun `npm run governance:sync` and recheck (`D40ff-008`). [example] | v0.0 |
 | REQ-GOV-078 | `npm run governance:sync` shall compile `docs/engineering/governance-index.json` (`schemaVersion: 1`, UTF-8, 2-space indent, LF, trailing newline, byte-order sorted keys and arrays, zero timestamps or local paths, `linguist-generated=true`) conforming to the complete collection and seven-stage `D2882-019` schema of Design, "Governance index schema" across `decisions`, `principles`, `requirements` (with `features[]` array and seven independent evidence-stage fields), `features` (with derived `decisions[]`), `rfcs` and `overflows`, an array, empty when nothing is over, of `{ subject, size, limit, excess, since }` entries, one per `REQ-GOV-077` overflow, where `subject` is the file path, followed by `#RFC-<NNNN>` for a row, `since` is the first 12 lowercase hexadecimal characters of the commit `HEAD` names at the run that first writes the entry, or `none` when `HEAD` names no commit, later runs carry a valid one forward unchanged and otherwise write it anew while the subject stays over, and the entry goes once the subject is within its cap (`D2ffd-001`, `D2ffd-004`, `D2f16-048`); `--check` shall compare the index on disk with the regenerated one except each `since`, which it shall accept as `none` or 12 lowercase hexadecimal characters; if any canonical source contains invalid references, cycles or drift, an `overflows` entry is missing or stale, or a `since` is missing or malformed, then `--check` shall exit 1 without writing, naming each offending record, location, owner and repair and directing regeneration and recheck (`D40ff-008`). [property] | v0.0 |
+| REQ-GOV-096 | Extending `REQ-GOV-072` and `REQ-GOV-087` under `P19` (`D2f16-035`), `npm run governance:sync` shall list each held file (`RFC-0000` `REQ-GOV-035`) in its RFC's `supplements` array of `docs/engineering/rfc-index.json` as `{ file, kind: "held", permanentIds: [], rows }` with its row count, and `doc-refs.ts` shall exempt held files from the superseded, retired and Rejected ID checks of `REQ-GOV-087`, since a queued citation cleanup names the ID it replaces, while keeping its nonexistent-ID check and the link checks of `REQ-GOV-089`; if a held file's `<NNNN>-<slug>` matches no file under `rfcs/`, then `npm run governance:sync` and its `--check` form shall exit `1` naming the file and directing the author to rename it to its RFC's slug or apply its rows, then rerun the command (`D40ff-008`). [example] | v0.0 |
 
 ### Reference integrity checker (`doc-refs.ts`)
 
@@ -952,7 +950,8 @@ Ordered delivery milestones tracked in
 
 Detailed verification tables for v0.0 failing features `F-GOV-003`
 (`REQ-GOV-050`–`053`, `055`, `060`–`065`, `070`, `072`, `074`–`076`, `080`,
-`085`–`092`, `094`) and `F-GOV-005` (`REQ-GOV-077`–`079`, `#528`) and v0.1
+`085`–`092`, `094`), `F-GOV-005` (`REQ-GOV-077`–`079`, `#528`) and
+`F-GOV-006` (`REQ-GOV-095`, `096`, `#525`) and v0.1
 failing feature `F-GOV-004` (`REQ-GOV-100`) — covering
 real-environment CLI/Git tests (`TC-0040-01`) and unit, property, integration
 and negative-control suites (`TC-0040-02`) — live in
@@ -980,7 +979,7 @@ None.
   `check:refs`/JSON/shorthand-fixture/waiver/PR-transition examples
   (`EX-0040-03`).
 - [0040-governance-lifecycle-history.md](../docs/engineering/rfcs/0040-governance-lifecycle-history.md):
-  archived `Versions:` entries (`v1.0` to `v1.11`, `REQ-GOV-016`).
+  archived `Versions:` entries (`v1.0` to `v1.12`, `REQ-GOV-016`).
 - [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md):
   environment verification cases (`TC-0040-01`) and unit, property and
   negative-control verification matrix (`TC-0040-02`).
@@ -1021,3 +1020,5 @@ None.
   `tools/repo-check/src/workflows.ts`.
 - S5: `docs/decisions.md` (`D2f16-044`, `D2f16-048`) and issue `#528` at
   `e7df09c3` plus `D2f16-048` (2026-12-31).
+- S6: `docs/decisions.md` at `a11a2167` (`D2f16-035`), issue `#525` and
+  `docs/plans/525-held-findings.md`.

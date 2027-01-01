@@ -4,11 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.10`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.11`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.11 (2027-01-01, `#528`): citation-only cleanup under `D1062-001`,
+  IDs kept, zero normative changes: superseded `REQ-GOV-071` becomes
+  `REQ-GOV-077`, superseded `REQ-HRN-254` becomes `REQ-HRN-294` and
+  superseded `D8326-013` becomes `D2f16-048` in "Writing and review" step 2
+  and the reviewer profile room risk, which now reads the soft budget as an
+  overflow; `0000-rfc-process-reference.md` (`REF-0000-03`) cites the
+  successor rows the same way, and `0000-rfc-process-test-plan.md` drops
+  superseded `REQ-GOV-071` and `073` from its `RFC-0040` range, adds their
+  successors `REQ-GOV-077` and `078`, and leaves out `REQ-GOV-079`.
 - v1.10 (2026-12-31, missions M4589-001-docs-and-rfcs,
   M2f16-002-finish-426-review-records and M2f16-016-finish-426-ship, `#426`)
   adds `REQ-GOV-030` to `034` (`D8efc-002`, `D2ffd-002`, `D1062-001`

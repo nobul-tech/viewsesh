@@ -4,11 +4,24 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0040)
 
-Archived `Versions:` entries (`v1.0` to `v1.11`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.12`, newest first) moved verbatim
 from `RFC-0040` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.12 (2026-12-31, mission Mb6ba-001-rfc-writer-soft-budgets, `#528`,
+  `D2f16-048`) supersedes `REQ-GOV-071` -> `REQ-GOV-077` (the 40,000- and
+  1,000-code-unit `rfc-summary.md` caps become soft limits: reported, recorded
+  and non-blocking), `REQ-GOV-073` -> `REQ-GOV-078` (an `overflows` array in
+  `governance-index.json`) and `REQ-GOV-093` -> `REQ-GOV-079` (a profile over
+  its budget stops failing `agents:sync -- --check`; `RFC-0005`
+  `REQ-HRN-294`); updates Design ("Governance index schema", "Compact passive
+  `rfc-summary.md` and redoable sizing"), `## Alternatives`, `## Test plan`,
+  `## Supplements`, `## Sources`, `0040-governance-lifecycle-test-plan.md`
+  (`REQ-GOV-029` negative controls) and `EX-0040-02`; applies `D1062-001`
+  citation cleanups
+  of superseded `D8326-013`, `REQ-GOV-071` and `REQ-GOV-093`; and archives
+  `v1.9` in `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
 - v1.11 (2026-12-30, mission M1187-001-rfc0040-and-d1062-008) supersedes
   `REQ-GOV-081` -> `REQ-GOV-087`, `REQ-GOV-082` -> `REQ-GOV-088`,
   `REQ-GOV-083` -> `REQ-GOV-089` and `REQ-GOV-084` -> `REQ-GOV-094`

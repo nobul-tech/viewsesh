@@ -9,7 +9,7 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 23 | 6 | 17 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 24 | 6 | 18 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
@@ -48,7 +48,7 @@ Generated from `rfcs/` and repository test files.
 | [0036](../rfcs/0036-rfc-reader.md) | Reading RFCs without the change log | Proposed | 13 | 13 | 0 |
 | [0037](../rfcs/0037-mcp-server.md) | Read-only stdio MCP server | Proposed | 20 | 0 | 20 |
 | [0038](../rfcs/0038-tdd-and-verification.md) | Test-driven development and verification architecture | Rejected | 36 | 0 | 36 |
-| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 30 | 29 | 1 |
+| [0040](../rfcs/0040-governance-lifecycle.md) | Unified governance lifecycle | Accepted | 32 | 29 | 3 |
 | [0041](../rfcs/0041-github-issue-governance.md) | GitHub issue governance | Accepted | 17 | 17 | 0 |
 | [0042](../rfcs/0042-hook-issue-preflight.md) | Hook — issue-preflight | Accepted | 11 | 11 | 0 |
 | [0043](../rfcs/0043-ephemeral-macos-vm-runners.md) | Ephemeral macOS VM runners | Proposed | 24 | 0 | 24 |
@@ -1268,6 +1268,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-027 | 0000 |
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
+| REQ-GOV-035 | 0000 |
+| REQ-GOV-095 | 0040 |
+| REQ-GOV-096 | 0040 |
 | REQ-GOV-100 | 0040 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |

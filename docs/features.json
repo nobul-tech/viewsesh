@@ -37,7 +37,8 @@
         "REQ-GOV-031",
         "REQ-GOV-032",
         "REQ-GOV-033",
-        "REQ-GOV-034"
+        "REQ-GOV-034",
+        "REQ-GOV-035"
       ],
       "status": "failing",
       "tests": [
@@ -129,6 +130,14 @@
         "tools/governance/test/soft-caps.test.ts"
       ],
       "note": "Accepted RFC-0040 successor rows for the RFC summary, the governance index and the decision-index profiles (D2f16-048): a summary over its cap is reported and recorded and blocks nothing. REQ-GOV-077 to 079 are implemented and tested: the #528 citation sweep replaced the superseded IDs across the guidance surface, npm run audit:refs reports no blocking finding, and npm run features:check runs the listed suites green."
+    },
+    {
+      "id": "F-GOV-006",
+      "title": "Held files in the RFC reader, the RFC index and the reference checker (RFC-0040)",
+      "requirements": ["REQ-GOV-095", "REQ-GOV-096"],
+      "status": "failing",
+      "tests": [],
+      "note": "Accepted RFC-0040 rows for RFC-0000 REQ-GOV-035 held files (D2f16-035): npm run rfc lists and prints held rows, governance:sync indexes them as kind held, and doc-refs.ts exempts them from superseded-ID checks. Failing until the requirement-named tests of #525 pass."
     },
     {
       "id": "F-HRN-179",

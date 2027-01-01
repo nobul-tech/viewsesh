@@ -200,9 +200,15 @@ Resolution condition: <observable condition that closes this item>
 | `Correction` | `COR` | Blocking | `Fixed` in RFC text (factual, EARS, citation, ID or arithmetic error) |
 | `Risk` | `RISK` | Mandatory disposition | `Fixed` with mitigation, or `Residual risk recorded` with owner and revisit trigger |
 | `Recommendation` | `REC` | Mandatory disposition | `Fixed`, `Adopted`, `Answered` with written technical rationale (noting viable pivots in `## Alternatives`), or `Deferred` to a tracked `#NNN` issue or `## Unresolved questions` bullet |
+| `Observation` | `OBS` | Non-blocking, counted in no verdict field | `Fixed`, `Answered`, or `Deferred` to a tracked `#NNN` issue |
 
 A finding of any class that a `REQ-GOV-023` ruling settles may instead be
-`Ruled`, citing the ruling's `D*` ID (`D2f16-023`).
+`Ruled`, citing the ruling's `D*` ID (`D2f16-023`). A `RISK`, `REC` or `OBS`
+whose fix is a text-only edit of its RFC's own files may instead be `Held`
+in the RFC's held file
+([HELD-TEMPLATE.md](HELD-TEMPLATE.md), `REQ-GOV-035`), which counts it as
+resolved in `RISKS:` and `RECOMMENDATIONS:` (`D2f16-036`); `OBS` uses the
+origin-ID form above with code `OBS` (`R1-OBS-01`).
 
 ## Disposition Ledger schema
 
@@ -220,6 +226,7 @@ Required `Evidence` by disposition:
 - `Ruled`: adopted `D*` decision ID.
 - `Residual risk recorded`: responsible owner, revisit trigger and RFC section.
 - `Deferred`: tracked issue `#NNN` or `## Unresolved questions` bullet.
+- `Held`: the held file path and the row's `Key`.
 - `Adopted`: updated RFC section.
 - `Answered`: direct written technical rationale (plus `## Alternatives`
   pointer for viable pivots).
