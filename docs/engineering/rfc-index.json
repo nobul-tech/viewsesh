@@ -97,7 +97,8 @@
         "0038",
         "0040",
         "0041",
-        "0043"
+        "0043",
+        "0044"
       ],
       "requirements_by_domain": {
         "GOV": {
@@ -748,7 +749,8 @@
         "0035",
         "0040",
         "0041",
-        "0042"
+        "0042",
+        "0044"
       ],
       "requirements_by_domain": {
         "HRN": {
@@ -4511,6 +4513,70 @@
         "v0.0"
       ],
       "title": "Ephemeral macOS VM runners",
+      "version": "1.0"
+    },
+    {
+      "accepted_by": null,
+      "accepted_date": null,
+      "authors": [
+        "session 2f16 (Claude Code) for the maintainer"
+      ],
+      "chars": 15990,
+      "created": "2026-12-31",
+      "decisions": [
+        "D2f16-001",
+        "D2f16-002",
+        "D2f16-003",
+        "D2f16-004",
+        "D2f16-021",
+        "D40ff-008"
+      ],
+      "description": "Master agent RFC: one roster under agents/ from which agents:sync generates every agent type for five harnesses with all tools, per-harness models, no self-reads and one RFC per new type.",
+      "file": "rfcs/0044-agent-types.md",
+      "in_links": [],
+      "open_questions": 2,
+      "out_links": [],
+      "required_by": [],
+      "requirements_by_domain": {
+        "AGT": {
+          "active": 9,
+          "active_ranges": [
+            "001..009"
+          ],
+          "superseded": 0,
+          "superseded_ids": []
+        }
+      },
+      "requires": [
+        "0000",
+        "0005"
+      ],
+      "rfc": "0044",
+      "status": "Proposed",
+      "superseded_by": [],
+      "supersedes": [],
+      "supplements": [
+        {
+          "file": "docs/engineering/rfcs/0044-agent-types-reference.md",
+          "kind": "reference",
+          "permanentIds": [
+            "REF-0044-01",
+            "REF-0044-02",
+            "REF-0044-03"
+          ]
+        },
+        {
+          "file": "docs/engineering/rfcs/0044-agent-types-test-plan.md",
+          "kind": "test-plan",
+          "permanentIds": [
+            "TC-0044-01"
+          ]
+        }
+      ],
+      "target": [
+        "v0.0"
+      ],
+      "title": "Agent types",
       "version": "1.0"
     }
   ],

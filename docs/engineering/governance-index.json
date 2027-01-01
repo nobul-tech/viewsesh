@@ -1047,7 +1047,10 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-001",
+        "REQ-AGT-002"
+      ],
       "rationale": "The Claude Code reviewer prompt dispatched `research` and `rfc-writer` agent types that no generated definition provided, so each run substituted other types by hand, and a hook-writer definition already required was never generated on any harness. One generated roster makes every dispatch instruction resolvable on every harness.",
       "superseded_by": null,
       "supersedes_back": []
@@ -1060,7 +1063,10 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-003",
+        "REQ-AGT-004"
+      ],
       "rationale": "Read-only frontmatter kept reviewers from writing their own review records and pushed callers to substitute general-purpose agents. Holding the security boundary in settings and hooks, not in per-agent tool lists, gives each role the tools it needs without weakening credential protection.",
       "superseded_by": null,
       "supersedes_back": []
@@ -1073,7 +1079,9 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-007"
+      ],
       "rationale": "Generated definitions inline the role prompt and profile, so an instruction to read them again spends context on duplicate text, the waste the check-context-first rule already targets. Base-revision reads stay because they load different text.",
       "superseded_by": null,
       "supersedes_back": []
@@ -1086,7 +1094,10 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-005",
+        "REQ-AGT-006"
+      ],
       "rationale": "Generated agents inherited their caller's model, so a role's model depended on who launched it. Naming the model per role where the commander chose one makes each role run on that model whoever launches it, and leaves the harnesses he did not specify on their own defaults.",
       "superseded_by": null,
       "supersedes_back": []
@@ -1349,7 +1360,10 @@
       "linked_issues": [
         "#475"
       ],
-      "linked_requirements": [],
+      "linked_requirements": [
+        "REQ-AGT-008",
+        "REQ-AGT-009"
+      ],
       "rationale": "Per-agent RFCs let new agents arrive without amending a shared Accepted RFC each time, and keep each agent's tests and evaluations separate so new test work is easy to see. A master RFC keeps the template and the shared harness mechanics in one place that every checker and writer reads.",
       "superseded_by": null,
       "supersedes_back": []
@@ -1998,6 +2012,15 @@
       "id": "D40ff-008",
       "linked_issues": [],
       "linked_requirements": [
+        "REQ-AGT-001",
+        "REQ-AGT-002",
+        "REQ-AGT-003",
+        "REQ-AGT-004",
+        "REQ-AGT-005",
+        "REQ-AGT-006",
+        "REQ-AGT-007",
+        "REQ-AGT-008",
+        "REQ-AGT-009",
         "REQ-API-001",
         "REQ-API-002",
         "REQ-API-003",
@@ -12650,6 +12673,431 @@
     }
   },
   "requirements": {
+    "REQ-AGT-001": {
+      "active": true,
+      "decisions": [
+        "D2f16-001",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 57,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-001",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-002": {
+      "active": true,
+      "decisions": [
+        "D2f16-001",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 58,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-002",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-003": {
+      "active": true,
+      "decisions": [
+        "D2f16-002",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 59,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-003",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-004": {
+      "active": true,
+      "decisions": [
+        "D2f16-002",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "environment",
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 60,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-004",
+      "proof_tags": [
+        "environment",
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-005": {
+      "active": true,
+      "decisions": [
+        "D2f16-004",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 61,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-005",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-006": {
+      "active": true,
+      "decisions": [
+        "D2f16-004",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 62,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-006",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-007": {
+      "active": true,
+      "decisions": [
+        "D2f16-003",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 63,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-007",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-008": {
+      "active": true,
+      "decisions": [
+        "D2f16-021",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 64,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-008",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
+    "REQ-AGT-009": {
+      "active": true,
+      "decisions": [
+        "D2f16-021",
+        "D40ff-008"
+      ],
+      "evidence": {
+        "acceptance": {
+          "accepted": false,
+          "date": null,
+          "decision": null
+        },
+        "execution": {
+          "verifiedBy": "unverified"
+        },
+        "implementation": {
+          "featureIds": [],
+          "hasPassingFeature": false
+        },
+        "operationalVerification": {
+          "status": "untracked",
+          "trackingIssues": []
+        },
+        "proof": {
+          "tagsRequired": [
+            "example"
+          ],
+          "tagsSatisfied": false
+        },
+        "specification": {
+          "line": 65,
+          "rfc": "0044",
+          "status": "Proposed"
+        },
+        "testExistence": {
+          "files": [],
+          "kinds": []
+        }
+      },
+      "features": [],
+      "id": "REQ-AGT-009",
+      "proof_tags": [
+        "example"
+      ],
+      "rfc": "0044",
+      "superseded_by": []
+    },
     "REQ-API-001": {
       "active": true,
       "decisions": [
@@ -126332,6 +126780,14 @@
       "active_requirements": 24,
       "file": "rfcs/0043-ephemeral-macos-vm-runners.md",
       "rfc": "0043",
+      "status": "Proposed",
+      "superseded_requirements": 0,
+      "version": "1.0"
+    },
+    "0044": {
+      "active_requirements": 9,
+      "file": "rfcs/0044-agent-types.md",
+      "rfc": "0044",
       "status": "Proposed",
       "superseded_requirements": 0,
       "version": "1.0"
