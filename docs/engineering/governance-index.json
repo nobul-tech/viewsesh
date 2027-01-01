@@ -9080,6 +9080,7 @@
         "tools/md-lint/test/pr-review-check.test.ts",
         "tools/md-lint/test/pr-review-gate.test.ts",
         "tools/md-lint/test/pr-review-report.test.ts",
+        "tools/repo-check/test/decision-commitment.test.ts",
         "tools/repo-check/test/review-reports-bounds.test.ts",
         "tools/repo-check/test/review-reports.test.ts"
       ]
@@ -36189,7 +36190,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36244,7 +36246,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36301,7 +36304,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36356,7 +36360,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36411,7 +36416,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36696,7 +36702,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36757,7 +36764,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36818,7 +36826,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36880,7 +36889,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36945,7 +36955,8 @@
           "trackingIssues": [
             "#244",
             "#420",
-            "#426"
+            "#426",
+            "#547"
           ]
         },
         "proof": {
@@ -36960,8 +36971,12 @@
           "status": "Accepted"
         },
         "testExistence": {
-          "files": [],
-          "kinds": []
+          "files": [
+            "tools/repo-check/test/decision-commitment.test.ts"
+          ],
+          "kinds": [
+            "example"
+          ]
         }
       },
       "features": [
