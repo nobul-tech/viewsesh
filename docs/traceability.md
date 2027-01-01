@@ -9,7 +9,7 @@ Generated from `rfcs/` and repository test files.
 
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
-| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 23 | 5 | 18 |
+| [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 23 | 6 | 17 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 154 | 84 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 107 | 91 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
@@ -264,6 +264,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-031 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports.test.ts` |
 | REQ-GOV-032 | 0000 | `tools/governance/test/review-schema.test.ts`, `tools/repo-check/test/review-reports-bounds.test.ts`, `tools/repo-check/test/review-reports.test.ts` |
 | REQ-GOV-033 | 0000 | `tools/ci/test/pr-body.test.ts`, `tools/governance/test/review-schema.test.ts`, `tools/md-lint/test/pr-review-gate.test.ts`, `tools/md-lint/test/pr-review-report.test.ts` |
+| REQ-GOV-034 | 0000 | `tools/repo-check/test/decision-commitment.test.ts` |
 | REQ-GOV-050 | 0040 | `tools/governance/test/decisions.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-051 | 0040 | `tools/governance/test/decisions.test.ts` |
 | REQ-GOV-052 | 0040 | `tools/governance/test/frontmatter.test.ts`, `tools/governance/test/governance-sync.test.ts` |
@@ -1255,7 +1256,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-027 | 0000 |
 | REQ-GOV-028 | 0000 |
 | REQ-GOV-029 | 0000 |
-| REQ-GOV-034 | 0000 |
 | REQ-GOV-100 | 0040 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
