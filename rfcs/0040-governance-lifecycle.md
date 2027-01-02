@@ -33,7 +33,8 @@ Versions:
   (`governance:sync` indexes held files as kind `held` with a row count;
   `doc-refs.ts` exempts them from superseded-ID checks); adds held files to
   the reader contract and the `doc-refs.ts` exemptions of Design, a held-row
-  bullet to `## Security and privacy`, `F-GOV-006` to `## Test plan`, their
+  bullet to `## Security and privacy`, an `RFC-0036` question to
+  `## Unresolved questions`, `F-GOV-006` to `## Test plan`, their
   `0040-governance-lifecycle-test-plan.md` rows and `## Sources` S6; updates
   the `## Supplements` history range; and archives `v1.12` in
   `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
@@ -981,7 +982,10 @@ and negative-control suites (`TC-0040-02`) — live in
 
 ## Unresolved questions
 
-None.
+- Proposed `RFC-0036` `REQ-RDR-006` lists six supplement kinds under
+  `--toc`, while `REQ-GOV-095` adds `held`. Suggested answer: the next
+  amendment of `RFC-0036` names the seventh kind and points to
+  `REQ-GOV-095`; until then `REQ-GOV-095` governs the overlap under `P19`.
 
 [fig1]: ../docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md#fig-0040-01
 [fig2]: ../docs/engineering/rfcs/0040-governance-lifecycle-diagrams.md#fig-0040-02
