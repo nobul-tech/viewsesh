@@ -31,7 +31,10 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under
    reviewer prompts or `profiles/code-reviewer.md`.
 4. **Record verdicts.** List `- <path>: pass`/`fixed` in `## Doc review`,
    paste compliance blocks in `## Compliance review`, record code review before
-   opening (`REQ-DLV-003`–`007`, `D65ce-022`).
+   opening (`REQ-DLV-003`–`007`, `D65ce-022`). Name added held rows on
+   `Held added:` under `## RFC review`
+   ([HELD-TEMPLATE.md](../../../docs/engineering/reviews/HELD-TEMPLATE.md),
+   `REQ-GOV-035`).
 5. **Pre-flight.** Run `git fetch origin main` (if it moved, update the
    branch per `D2f16-040` if needed, rerun step 2), then
    `npm run pr:preflight -- --body-file <scratch>/pr-body.md --title "<title>"`

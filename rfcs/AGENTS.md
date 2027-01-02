@@ -17,6 +17,10 @@ before writing or changing an RFC or a companion supplement under
   for the six kinds, three-line non-normative header, permanent H2 IDs,
   omitted `## Sources` H2 and zero normative `REQ-*` tables (`REQ-GOV-017` to
   `019`, `REQ-RDR-013`, `D8326-004`, `D8326-010`, `D8326-014`).
+- Before amending an RFC, read its held file (`npm run rfc -- <N> --held`)
+  and apply and move every pending row as
+  [HELD-TEMPLATE.md](../docs/engineering/reviews/HELD-TEMPLATE.md) states
+  (`REQ-GOV-035`, `D2f16-035`).
 - Read RFCs and supplements via `npm run --silent rfc --` (`--toc`,
   `--section`, `--req`, `--full`) for lossless addressable slices, and filter
   the compiled catalog with `--list` or `--query` (Proposed

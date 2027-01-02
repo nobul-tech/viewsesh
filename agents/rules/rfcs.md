@@ -9,7 +9,7 @@ rfcs:
   - "rfcs/0008-repository-build-release.md#Traceability"
   - "rfcs/0040-governance-lifecycle.md#Summary"
   - "rfcs/0044-agent-types.md#Requirements"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-125", "D7141-157", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-014", "D8326-016", "D8326-024", "D8efc-001", "D8efc-002", "D2ffd-001", "D2ffd-002", "D2ffd-004", "D1062-001", "D1062-002", "D1062-006", "D2f16-021", "D2f16-048", "D2f16-049"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-125", "D7141-157", "D40ff-008", "D65ce-039", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063", "D65ce-064", "D2432-001", "D8326-003", "D8326-004", "D8326-005", "D8326-010", "D8326-014", "D8326-016", "D8326-024", "D8efc-001", "D8efc-002", "D2ffd-001", "D2ffd-002", "D2ffd-004", "D1062-001", "D1062-002", "D1062-006", "D2f16-021", "D2f16-035", "D2f16-048", "D2f16-049"]
 principles: ["P12", "P17", "P19", "P20", "P25"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -43,7 +43,7 @@ invariants:
     rule: "Tag each requirement [example] or [property], add [environment] for external subjects (RFC-0000, Proof tags), and pair each new or amended failure clause with a concrete negative control in -test-plan.md or inline Test plan (REQ-GOV-029)."
     check: review
   - id: RFC-9
-    rule: "Keep companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), listed under `## Supplements` with the three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014)."
+    rule: "Keep companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), listed under `## Supplements` with the three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014); per-RFC held files follow REQ-GOV-035 and HELD-TEMPLATE.md: an amendment that needs a verdict block applies and moves every pending row, and a pull request names each row it adds on a Held added: line (D2f16-035)."
     check: review
 ---
 
@@ -76,7 +76,7 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   `[environment]`-only retags (`D65ce-064`) or non-behavioral legacy
   RFI/superseded-ID cleanups (`D1062-001`).
 - `RFC-2` (`REQ-BLD-039`), `RFC-3` (`REQ-BLD-038`): Pick unique IDs in the
-  RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
+  RFC's reserved range in `rfcs/README.md`.
 - `RFC-4` (`REQ-GOV-077`): Keep strict YAML frontmatter (`REQ-GOV-060`), sole
   `# RFC-<NNNN>: <title>`, `Versions:` and `## Summary`; keep descriptions
   `<= 250` chars and tighten source text when a soft
@@ -101,8 +101,7 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)) and pair new/amended
   failures with negative controls in `-test-plan.md` or inline `## Test plan`
   (`REQ-GOV-029`, `D1062-006`). `npm run features:check` validates passing
-  features (`REQ-BLD-049`, `138`, `139`, `201`;
-  [traceability](../../rfcs/0000-rfc-process.md#traceability)). Create,
+  features (`REQ-BLD-049`, `138`, `139`, `201`). Create,
   extend, supersede and retire features per `REQ-GOV-028`; promote per
   `REQ-GOV-053`.
 - `RFC-9` (`review`): Keep `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` in
@@ -111,3 +110,4 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   (`FIG-`, `EX-`, `REF-`, `TC-`, `## Versions`), zero `## Sources` H2 and zero
   normative `REQ-*` tables (`REQ-GOV-017`–`019`, `REQ-RDR-013`, `D8326-010`,
   `014`; [supplements](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)).
+  Amendments apply every pending held row (`REQ-GOV-035`).

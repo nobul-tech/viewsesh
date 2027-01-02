@@ -234,6 +234,10 @@ finding during consolidation:
   untouched base-RFC ideas as `REC` or follow-up issues.
 - Tag any newly exposed contradiction, security flaw or missed authority on
   unchanged text across re-reviews as `[late-catch]`.
+- Code points on text outside the change as `OBS` and propose held rows for
+  text-only `REC`, `RISK` and `OBS` fixes
+  ([HELD-TEMPLATE.md](../../../docs/engineering/reviews/HELD-TEMPLATE.md),
+  `REQ-GOV-035`).
 
 ## Convergence loop and Disposition Ledger (`D8326-016`)
 
