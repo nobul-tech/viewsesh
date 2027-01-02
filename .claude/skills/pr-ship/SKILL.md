@@ -59,10 +59,9 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under `RFC-0016`.
    If head moved or SHAs differ, stop, wait for checks/reviews and rebuild
    (`REQ-DLV-032`).
 10. **Verify landing.** Run
-    `npm run attest -- check-commit <sha> --author-login <login>`
-    (`RFC-0007` squash merges), watch
-    post-merge `ci.yml`. On failure, run RFC-0007 recovery and notify caller
-    (`REQ-DLV-031`).
+    `npm run attest -- check-commit <sha> --author-login <login>` (`RFC-0007`
+    squash merges), watch post-merge `ci.yml`. On failure, run RFC-0007
+    recovery and notify caller (`REQ-DLV-031`).
 11. **Retire worktree.** Match merged `headRefOid` to tip, archive untracked
     files, `.scratch/` and logs to main's `.scratch/worktree-archive/<name>/`,
     then from main run `git worktree remove <abs path>`, `git worktree prune`,

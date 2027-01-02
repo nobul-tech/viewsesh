@@ -107,11 +107,11 @@ request does not add.
 
 When the held file holds rows at `<mergeBase>`, a pull request that
 changes, renames or deletes `rfcs/<NNNN>-<slug>.md`, mechanical edits
-included, applies every one of them,
-checking each `Change` against its cited finding, then moves them into a
-new applied file. The held file keeps only the rows the same pull request
-names on `Held added:`, under the RFC's slug at `<head>`, and is deleted
-when it keeps none; a pull request that deletes the RFC keeps none. The
-applied file stays as committed, as a review report does. When the applied
-rows edit a normative section of the RFC, the pull request records a
-verdict block under RFC-0000 `REQ-GOV-025`.
+included, applies every one of them, checking each `Change` against its
+cited finding, then moves them into a new applied file. The held file keeps
+only the rows the same pull request names on `Held added:`, under the RFC's
+slug at `<head>`, and is deleted when it keeps none; a pull request that
+deletes the RFC keeps none. The applied file stays as committed, as a
+review report does. When the applied rows edit a normative section of the
+RFC, the pull request records a verdict block under RFC-0000
+`REQ-GOV-025`.

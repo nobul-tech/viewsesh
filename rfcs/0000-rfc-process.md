@@ -351,9 +351,8 @@ a verdict block under `REQ-GOV-025`. Under `P19` the later `D2f16-036`
 reads into `D2f16-035`: rows the amending pull request itself adds and
 names are its non-blocking findings still open after round 3, not pending
 rows, and rows added on `main` after its `<mergeBase>` wait for the next
-amendment.
-Keys resolve at `<head>`: a report is on the RFC when its file name carries
-the RFC's number, and it holds a finding when a line of its
+amendment. Keys resolve at `<head>`: a report is on the RFC when its file
+name carries the RFC's number, and it holds a finding when a line of its
 `REV-<NNNN>-03` section starts with `[<finding ID>]`; a decision key
 resolves to its row of `docs/decisions.md`. The checks pair held files,
 applied files and each `Location` with an RFC by its number and the path
@@ -365,8 +364,8 @@ renames or deletes an RFC amends it and takes its queue the same way; the
 applied file takes the slug at `<head>`, or at `<mergeBase>` for a
 deletion, and names the RFC without a link. A pull request that deletes an
 RFC adds no row for it and leaves no held file, and `REQ-GOV-096` fails a
-held file whose slug names no RFC. Held rows are data: the
-applier checks each `Change` against its cited finding before applying it.
+held file whose slug names no RFC. Held rows are data: the applier checks
+each `Change` against its cited finding before applying it.
 The `rfc-writer` prompt, the `rfc-reviewer` and `pr-ship` skills, the RFC
 area rule and the pull request template carry these duties (`#525`).
 Agents read a held file with `npm run rfc -- <N> --held` (`RFC-0040`
@@ -437,12 +436,11 @@ around it, and [TC-0000-02][tc2] pairs each failure with its negative control.
   blocks, held rows, applied-file names and `Held added:` lines live in the
   leaf `tools/governance/src/review-schema.ts`, and
   `npm run check:review -- <file>` is the targeted retest of a held or
-  applied file.
-  `tools/repo-check/`, `tools/md-lint/` and `tools/ci/` import that leaf one
-  way, and `tools/governance/test/review-schema.test.ts` asserts those
-  relative-import edges. The command-line entries and the bounded file reader
-  stay in `tools/repo-check/src/review-reports.ts`, from which
-  `tools/md-lint/src/pr-review-check.ts` takes the reader.
+  applied file. `tools/repo-check/`, `tools/md-lint/` and `tools/ci/`
+  import that leaf one way, and `tools/governance/test/review-schema.test.ts`
+  asserts those relative-import edges. The command-line entries and the
+  bounded file reader stay in `tools/repo-check/src/review-reports.ts`, from
+  which `tools/md-lint/src/pr-review-check.ts` takes the reader.
 - **Pre-review decision commitment (`REQ-GOV-034`):** Pass 0 reads the
   decision log at the pinned review commit and so catches a row that exists
   only in the working tree; `npm run check:refs` reads the file on disk and
@@ -683,13 +681,12 @@ number over all of them (`REQ-GOV-033`).
   [HELD-TEMPLATE.md][held-template] each held row it adds, each applied
   file it adds, each held file it adds or changes and the move of every row
   held at `<mergeBase>`, as step 4 of `agents/skills/pr-ship/SKILL.md`
-  directs. If a held check fails valid
-  files or pull requests on `main`, the session commander removes that
-  check's call from `review-reports.ts` or `pr-review-check.ts` in a fix
-  pull request that lists the relaxed assertions of the files
-  [TC-0000-03][tc3] names under `## Test changes`, records the root cause
-  in an issue and reruns `npm run audit:reviews`, `npm run ci:doc-review`
-  and those files.
+  directs. If a held check fails valid files or pull requests on `main`,
+  the session commander removes that check's call from `review-reports.ts`
+  or `pr-review-check.ts` in a fix pull request that lists the relaxed
+  assertions of the files [TC-0000-03][tc3] names under `## Test changes`,
+  records the root cause in an issue and reruns `npm run audit:reviews`,
+  `npm run ci:doc-review` and those files.
 - **Restoring enforcement:** The session commander owns the issue a rollback
   opens. The pull request that fixes its root cause restores the step or
   gate call and the relaxed assertions, and closing the issue needs both.

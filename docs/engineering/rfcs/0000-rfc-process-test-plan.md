@@ -190,15 +190,14 @@ Cases and paired negative controls for held files (`REQ-GOV-035`,
 `REQ-GOV-029`, `D2f16-035`, `D2f16-036`). The pull request that closes
 `#525` adds the tests in `tools/repo-check/test/held-files.test.ts`
 (`audit:reviews`) and `tools/md-lint/test/pr-review-held.test.ts`
-(`ci:doc-review`). They run in isolated
-temporary repositories with a temporary `HOME` and stripped `GIT_*`, run on
-Apple-silicon macOS, Windows 11 (CRLF checkouts and backslash paths) and
-Ubuntu LTS. `HP` rows are positive cases and `HN` rows are negative
-controls. Every `HN` exit `1` prints `P11`-sanitized `Found:`, `Fix:` and
-`Retest:` lines citing the file and row, or a `Held added:` key, as
-`RFC-0000` "Hostile-input bounds" states (naming a key only when it
-matches its grammar), and passes once the input is repaired. The fixture
-RFC is `rfcs/0099-sample.md`; its held file is
+(`ci:doc-review`). They run in isolated temporary repositories with a temporary
+`HOME` and stripped `GIT_*`, run on Apple-silicon macOS, Windows 11 (CRLF
+checkouts and backslash paths) and Ubuntu LTS. `HP` rows are positive cases
+and `HN` rows are negative controls. Every `HN` exit `1` prints `P11`-sanitized
+`Found:`, `Fix:` and `Retest:` lines citing the file and row, or a
+`Held added:` key, as `RFC-0000` "Hostile-input bounds" states (naming a key
+only when it matches its grammar), and passes once the input is repaired. The
+fixture RFC is `rfcs/0099-sample.md`; its held file is
 `docs/engineering/rfcs/0099-sample-held.md`.
 
 ### Held and applied files (`npm run audit:reviews`)

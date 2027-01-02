@@ -218,16 +218,17 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     stale citations the new checks found in RFC-0005, RFC-0008, RFC-0014,
     RFC-0015 and RFC-0016 move to their successors after three
     `rfc-reviewer` rounds. `#574` and `#575` hold the deferred review items.
-  - [#525](https://github.com/nobul-tech/viewsesh/issues/525), first part
-    (PR open, held for the commander's merge; squash SHA once merged):
-    RFC-0000 v1.14 adds `REQ-GOV-035` (per-RFC held files, `Held added:`
-    lines, `HELD-TEMPLATE.md`, and every amendment, mechanical or not,
-    taking the whole queue), and RFC-0040 v1.15 adds `REQ-GOV-095` and
+  - [#525](https://github.com/nobul-tech/viewsesh/issues/525), first part, in
+    a pull request (open, held for the commander's merge; squash SHA once
+    merged): RFC-0000 v1.14 adds `REQ-GOV-035` (per-RFC held files, `Held
+    added:` lines, `HELD-TEMPLATE.md`, and every amendment, mechanical or
+    not, taking the whole queue), and RFC-0040 v1.15 adds `REQ-GOV-095` and
     `REQ-GOV-096` for the reader, the index and the reference checker. The
     reviews closed by ruling at the fifth-round ceiling (`D2f16-026`,
     `D2f16-041`) and left their non-blocking findings in the first held
-    files of RFC-0000 and RFC-0040 (`D2f16-036`). Tests and checks follow in
-    a second pull request that closes `#525`; `F-GOV-006` stays `failing`.
+    files of RFC-0000 and RFC-0040 (`D2f16-036`); tests and checks follow
+    in a second pull request that closes `#525`, and `F-GOV-006` stays
+    `failing`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that

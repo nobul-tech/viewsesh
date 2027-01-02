@@ -5,10 +5,10 @@
 
 | Profile | Read-in-full total | Budget | Room | Placeholders |
 | --- | ---: | ---: | ---: | --- |
-| `session-commander` | 364547 | 405000 | 40453 | none |
-| `mission-commander` | 320391 | 450000 | 129609 | {brief}, {named} |
-| `rfc-writer` | 582279 (max RFC) | 600000 | 17721 | {rfc}, {brief} |
-| `rfc-reviewer` | 372434 (max RFC) | 360000 | -12434 | {rfc} |
+| `session-commander` | 364543 | 405000 | 40457 | none |
+| `mission-commander` | 320387 | 450000 | 129613 | {brief}, {named} |
+| `rfc-writer` | 582275 (max RFC) | 600000 | 17725 | {rfc}, {brief} |
+| `rfc-reviewer` | 372430 (max RFC) | 360000 | -12430 | {rfc} |
 | `code-agent` | 359725 (max area) | 360000 | 275 | {area}, {brief} |
 | `code-reviewer` | 49355 | 180000 | 130645 | {diff} |
 | `compliance-verifier` | 0 | 240000 | 240000 | {diff} |
@@ -24,7 +24,7 @@ the first write; each row goes once its subject is within its limit.
 
 | Subject | Size | Limit | Excess | Since |
 | --- | ---: | ---: | ---: | --- |
-| `rfc-reviewer (rfcs/0008-repository-build-release.md)` | 372434 | 360000 | 12434 | 47112b7363b7 |
+| `rfc-reviewer (rfcs/0008-repository-build-release.md)` | 372430 | 360000 | 12430 | 47112b7363b7 |
 
 ## session-commander
 
@@ -43,10 +43,10 @@ recording decisions.
 | `docs/engineering/active-decisions.md` | 208955 |
 | `docs/engineering/rfc-summary.md` | 12312 |
 | `docs/engineering/agentic-development.md` | 44156 |
-| `rfcs/0000-rfc-process.md` | 79564 |
+| `rfcs/0000-rfc-process.md` | 79560 |
 | `rfcs/README.md` | 19560 |
 
-Read-in-full total: 364547 chars | Budget: 405000 chars | Room: 40453 chars
+Read-in-full total: 364543 chars | Budget: 405000 chars | Room: 40457 chars
 
 ## mission-commander
 
@@ -64,10 +64,10 @@ sub-delegates.
 | --- | ---: |
 | `docs/engineering/active-decisions.md` | 208955 |
 | `docs/engineering/rfc-summary.md` | 12312 |
-| `rfcs/0000-rfc-process.md` | 79564 |
+| `rfcs/0000-rfc-process.md` | 79560 |
 | `rfcs/README.md` | 19560 |
 
-Read-in-full total: 320391 chars | Budget: 450000 chars | Room: 129609 chars
+Read-in-full total: 320387 chars | Budget: 450000 chars | Room: 129613 chars
 
 ## rfc-writer
 
@@ -81,7 +81,7 @@ Context profile for authors drafting or amending RFC specifications.
 
 | Fixed read-in-full file | Chars |
 | --- | ---: |
-| `rfcs/0000-rfc-process.md` | 79564 |
+| `rfcs/0000-rfc-process.md` | 79560 |
 | `rfcs/TEMPLATE.md` | 4393 |
 | `rfcs/README.md` | 19560 |
 | `docs/engineering/active-decisions.md` | 208955 |
@@ -89,50 +89,50 @@ Context profile for authors drafting or amending RFC specifications.
 
 | RFC | Total | Budget | Room |
 | --- | ---: | ---: | ---: |
-| `rfcs/0000-rfc-process.md` | 324784 | 600000 | 275216 |
-| `rfcs/0001-architecture.md` | 400624 | 600000 | 199376 |
-| `rfcs/0002-data-model-provenance-dedup.md` | 415344 | 600000 | 184656 |
-| `rfcs/0003-ingest-adapters.md` | 358920 | 600000 | 241080 |
-| `rfcs/0004-threat-model.md` | 402621 | 600000 | 197379 |
-| `rfcs/0005-agent-harness.md` | 504087 | 600000 | 95913 |
-| `rfcs/0006-exports-and-bates-numbering.md` | 341374 | 600000 | 258626 |
-| `rfcs/0007-agent-attestation.md` | 416254 | 600000 | 183746 |
-| `rfcs/0008-repository-build-release.md` | 582279 | 600000 | 17721 |
-| `rfcs/0009-session-exports.md` | 374813 | 600000 | 225187 |
-| `rfcs/0010-updates.md` | 376597 | 600000 | 223403 |
-| `rfcs/0011-user-interface.md` | 382266 | 600000 | 217734 |
-| `rfcs/0012-search.md` | 474912 | 600000 | 125088 |
-| `rfcs/0013-application-files-and-logging.md` | 398147 | 600000 | 201853 |
-| `rfcs/0014-harness-evaluation.md` | 455325 | 600000 | 144675 |
-| `rfcs/0015-agentic-development.md` | 410015 | 600000 | 189985 |
-| `rfcs/0016-change-delivery-lifecycle.md` | 419403 | 600000 | 180597 |
-| `rfcs/0017-harness-engineering.md` | 363911 | 600000 | 236089 |
-| `rfcs/0018-harness-claude-code.md` | 370626 | 600000 | 229374 |
-| `rfcs/0019-harness-cursor-agent-cli.md` | 374423 | 600000 | 225577 |
-| `rfcs/0020-harness-antigravity.md` | 368837 | 600000 | 231163 |
-| `rfcs/0021-developer-experience-and-releases.md` | 366932 | 600000 | 233068 |
-| `rfcs/0022-api-policy-and-budgets.md` | 359216 | 600000 | 240784 |
-| `rfcs/0023-harness-codex.md` | 365136 | 600000 | 234864 |
-| `rfcs/0024-hook-required-context.md` | 348449 | 600000 | 251551 |
-| `rfcs/0025-hook-area-context.md` | 345654 | 600000 | 254346 |
-| `rfcs/0026-hook-dependency-check.md` | 343197 | 600000 | 256803 |
-| `rfcs/0027-hook-credential-guard.md` | 344016 | 600000 | 255984 |
-| `rfcs/0028-hook-corpus-guard.md` | 348629 | 600000 | 251371 |
-| `rfcs/0029-hook-test-first.md` | 350601 | 600000 | 249399 |
-| `rfcs/0030-hook-format-on-edit.md` | 340362 | 600000 | 259638 |
-| `rfcs/0031-hook-lint-on-edit.md` | 340692 | 600000 | 259308 |
-| `rfcs/0032-hook-decision-consistency.md` | 339097 | 600000 | 260903 |
-| `rfcs/0033-hook-session-attestation.md` | 340975 | 600000 | 259025 |
-| `rfcs/0034-hook-engineering-status.md` | 341872 | 600000 | 258128 |
-| `rfcs/0035-hook-pr-preflight.md` | 342448 | 600000 | 257552 |
-| `rfcs/0036-rfc-reader.md` | 353223 | 600000 | 246777 |
-| `rfcs/0037-mcp-server.md` | 354661 | 600000 | 245339 |
-| `rfcs/0038-tdd-and-verification.md` | 360064 | 600000 | 239936 |
-| `rfcs/0040-governance-lifecycle.md` | 449313 | 600000 | 150687 |
-| `rfcs/0041-github-issue-governance.md` | 395430 | 600000 | 204570 |
-| `rfcs/0042-hook-issue-preflight.md` | 371137 | 600000 | 228863 |
-| `rfcs/0043-ephemeral-macos-vm-runners.md` | 492344 | 600000 | 107656 |
-| `rfcs/0044-agent-types.md` | 350619 | 600000 | 249381 |
+| `rfcs/0000-rfc-process.md` | 324780 | 600000 | 275220 |
+| `rfcs/0001-architecture.md` | 400620 | 600000 | 199380 |
+| `rfcs/0002-data-model-provenance-dedup.md` | 415340 | 600000 | 184660 |
+| `rfcs/0003-ingest-adapters.md` | 358916 | 600000 | 241084 |
+| `rfcs/0004-threat-model.md` | 402617 | 600000 | 197383 |
+| `rfcs/0005-agent-harness.md` | 504083 | 600000 | 95917 |
+| `rfcs/0006-exports-and-bates-numbering.md` | 341370 | 600000 | 258630 |
+| `rfcs/0007-agent-attestation.md` | 416250 | 600000 | 183750 |
+| `rfcs/0008-repository-build-release.md` | 582275 | 600000 | 17725 |
+| `rfcs/0009-session-exports.md` | 374809 | 600000 | 225191 |
+| `rfcs/0010-updates.md` | 376593 | 600000 | 223407 |
+| `rfcs/0011-user-interface.md` | 382262 | 600000 | 217738 |
+| `rfcs/0012-search.md` | 474908 | 600000 | 125092 |
+| `rfcs/0013-application-files-and-logging.md` | 398143 | 600000 | 201857 |
+| `rfcs/0014-harness-evaluation.md` | 455321 | 600000 | 144679 |
+| `rfcs/0015-agentic-development.md` | 410011 | 600000 | 189989 |
+| `rfcs/0016-change-delivery-lifecycle.md` | 419399 | 600000 | 180601 |
+| `rfcs/0017-harness-engineering.md` | 363907 | 600000 | 236093 |
+| `rfcs/0018-harness-claude-code.md` | 370622 | 600000 | 229378 |
+| `rfcs/0019-harness-cursor-agent-cli.md` | 374419 | 600000 | 225581 |
+| `rfcs/0020-harness-antigravity.md` | 368833 | 600000 | 231167 |
+| `rfcs/0021-developer-experience-and-releases.md` | 366928 | 600000 | 233072 |
+| `rfcs/0022-api-policy-and-budgets.md` | 359212 | 600000 | 240788 |
+| `rfcs/0023-harness-codex.md` | 365132 | 600000 | 234868 |
+| `rfcs/0024-hook-required-context.md` | 348445 | 600000 | 251555 |
+| `rfcs/0025-hook-area-context.md` | 345650 | 600000 | 254350 |
+| `rfcs/0026-hook-dependency-check.md` | 343193 | 600000 | 256807 |
+| `rfcs/0027-hook-credential-guard.md` | 344012 | 600000 | 255988 |
+| `rfcs/0028-hook-corpus-guard.md` | 348625 | 600000 | 251375 |
+| `rfcs/0029-hook-test-first.md` | 350597 | 600000 | 249403 |
+| `rfcs/0030-hook-format-on-edit.md` | 340358 | 600000 | 259642 |
+| `rfcs/0031-hook-lint-on-edit.md` | 340688 | 600000 | 259312 |
+| `rfcs/0032-hook-decision-consistency.md` | 339093 | 600000 | 260907 |
+| `rfcs/0033-hook-session-attestation.md` | 340971 | 600000 | 259029 |
+| `rfcs/0034-hook-engineering-status.md` | 341868 | 600000 | 258132 |
+| `rfcs/0035-hook-pr-preflight.md` | 342444 | 600000 | 257556 |
+| `rfcs/0036-rfc-reader.md` | 353219 | 600000 | 246781 |
+| `rfcs/0037-mcp-server.md` | 354657 | 600000 | 245343 |
+| `rfcs/0038-tdd-and-verification.md` | 360060 | 600000 | 239940 |
+| `rfcs/0040-governance-lifecycle.md` | 449307 | 600000 | 150693 |
+| `rfcs/0041-github-issue-governance.md` | 395426 | 600000 | 204574 |
+| `rfcs/0042-hook-issue-preflight.md` | 371133 | 600000 | 228867 |
+| `rfcs/0043-ephemeral-macos-vm-runners.md` | 492340 | 600000 | 107660 |
+| `rfcs/0044-agent-types.md` | 350615 | 600000 | 249385 |
 
 ## rfc-reviewer
 
@@ -149,56 +149,56 @@ review report.
 
 | Fixed read-in-full file | Chars |
 | --- | ---: |
-| `rfcs/0000-rfc-process.md` | 79564 |
+| `rfcs/0000-rfc-process.md` | 79560 |
 | `agents/skills/rfc-reviewer/SKILL.md` | 19334 |
 | `docs/engineering/reviews/RRR-TEMPLATE.md` | 16041 |
 
 | RFC | Total | Budget | Room |
 | --- | ---: | ---: | ---: |
-| `rfcs/0000-rfc-process.md` | 114939 | 360000 | 245061 |
-| `rfcs/0001-architecture.md` | 190779 | 360000 | 169221 |
-| `rfcs/0002-data-model-provenance-dedup.md` | 205499 | 360000 | 154501 |
-| `rfcs/0003-ingest-adapters.md` | 149075 | 360000 | 210925 |
-| `rfcs/0004-threat-model.md` | 192776 | 360000 | 167224 |
-| `rfcs/0005-agent-harness.md` | 294242 | 360000 | 65758 |
-| `rfcs/0006-exports-and-bates-numbering.md` | 131529 | 360000 | 228471 |
-| `rfcs/0007-agent-attestation.md` | 206409 | 360000 | 153591 |
-| `rfcs/0008-repository-build-release.md` | 372434 | 360000 | -12434 |
-| `rfcs/0009-session-exports.md` | 164968 | 360000 | 195032 |
-| `rfcs/0010-updates.md` | 166752 | 360000 | 193248 |
-| `rfcs/0011-user-interface.md` | 172421 | 360000 | 187579 |
-| `rfcs/0012-search.md` | 265067 | 360000 | 94933 |
-| `rfcs/0013-application-files-and-logging.md` | 188302 | 360000 | 171698 |
-| `rfcs/0014-harness-evaluation.md` | 245480 | 360000 | 114520 |
-| `rfcs/0015-agentic-development.md` | 200170 | 360000 | 159830 |
-| `rfcs/0016-change-delivery-lifecycle.md` | 209558 | 360000 | 150442 |
-| `rfcs/0017-harness-engineering.md` | 154066 | 360000 | 205934 |
-| `rfcs/0018-harness-claude-code.md` | 160781 | 360000 | 199219 |
-| `rfcs/0019-harness-cursor-agent-cli.md` | 164578 | 360000 | 195422 |
-| `rfcs/0020-harness-antigravity.md` | 158992 | 360000 | 201008 |
-| `rfcs/0021-developer-experience-and-releases.md` | 157087 | 360000 | 202913 |
-| `rfcs/0022-api-policy-and-budgets.md` | 149371 | 360000 | 210629 |
-| `rfcs/0023-harness-codex.md` | 155291 | 360000 | 204709 |
-| `rfcs/0024-hook-required-context.md` | 138604 | 360000 | 221396 |
-| `rfcs/0025-hook-area-context.md` | 135809 | 360000 | 224191 |
-| `rfcs/0026-hook-dependency-check.md` | 133352 | 360000 | 226648 |
-| `rfcs/0027-hook-credential-guard.md` | 134171 | 360000 | 225829 |
-| `rfcs/0028-hook-corpus-guard.md` | 138784 | 360000 | 221216 |
-| `rfcs/0029-hook-test-first.md` | 140756 | 360000 | 219244 |
-| `rfcs/0030-hook-format-on-edit.md` | 130517 | 360000 | 229483 |
-| `rfcs/0031-hook-lint-on-edit.md` | 130847 | 360000 | 229153 |
-| `rfcs/0032-hook-decision-consistency.md` | 129252 | 360000 | 230748 |
-| `rfcs/0033-hook-session-attestation.md` | 131130 | 360000 | 228870 |
-| `rfcs/0034-hook-engineering-status.md` | 132027 | 360000 | 227973 |
-| `rfcs/0035-hook-pr-preflight.md` | 132603 | 360000 | 227397 |
-| `rfcs/0036-rfc-reader.md` | 143378 | 360000 | 216622 |
-| `rfcs/0037-mcp-server.md` | 144816 | 360000 | 215184 |
-| `rfcs/0038-tdd-and-verification.md` | 150219 | 360000 | 209781 |
-| `rfcs/0040-governance-lifecycle.md` | 239468 | 360000 | 120532 |
-| `rfcs/0041-github-issue-governance.md` | 185585 | 360000 | 174415 |
-| `rfcs/0042-hook-issue-preflight.md` | 161292 | 360000 | 198708 |
-| `rfcs/0043-ephemeral-macos-vm-runners.md` | 282499 | 360000 | 77501 |
-| `rfcs/0044-agent-types.md` | 140774 | 360000 | 219226 |
+| `rfcs/0000-rfc-process.md` | 114935 | 360000 | 245065 |
+| `rfcs/0001-architecture.md` | 190775 | 360000 | 169225 |
+| `rfcs/0002-data-model-provenance-dedup.md` | 205495 | 360000 | 154505 |
+| `rfcs/0003-ingest-adapters.md` | 149071 | 360000 | 210929 |
+| `rfcs/0004-threat-model.md` | 192772 | 360000 | 167228 |
+| `rfcs/0005-agent-harness.md` | 294238 | 360000 | 65762 |
+| `rfcs/0006-exports-and-bates-numbering.md` | 131525 | 360000 | 228475 |
+| `rfcs/0007-agent-attestation.md` | 206405 | 360000 | 153595 |
+| `rfcs/0008-repository-build-release.md` | 372430 | 360000 | -12430 |
+| `rfcs/0009-session-exports.md` | 164964 | 360000 | 195036 |
+| `rfcs/0010-updates.md` | 166748 | 360000 | 193252 |
+| `rfcs/0011-user-interface.md` | 172417 | 360000 | 187583 |
+| `rfcs/0012-search.md` | 265063 | 360000 | 94937 |
+| `rfcs/0013-application-files-and-logging.md` | 188298 | 360000 | 171702 |
+| `rfcs/0014-harness-evaluation.md` | 245476 | 360000 | 114524 |
+| `rfcs/0015-agentic-development.md` | 200166 | 360000 | 159834 |
+| `rfcs/0016-change-delivery-lifecycle.md` | 209554 | 360000 | 150446 |
+| `rfcs/0017-harness-engineering.md` | 154062 | 360000 | 205938 |
+| `rfcs/0018-harness-claude-code.md` | 160777 | 360000 | 199223 |
+| `rfcs/0019-harness-cursor-agent-cli.md` | 164574 | 360000 | 195426 |
+| `rfcs/0020-harness-antigravity.md` | 158988 | 360000 | 201012 |
+| `rfcs/0021-developer-experience-and-releases.md` | 157083 | 360000 | 202917 |
+| `rfcs/0022-api-policy-and-budgets.md` | 149367 | 360000 | 210633 |
+| `rfcs/0023-harness-codex.md` | 155287 | 360000 | 204713 |
+| `rfcs/0024-hook-required-context.md` | 138600 | 360000 | 221400 |
+| `rfcs/0025-hook-area-context.md` | 135805 | 360000 | 224195 |
+| `rfcs/0026-hook-dependency-check.md` | 133348 | 360000 | 226652 |
+| `rfcs/0027-hook-credential-guard.md` | 134167 | 360000 | 225833 |
+| `rfcs/0028-hook-corpus-guard.md` | 138780 | 360000 | 221220 |
+| `rfcs/0029-hook-test-first.md` | 140752 | 360000 | 219248 |
+| `rfcs/0030-hook-format-on-edit.md` | 130513 | 360000 | 229487 |
+| `rfcs/0031-hook-lint-on-edit.md` | 130843 | 360000 | 229157 |
+| `rfcs/0032-hook-decision-consistency.md` | 129248 | 360000 | 230752 |
+| `rfcs/0033-hook-session-attestation.md` | 131126 | 360000 | 228874 |
+| `rfcs/0034-hook-engineering-status.md` | 132023 | 360000 | 227977 |
+| `rfcs/0035-hook-pr-preflight.md` | 132599 | 360000 | 227401 |
+| `rfcs/0036-rfc-reader.md` | 143374 | 360000 | 216626 |
+| `rfcs/0037-mcp-server.md` | 144812 | 360000 | 215188 |
+| `rfcs/0038-tdd-and-verification.md` | 150215 | 360000 | 209785 |
+| `rfcs/0040-governance-lifecycle.md` | 239462 | 360000 | 120538 |
+| `rfcs/0041-github-issue-governance.md` | 185581 | 360000 | 174419 |
+| `rfcs/0042-hook-issue-preflight.md` | 161288 | 360000 | 198712 |
+| `rfcs/0043-ephemeral-macos-vm-runners.md` | 282495 | 360000 | 77505 |
+| `rfcs/0044-agent-types.md` | 140770 | 360000 | 219230 |
 
 ## code-agent
 
@@ -226,7 +226,7 @@ area.
 | `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10781), `rfcs/0008-repository-build-release.md#Requirements` (105810), `rfcs/0008-repository-build-release.md#Design` (116842), `rfcs/0008-repository-build-release.md#Security and privacy` (9422), `rfcs/0040-governance-lifecycle.md#Requirements` (61544), `rfcs/0041-github-issue-governance.md#Requirements` (42463) | 346862 | 360000 | 13138 |
 | `harness` | `rfcs/0005-agent-harness.md` (179303), `rfcs/0007-agent-attestation.md#Requirements` (15446), `rfcs/0014-harness-evaluation.md#Requirements` (37246), `rfcs/0015-agentic-development.md#Requirements` (35173), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24974), `rfcs/0017-harness-engineering.md` (39127), `rfcs/0023-harness-codex.md#Requirements` (7404), `rfcs/0042-hook-issue-preflight.md#Requirements` (21052) | 359725 | 360000 | 275 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (9379), `rfcs/0008-repository-build-release.md#Test isolation` (4711), `rfcs/0015-agentic-development.md#Verification` (4503), `fixtures/AGENTS.md` (1758) | 26048 | 360000 | 333952 |
-| `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (4582), `rfcs/0000-rfc-process.md` (79564), `rfcs/0008-repository-build-release.md#Traceability` (1257), `rfcs/0040-governance-lifecycle.md#Summary` (162), `rfcs/0044-agent-types.md#Requirements` (7694), `rfcs/TEMPLATE.md` (4393), `rfcs/README.md` (19560), `docs/engineering/rfc-summary.md` (12312), `docs/engineering/active-decisions.md` (208955) | 338479 | 360000 | 21521 |
+| `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (4582), `rfcs/0000-rfc-process.md` (79560), `rfcs/0008-repository-build-release.md#Traceability` (1257), `rfcs/0040-governance-lifecycle.md#Summary` (162), `rfcs/0044-agent-types.md#Requirements` (7694), `rfcs/TEMPLATE.md` (4393), `rfcs/README.md` (19560), `docs/engineering/rfc-summary.md` (12312), `docs/engineering/active-decisions.md` (208955) | 338475 | 360000 | 21525 |
 
 ## code-reviewer
 

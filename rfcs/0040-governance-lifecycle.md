@@ -579,29 +579,28 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   per-line waivers, and `## Security and privacy` records the residual
   risk. Held rows describe an `RFI` or shorthand cleanup without the token,
   so `REQ-GOV-088` and `REQ-GOV-094` keep applying. In addition, (i)
-  already-committed
-  `docs/decisions.md` `Decision` and `rationale` cells are exempt strictly from
-  superseded/retired/Rejected ID failures (and grandfathered from `REQ-GOV-088`
-  `RFI` failures, while keeping nonexistent-ID checks and `REQ-GOV-051`
-  blocking on every row and exiting 1 on newly added `+` `docs/decisions.md`
-  rows under `--staged`/`--diff` — keyed by unique row `ID` absent from `HEAD`
-  or `<mergeBase>` so permitted blank-`rationale` backfills under
-  `REQ-GOV-092(2)` never false-positive on untouched historical `Decision`
-  cells — whenever they cite an ID already superseded, retired or Rejected at
-  `<mergeBase>` outside automatic lineage phrasing or any specific session
-  `RFI`, per `D2432-001`, `D1062-001` and `P25`) and (ii) non-RFC top-of-file
-  inline version-changelog paragraphs (`^v\d+\.\d+\s+\(\d{4}-\d{2}-\d{2}\b`
-  blocks in `docs/decisions.md`, `docs/research/README.md`,
-  `docs/engineering/tool-evaluations/README.md`, `docs/plans/*.md` and
-  `agents/prompts/*.md`, explicitly excluding `docs/design-principles.md`'s
-  single latest version header governed by `REQ-GOV-050`) are exempt strictly
-  from superseded/retired/Rejected ID failures (keeping nonexistent-ID and
-  `REQ-GOV-088` `RFI` checks blocking). Outside closed exemptions, lineage
-  phrases (`supersedes`, `superseding`, `superseded`, `superseded by`,
-  `replaces`, `replacing`, `replaced`, `retires`, `retiring`, `retired`,
-  `rejected`, `folded into`, case-insensitive, optionally followed by `[`,
-  backticks and/or `RFC-NNNN`) are matched across consecutive prose lines
-  joined strictly within the same Markdown block.
+  already-committed `docs/decisions.md` `Decision` and `rationale` cells are
+  exempt strictly from superseded/retired/Rejected ID failures (and
+  grandfathered from `REQ-GOV-088` `RFI` failures, while keeping nonexistent-ID
+  checks and `REQ-GOV-051` blocking on every row and exiting 1 on newly added
+  `+` `docs/decisions.md` rows under `--staged`/`--diff` — keyed by unique row
+  `ID` absent from `HEAD` or `<mergeBase>` so permitted blank-`rationale`
+  backfills under `REQ-GOV-092(2)` never false-positive on untouched historical
+  `Decision` cells — whenever they cite an ID already superseded, retired or
+  Rejected at `<mergeBase>` outside automatic lineage phrasing or any specific
+  session `RFI`, per `D2432-001`, `D1062-001` and `P25`) and (ii) non-RFC
+  top-of-file inline version-changelog paragraphs
+  (`^v\d+\.\d+\s+\(\d{4}-\d{2}-\d{2}\b` blocks in `docs/decisions.md`,
+  `docs/research/README.md`, `docs/engineering/tool-evaluations/README.md`,
+  `docs/plans/*.md` and `agents/prompts/*.md`, explicitly excluding
+  `docs/design-principles.md`'s single latest version header governed by
+  `REQ-GOV-050`) are exempt strictly from superseded/retired/Rejected ID
+  failures (keeping nonexistent-ID and `REQ-GOV-088` `RFI` checks blocking).
+  Outside closed exemptions, lineage phrases (`supersedes`, `superseding`,
+  `superseded`, `superseded by`, `replaces`, `replacing`, `replaced`, `retires`,
+  `retiring`, `retired`, `rejected`, `folded into`, case-insensitive, optionally
+  followed by `[`, backticks and/or `RFC-NNNN`) are matched across consecutive
+  prose lines joined strictly within the same Markdown block.
 - **`--json` envelope (`schemaVersion: 1`, `REQ-GOV-086`):**
   `{ schemaVersion: 1, command: "check:refs" | "audit:refs", strict: boolean,
   filesScanned: number, filesSkippedBinary: number, activeWaivers: Array<{

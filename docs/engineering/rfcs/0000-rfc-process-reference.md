@@ -188,8 +188,8 @@ and supplements. At `v1.10` it moved here from the RFC's `## Traceability`,
 `### Impact`, `### Evidence model` and
 `### Companion supplements and version history` sections, unchanged apart
 from link targets; `v1.11` refreshed its superseded citations and `v1.14`
-added the `held` kind note. Each section keeps a pointer here. The requirement rows
-the text describes stay in the RFC.
+added the `held` kind note. Each section keeps a pointer here. The
+requirement rows the text describes stay in the RFC.
 
 ### Traceability recovery
 
