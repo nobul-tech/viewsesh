@@ -1,5 +1,5 @@
 // Tests for the PreToolUse test-first hook across Claude Code, Cursor, agent CLI 2.x,
-// and Antigravity (RFC-0005 REQ-HRN-061 to 064, 025, 026, 044, 012, 273).
+// and Antigravity (RFC-0005 REQ-HRN-061 to 064, 025, 026, 044, 012, 287).
 //
 // corpus-guard scans this file too, so non-example emails and home-directory paths
 // are assembled at run time and never appear literally.

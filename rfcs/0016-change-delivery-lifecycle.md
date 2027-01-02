@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-19"
 accepted_by: D0ea4-001
 created: "2026-12-13"
-version: "1.11"
+version: "1.12"
 target:
   - v0.0
 description: "End-to-end change delivery lifecycle covering pull request metadata, decision rollout, gate transitions, squash merges and audit."
@@ -29,6 +29,12 @@ superseded_by: []
 
 Versions:
 
+- v1.12 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
+  under `D1062-001`, zero normative changes): cites only the active
+  `REQ-HRN-062`, `263`, `081` and `082` in "Gate modes", dropping superseded
+  `REQ-HRN-262` and `264`, whose lineage RFC-0005 holds; and archives `v1.9`
+  in `0016-change-delivery-lifecycle-history.md`.
+
 - v1.11 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
   RFC-0015 `REQ-PRC-135` in place of superseded `REQ-PRC-014` in the
   lifecycle table and `### Pull request contract` prose (`D1062-001`,
@@ -46,19 +52,7 @@ Versions:
   every frozen `REQ-DLV-*` row intact, and archives `v1.7` in
   `0016-change-delivery-lifecycle-history.md`.
 
-- v1.9 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
-  after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
-  across active prose and retained Accepted `REQ-DLV-002`, `REQ-DLV-008`,
-  `REQ-DLV-009` and `REQ-DLV-031` (zero behavioral or ID changes): replaces
-  legacy `RFI` citations with governing `D*` IDs, updates superseded
-  `D7141-086`/`092`, `D40ff-002`, `D8326-018`, `REQ-PRC-018` and
-  `REQ-BLD-044` citations to active successors, replaces withdrawn
-  `REQ-DLV-052` mentions with history pointers, rebases
-  `357-rfc-consolidation.md` links to `docs/plans/completed/`, aligns
-  `REQ-DLV-004` `<mergeBase>` bot-exemption narrowing to live tense, and
-  archives `v1.6` in `0016-change-delivery-lifecycle-history.md`.
-
-- Older versions (v1.0 to v1.8): see
+- Older versions (v1.0 to v1.9): see
   [version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md#versions).
 
 ## Summary
@@ -982,8 +976,7 @@ RFC-0017 owns the hook-specific lifecycle.
 ### Gate modes
 
 RFC-0005's "Gate decisions" holds the mechanism (`agents/gate-modes.json`,
-REQ-HRN-062, 263, and REQ-HRN-081 and 082, which supersede REQ-HRN-264 and
-262). This RFC adds:
+REQ-HRN-062, 263, 081 and 082). This RFC adds:
 
 - **Due date.** Each observe-mode gate's `decisions` entry gains
   `"decide-by": "<YYYY-MM-DD>"` beside `since` and `decide-after`
@@ -1214,7 +1207,7 @@ Verification cases for `RFC-0016` live in
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0016-change-delivery-lifecycle-history.md):
-  archived `RFC-0016` changelog entries (`v1.0` to `v1.8`).
+  archived `RFC-0016` changelog entries (`v1.0` to `v1.9`).
 - [Examples](../docs/engineering/rfcs/0016-change-delivery-lifecycle-examples.md):
   synthetic `RFC-0016` pull request body skeleton (`EX-0016-01`).
 - [Reference](../docs/engineering/rfcs/0016-change-delivery-lifecycle-reference.md):

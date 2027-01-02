@@ -1,4 +1,4 @@
-// CLI `search` subcommand delegating strictly read-only to `@viewsesh/core` `searchLibrary` (RFC-0012 REQ-SRC-090..095, 239..245, 251..260, 337..341; CLI-1..6, SRC-2..6).
+// CLI `search` subcommand delegating strictly read-only to `@viewsesh/core` `searchLibrary` (RFC-0012 REQ-SRC-090..095, 239..245, 251..254, 258..260, 337..341, and superseded REQ-SRC-255 until #379 reconciles its model-absence reporting with REQ-SRC-357; CLI-1..6, SRC-2..6).
 
 import path from 'node:path';
 import * as core from '@viewsesh/core';
@@ -65,7 +65,7 @@ function loadContextNeighbors(
   return out;
 }
 
-/** Runs `viewsesh search` strictly read-only over `@viewsesh/core` `searchLibrary` with 2 s query bound, parameterized FTS5, catalogued field filters, optional `--context 1..10`, hostile-text escaping, and versioned JSONL output (REQ-SRC-090..095, 239..245, 251..260, 337..341, REQ-CLI-005, REQ-CLI-023).
+/** Runs `viewsesh search` strictly read-only over `@viewsesh/core` `searchLibrary` with 2 s query bound, parameterized FTS5, catalogued field filters, optional `--context 1..10`, hostile-text escaping, and versioned JSONL output (REQ-SRC-090..095, 239..245, 251..254, 258..260, 337..341, REQ-CLI-005, REQ-CLI-023, and superseded REQ-SRC-255 until #379 reconciles its model-absence reporting with REQ-SRC-357).
  * @pre `input.libraryDir` holds a probed v1 library; `input.limit` is `1..1000`; optional `input.contextLines` is `1..10`.
  * @post Writes nothing to `viewsesh.db` or `index/search.db`, runs keyword search (or exits `3` when `--semantic` is explicitly requested with no checked model), escapes hostile text on stdout/stderr, logs only counts and durations via `onSearchLog`, and returns `ExitCode`.
  * @undefinedBehaviour Returns `EXIT_CODE.USAGE` (`2`) on refused queries or invalid selectors and `EXIT_CODE.UNREADABLE` (`3`) on explicit `--semantic` without a checked model. */

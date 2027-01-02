@@ -295,9 +295,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-GOV-078 | 0040 | `tools/governance/test/governance-sync-superseded.test.ts`, `tools/governance/test/governance-sync.test.ts`, `tools/governance/test/soft-caps.test.ts` |
 | REQ-GOV-079 | 0040 | `tools/agent-sync/test/soft-budgets.test.ts`, `tools/agent-sync/test/sync.test.ts` |
 | REQ-GOV-080 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts`, `tools/repo-check/test/workflows.test.ts` |
-| REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-085 | 0040 | `tools/repo-check/test/doc-refs-continuations.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-086 | 0040 | `tools/repo-check/test/doc-refs.test.ts` |
-| REQ-GOV-087 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
+| REQ-GOV-087 | 0040 | `tools/repo-check/test/doc-refs-continuations.test.ts`, `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-088 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-089 | 0040 | `tools/repo-check/test/doc-refs-tool-eval-archive.test.ts`, `tools/repo-check/test/doc-refs.test.ts` |
 | REQ-GOV-090 | 0040 | `tools/ci/test/governance-diff.test.ts`, `tools/ci/test/pr-metadata.test.ts`, `tools/ci/test/pr-preflight.test.ts` |

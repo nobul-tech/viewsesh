@@ -1167,8 +1167,28 @@ function extractDirectReqSuccessors(reqText: string): string[] {
   const m = /^Superseded by\b([^.(\n]*)/i.exec(reqText.trim());
   const slice = m ? m[1] : reqText;
   const ids: string[] = [];
+  const add = (id: string): void => {
+    if (!ids.includes(id)) ids.push(id);
+  };
   for (const hit of slice.matchAll(/\bREQ-[A-Z]+-\d+\b/g)) {
-    if (!ids.includes(hit[0])) ids.push(hit[0]);
+    add(hit[0]);
+    // #477: bare three-digit numbers continuing the comma or `and` list name IDs of the same area, as
+    // governance-sync.ts extractSupersededByReqs resolves them. Range tails are stepped over (their interiors and ends
+    // are not direct successors); a tail carrying its own `REQ-<AREA>-` end hands the following numbers to that area.
+    let area = hit[0].slice(0, hit[0].lastIndexOf('-'));
+    let rest = slice.slice((hit.index ?? 0) + hit[0].length);
+    const stepOverRange = (): void => {
+      const tail = REQ_ANCHOR_RANGE_TAIL_RE.exec(rest);
+      if (tail === null) return;
+      if (tail[1] !== undefined) area = tail[1];
+      rest = rest.slice(tail[0].length);
+    };
+    stepOverRange();
+    for (let c = REQ_CONTINUATION_RE.exec(rest); c !== null; c = REQ_CONTINUATION_RE.exec(rest)) {
+      add(`${area}-${c[1]}`);
+      rest = rest.slice(c[0].length);
+      stepOverRange();
+    }
   }
   return ids;
 }
@@ -2042,6 +2062,51 @@ function isValidReservedRangeEnd(textRaw: string, idx: number, endToken: string,
   return allowedStarts.has(m[1]);
 }
 
+// #477: after a full REQ-<AREA>-<NNN> (or its range end), bare three-digit numbers that continue the same comma or
+// `and` list resolve to IDs of that area. A sentence end, a semicolon, an intervening word or the block end closes
+// the list; one-, two- and four-digit numbers never resolve, and a number followed by a hyphen and a letter
+// (`300-second`) is a count. A range end that carries its own area (`REQ-BLD-001 to REQ-HRN-005, 006`) hands the
+// following numbers to that area.
+const REQ_ANCHOR_RANGE_TAIL_RE = /^`?(?:\s+[Tt][Oo]\s+|\s*(?:[\u2013-]|\.\.)\s*)`?(?:(REQ-[A-Z]+)-)?\d+`?(?![A-Za-z0-9_])/;
+const REQ_CONTINUATION_RE = /^`?(?:\s*,\s*(?:and\s+)?|\s+and\s+)`?(\d{3})(?![A-Za-z0-9_]|-[A-Za-z])`?/;
+const REQ_CONTINUATION_RANGE_TAIL_RE = /^(?:\s+[Tt][Oo]\s+|\s*(?:[\u2013-]|\.\.)\s*)`?(\d+)(?![A-Za-z0-9_])`?/;
+
+type ReqContinuation = {
+  id: string;
+  offset: number;
+  length: number;
+  /** When the continuation starts a range (`218 to 222`): the end number as written and the range text length. */
+  range?: { endStr: string; length: number };
+};
+
+/** Bare continuation numbers after the full requirement ID at `idx`, as resolved IDs with their text offsets. */
+function findReqContinuations(textRaw: string, idx: number, token: string): ReqContinuation[] {
+  let area = token.slice(0, token.lastIndexOf('-'));
+  let pos = idx + token.length;
+  const rangeTail = REQ_ANCHOR_RANGE_TAIL_RE.exec(textRaw.slice(pos));
+  if (rangeTail !== null) {
+    pos += rangeTail[0].length;
+    if (rangeTail[1] !== undefined) area = rangeTail[1];
+  }
+  const out: ReqContinuation[] = [];
+  for (;;) {
+    const rest = textRaw.slice(pos);
+    const m = REQ_CONTINUATION_RE.exec(rest);
+    if (m === null) break;
+    const num = m[1];
+    const entry: ReqContinuation = { id: `${area}-${num}`, offset: pos + m[0].lastIndexOf(num), length: num.length };
+    out.push(entry);
+    pos += m[0].length;
+    // A continuation may itself start a range (`170` to `199`); the list goes on after its end.
+    const contRange = REQ_CONTINUATION_RANGE_TAIL_RE.exec(textRaw.slice(pos));
+    if (contRange !== null) {
+      pos += contRange[0].length;
+      entry.range = { endStr: contRange[1], length: pos - entry.offset };
+    }
+  }
+  return out;
+}
+
 type BlockScanPolicy = {
   file: string;
   checkNonexistent: boolean;
@@ -2123,14 +2188,30 @@ function scanTextForIdsRfiShorthand(
 
     // 3. REQ-GOV-087: Requirement IDs (REQ-<AREA>-<NNN>) and bounded interior range checks (<= 200 span)
     const emittedSupersededReqs = new Set<string>();
+    const anchors: Array<{ token: string; idx: number; len: number; continuation: boolean }> = [];
+    const seenContinuationOffsets = new Set<number>();
+    // Ranges that start with a bare continuation (`REQ-<AREA>-<NNN>, <NNN> to <NNN>`): area, start, end and text extent.
+    const continuationRanges: Array<{ area: string; startStr: string; endStr: string; idx: number; len: number }> = [];
     for (const m of textRaw.matchAll(REQ_ID_RE)) {
-      const token = m[0];
       const idx = m.index ?? 0;
+      anchors.push({ token: m[0], idx, len: m[0].length, continuation: false });
+      for (const c of findReqContinuations(textRaw, idx, m[0])) {
+        if (seenContinuationOffsets.has(c.offset)) continue;
+        seenContinuationOffsets.add(c.offset);
+        anchors.push({ token: c.id, idx: c.offset, len: c.length, continuation: true });
+        if (c.range !== undefined) {
+          const cut = c.id.lastIndexOf('-');
+          continuationRanges.push({ area: c.id.slice(0, cut), startStr: c.id.slice(cut + 1), endStr: c.range.endStr, idx: c.offset, len: c.range.length });
+        }
+      }
+    }
+    for (const { token, idx, len, continuation } of anchors) {
       const line = offsetToLine(lineOffsetsRaw, idx);
+      if (continuation && emittedSupersededReqs.has(`${line}:${token}`)) continue;
       const meta = registry.reqsById.get(token);
       if (meta === undefined) {
         if (policy.checkNonexistent) {
-          const tail = textRaw.slice(idx + token.length);
+          const tail = textRaw.slice(idx + len);
           const isValidReservedStart = registry.reservedReqRangeStarts.has(token) && RESERVED_RANGE_TAIL_RE.test(tail);
           const isValidReservedEnd = isValidReservedRangeEnd(textRaw, idx, token, registry);
           if (!isValidReservedStart && !isValidReservedEnd) {
@@ -2140,13 +2221,13 @@ function scanTextForIdsRfiShorthand(
               severity: 'error',
               rule: 'nonexistent-id',
               token,
-              found: `cites undefined requirement identifier ${token}.`,
+              found: `cites undefined requirement identifier ${token}${continuation ? ` (written as list continuation "${token.slice(-3)}")` : ''}.`,
               fix: `Document author replaces ${token} with a defined requirement ID from rfcs/ (or pairs a reserved range start with range syntax).`,
               retest,
             });
           }
         }
-      } else if (meta.superseded && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + token.length)) {
+      } else if (meta.superseded && policy.checkSuperseded && !hasLineageContext(textRaw, idx, idx + len)) {
         const succs = meta.activeSuccessors;
         const succText = succs.length > 0 ? `active successor ${succs.join(', ')}` : 'its active replacement';
         const reasonText =
@@ -2162,7 +2243,7 @@ function scanTextForIdsRfiShorthand(
           severity: 'error',
           rule: 'superseded-req',
           token,
-          found: `cites superseded requirement ${token} (${reasonText}).`,
+          found: `cites superseded requirement ${token} (${continuation ? `written as list continuation "${token.slice(-3)}"; ` : ''}${reasonText}).`,
           fix: `Document author replaces ${token} with ${succText} (or uses explicit lineage syntax).`,
           retest,
         });
@@ -2170,24 +2251,28 @@ function scanTextForIdsRfiShorthand(
     }
 
     if (policy.checkSuperseded) {
+      const ranges: Array<{ area: string; startStr: string; endStr: string; explicitEnd: boolean; idx: number; text: string }> = [];
       for (const m of textRaw.matchAll(REQ_RANGE_RE)) {
         const area = m[1];
-        const startStr = m[2];
         const explicitEndArea = m[3];
-        const endArea = explicitEndArea ?? area;
-        const endStr = m[4];
-        if (endArea !== area) continue;
+        if ((explicitEndArea ?? area) !== area) continue;
+        ranges.push({ area, startStr: m[2], endStr: m[4], explicitEnd: explicitEndArea !== undefined, idx: m.index ?? 0, text: m[0] });
+      }
+      // #477: a range that starts with a bare continuation takes the same superseded-only interior and end check.
+      for (const r of continuationRanges) {
+        ranges.push({ area: r.area, startStr: r.startStr, endStr: r.endStr, explicitEnd: false, idx: r.idx, text: textRaw.slice(r.idx, r.idx + r.len) });
+      }
+      for (const { area, startStr, endStr, explicitEnd, idx, text } of ranges) {
         const startNum = Number.parseInt(startStr, 10);
         const endNum = Number.parseInt(endStr, 10);
         const span = endNum - startNum;
         if (span <= 0 || span > REQ_RANGE_MAX_SPAN) continue;
 
-        const idx = m.index ?? 0;
-        if (hasLineageContext(textRaw, idx, idx + m[0].length)) continue;
+        if (hasLineageContext(textRaw, idx, idx + text.length)) continue;
         const line = offsetToLine(lineOffsetsRaw, idx);
         const width = Math.max(startStr.length, endStr.length);
-        const upperBound = explicitEndArea === undefined ? endNum : endNum - 1;
-        const rangeExpr = m[0].replace(/\s+/g, ' ');
+        const upperBound = explicitEnd ? endNum - 1 : endNum;
+        const rangeExpr = text.replace(/\s+/g, ' ');
 
         for (let k = startNum + 1; k <= upperBound; k += 1) {
           const interiorId = `${area}-${String(k).padStart(width, '0')}`;

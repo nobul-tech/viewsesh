@@ -626,7 +626,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 179209,
+      "chars": 179303,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -862,7 +862,7 @@
         "v0.1"
       ],
       "title": "Agent harness",
-      "version": "1.38"
+      "version": "1.39"
     },
     {
       "accepted_by": null,
@@ -1083,7 +1083,7 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 256670,
+      "chars": 257495,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
@@ -1336,7 +1336,7 @@
         "v0.1"
       ],
       "title": "Repository, build and release",
-      "version": "1.45"
+      "version": "1.46"
     },
     {
       "accepted_by": "D7141-099",
@@ -1879,7 +1879,7 @@
       "authors": [
         "mission 7141-73-harness-rfcs for session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 130183,
+      "chars": 130541,
       "created": "2026-12-09",
       "decisions": [
         "D2432-003",
@@ -2018,7 +2018,7 @@
         "v0.1"
       ],
       "title": "Harness evaluation",
-      "version": "1.17"
+      "version": "1.18"
     },
     {
       "accepted_by": "D717a-011",
@@ -2026,7 +2026,7 @@
       "authors": [
         "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
       ],
-      "chars": 85458,
+      "chars": 85231,
       "created": "2026-12-11",
       "decisions": [
         "D1062-006",
@@ -2162,7 +2162,7 @@
         "v0.2"
       ],
       "title": "Agentic development process",
-      "version": "1.17"
+      "version": "1.18"
     },
     {
       "accepted_by": "D0ea4-001",
@@ -2175,7 +2175,7 @@
         "Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7",
         "Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8"
       ],
-      "chars": 95087,
+      "chars": 94619,
       "created": "2026-12-13",
       "decisions": [
         "D2882-044",
@@ -2315,7 +2315,7 @@
         "v0.0"
       ],
       "title": "Change delivery lifecycle",
-      "version": "1.11"
+      "version": "1.12"
     },
     {
       "accepted_by": null,

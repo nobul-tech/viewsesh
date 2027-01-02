@@ -1,4 +1,4 @@
-// PreToolUse test-first gate hook (RFC-0005 REQ-HRN-012, 025, 026, 044, 061 to 064, 273).
+// PreToolUse test-first gate hook (RFC-0005 REQ-HRN-012, 025, 026, 044, 061 to 064, 287).
 //
 // Run with Node 26: node tools/agent-hooks/src/test-first.ts --via claude|cursor|agy
 

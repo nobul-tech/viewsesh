@@ -7,7 +7,7 @@
 ## FIG-0041-01
 
 Single-source canonical schema generation and shared offline + GitHub Actions
-lint architecture (`REQ-ISS-001`, `002`, `011`, `012`, `014`, `016`).
+lint architecture (`REQ-ISS-001`, `002`, `011`, `012`, `014`, `018`).
 
 ```text
 +--------------------------------------------------------------------+

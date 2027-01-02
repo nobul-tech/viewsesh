@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-09"
 accepted_by: D7141-107
 created: "2026-12-09"
-version: "1.45"
+version: "1.46"
 target:
   - v0.0
   - v0.1
@@ -54,6 +54,18 @@ superseded_by: []
 
 Versions:
 
+- v1.46 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
+  under `D1062-001`, zero normative changes): cites `REQ-BLD-242` for
+  superseded `REQ-BLD-079` in "Repository model" and `REQ-BLD-243` for
+  superseded `REQ-BLD-228` in "Repository inventory and audit records", the
+  `check` and `inventory` rows of "Script contract" and
+  `agents/rules/build.md` `BLD-5`; and, in the `REF-0008-01` records it
+  edits, gives each superseded ID its own lineage keyword, names successors
+  `REQ-BLD-239` of superseded `REQ-BLD-095` and `REQ-BLD-132` of superseded
+  `REQ-BLD-093` without crediting pull request #47 with them, corrects the
+  v1.27 record to pair superseded `REQ-BLD-190`, `191` and `194` with
+  `REQ-BLD-275`, `276` and `233`, and records the RFC-0012 and `F-BLD-061`
+  items as done.
 - v1.45 (2026-12-31, M2f16-036-codeql-pr-b, `#502`, `D2f16-012`,
   `D2f16-014`) adds `REQ-BLD-274` (a re-pin under an approval by exception
   needs no new decision), `REQ-BLD-277` (`ci:dependency-gate` blocks a pin
@@ -461,9 +473,9 @@ and no npm dependency, only Node's built-in modules (and, in one test, the
 corpus guard's own file), run by Node directly. They keep their tests in
 their own `test/` directory and their Python oracles in `test/oracles/`,
 under the same rules as a workspace's (REQ-BLD-016 to 018, 031, 037, 076 to
-080), and `npm test` runs them (REQ-BLD-032). They import the platform-skip
-helper (REQ-BLD-080) by relative path from the `tools/` workspace that holds
-it, as one test imports the corpus guard's file.
+078, 080, 242), and `npm test` runs them (REQ-BLD-032). They import the
+platform-skip helper (REQ-BLD-080) by relative path from the `tools/`
+workspace that holds it, as one test imports the corpus guard's file.
 
 Code that differs by OS sits in one module per concern, `<name>.ts`, which
 selects `<name>.darwin.ts`, `<name>.win32.ts` or `<name>.linux.ts` by
@@ -529,9 +541,9 @@ and the CLI's lookup agree.
 ### Repository inventory and audit records
 
 `tools/repo-check` owns repository structure validation (REQ-BLD-220 to 225,
-227 to 229 and 234, D2432-009, Df9cf-044, Df9cf-045, #354). Keeping path rules
-inside `tools/repo-check` reuses build-area ownership and keeps path metadata
-separate from harness-specific qualification evidence in `agents/`.
+227, 229, 234 and 243, D2432-009, Df9cf-044, Df9cf-045, #354). Keeping path
+rules inside `tools/repo-check` reuses build-area ownership and keeps path
+metadata separate from harness-specific qualification evidence in `agents/`.
 
 The files involved, each with its kind and responsibility, are tabled in
 [REF-0008-15](../docs/engineering/rfcs/0008-repository-build-release-reference.md#ref-0008-15).
@@ -884,7 +896,7 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 
 | Script | Steps |
 | --- | --- |
-| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (live ahead of `agents:sync -- --check`, `#424`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (wired into `check` and `ci.yml` `guard` once `#454` clears legacy repo-wide findings; targeted `check:refs -- --diff` runs in `#424`), `check:progress`, `progress:rotate -- --check`, `issues:sync -- --check`, offline `audit:issues` ([RFC-0041](0041-github-issue-governance.md) `REQ-ISS-002`, `011`), and `check:leaks -- --after` last (REQ-BLD-214, 228, D1062-001, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `governance:sync -- --check` (live ahead of `agents:sync -- --check`, `#424`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `inventory -- --check`, `check:pins`, `audit:refs` (wired into `check` and `ci.yml` `guard` once `#454` clears legacy repo-wide findings; targeted `check:refs -- --diff` runs in `#424`), `check:progress`, `progress:rotate -- --check`, `issues:sync -- --check`, offline `audit:issues` ([RFC-0041](0041-github-issue-governance.md) `REQ-ISS-002`, `011`), and `check:leaks -- --after` last (REQ-BLD-214, 243, D1062-001, D2ffd-004); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
 | `issues:sync` | Generates `.github/ISSUE_TEMPLATE/{bug_report,feature_request,harness_support,config}.yml` from `REF-0041-02`; `-- --check` verifies byte parity without writing (`tools/repo-check/src/issues-sync.ts`, `RFC-0041` `REQ-ISS-001`, `002`) |
 | `check:issue`, `audit:issues` | Targeted offline (`check:issue`) and repository-wide (`audit:issues`; `-- --network` live GraphQL sweep) issue-schema and dependency-graph checks (`tools/repo-check/src/{issue-lint,audit-issues}.ts`, `RFC-0041` `REQ-ISS-003` to `014`) |
 | `issue:view` | Plain-Node GraphQL reader outputting T8-sanitized issue bodies, comments and native links inside random-nonce fences with `REQ-PRC-097` trust banners (`tools/repo-check/src/issue-view.ts`, `RFC-0041` `REQ-ISS-015(6)`) |
@@ -892,7 +904,7 @@ implementation and proof gaps, including the full CI check in #244 (S13).
 | `governance:sync` | Compiles `docs/engineering/rfc-summary.md`, `rfc-index.json`, `governance-index.json` and `active-decisions.md` from canonical inline sources (`tools/governance/`, renamed from `tools/trace/` under `#424`, D2ffd-001, D2ffd-004); `-- --check` verifies byte-identical output without writing (in `tools/repo-check/src/workflows.ts` `CONTRACT_SCRIPTS`, `#424`) |
 | `rfc` | Reads RFCs and companion supplements losslessly (`tools/governance/src/rfc-reader.ts`, D8326-005, D2ffd-004) |
 | `check:refs`, `audit:refs` | Targeted (`check:refs -- <file...>`, `--staged`, `--diff`) and repo-wide (`audit:refs`) reference-integrity checks in `tools/repo-check/src/doc-refs.ts` (D1062-001, `#424`; in `CONTRACT_SCRIPTS`, with repo-wide `audit:refs` CI wiring tracked in `#454`) |
-| `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 225, 227 to 229 and 234) |
+| `inventory` | Generates `docs/engineering/repo-inventory.json` from `tools/repo-check/naming.json` and Git tracked paths (`tools/repo-check/src/inventory.ts`); `-- --check` verifies schema, classification, joins, ownership, migration constraints and byte-identical output without editing files; `-- --audit [--out <path>]` emits the separate Git `revision`/`objectId`/`lastEdit` audit envelope (REQ-BLD-220 to 225, 227, 229, 234 and 243) |
 | `dev` (v0.1) | Watch the three Vite builds, then launch Electron in the `dev` flavour through `app://` (RFC-0021 REQ-DEV-001 to 006, D65ce-056, D65ce-057) |
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078), under the test-isolation module (REQ-BLD-210) |

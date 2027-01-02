@@ -1889,7 +1889,7 @@ function buildExpectedArtifacts(root: string, errors: string[], check: boolean):
     }
   }
 
-  // 5. Full-mode area rules, hard rules, REVIEW.md and rule-checks.md (REQ-HRN-046..052, 069, 261)
+  // 5. Full-mode area rules, hard rules, REVIEW.md and rule-checks.md (REQ-HRN-046..052, 069, 293)
   if (fullMode) {
     validateAndGenerateFullMode(root, parsedRules, rfcIndex, expected, errors);
   }

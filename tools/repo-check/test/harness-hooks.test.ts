@@ -1,5 +1,5 @@
 // Tests for tools/repo-check cross-harness hook wiring checks:
-// RFC-0005 REQ-HRN-007, 008, 010, 025, 026, 061, 255, 274, 279, 285..287.
+// RFC-0005 REQ-HRN-007, 008, 025, 026, 061, 255, 274, 279, 285..287, 290.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
