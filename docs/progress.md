@@ -209,8 +209,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `a11a2167`): `ci:test-integrity` follows renamed test files (RFC-0008
     `REQ-BLD-045` to `047`); `F-BLD-043` stays `failing` on `#222`, `#303`
     and `#387`.
-  - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (PR open, held
-    for the commander's merge; squash SHA once merged): `check:refs` and
+  - [#477](https://github.com/nobul-tech/viewsesh/issues/477) in
+    [#576](https://github.com/nobul-tech/viewsesh/pull/576) (open, held for
+    the commander's merge; squash SHA once merged): `check:refs` and
     `audit:refs` resolve bare three-digit list continuations and check
     continuation ranges (RFC-0040 `REQ-GOV-087`), `governance:sync` keeps
     every continuation successor in `superseded_by` (`REQ-GOV-078`), and the
