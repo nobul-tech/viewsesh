@@ -88,11 +88,12 @@ point back into the RFC.
 
 ## REF-0000-02
 
-Historical design text of `RFC-0000`, moved unchanged from its
-`### Source records`, `### Validation` and `### Index` sections at `v1.10`.
-Accepted `RFC-0040` superseded the rows these three sections served. The
-transition note below moved from `### Amendments` at `v1.10`, unchanged
-apart from link targets.
+Historical design text of `RFC-0000`, moved from its `### Source records`,
+`### Validation` and `### Index` sections at `v1.10`. The first two stay
+unchanged; at `v1.13`, `#517` rewrote `### Index` in the past tense and
+named the `RFC-0040` commands that replaced it. Accepted `RFC-0040`
+superseded the rows these three sections served. The transition note below
+moved from `### Amendments` at `v1.10`, unchanged apart from link targets.
 
 **Transitioned to Accepted `RFC-0040` (`D8efc-001`, `D2ffd-001`, `D1062-002`,
 `#424`, S9):** Accepted [RFC-0040](../../../rfcs/0040-governance-lifecycle.md) (`REQ-GOV-*`,
@@ -146,20 +147,28 @@ disputed meaning under REQ-GOV-003.
 
 ### Index
 
-The planned `npm run supersession` validates before writing
-`docs/engineering/supersession-index.json`. Use `schemaVersion: 1` and
-key `endpoints`, `relationships` and `actions` by stable ID. Index incoming
-and outgoing links and effective clauses. Preserve record fields,
-intermediate links, splits, feature paths and actions. Keep proposals
-outside the effective graph. Sort keys and ID lists in byte order.
-Emit UTF-8 JSON with two-space indentation, LF, a final newline and
-no volatile timestamps or absolute paths.
+`RFC-0000` once specified an `npm run supersession` command to write
+`docs/engineering/supersession-index.json`. The command was never built,
+and Accepted `RFC-0040` replaced its design. The superseded design
+validated the source records before writing, used `schemaVersion: 1` and
+keyed `endpoints`, `relationships` and `actions` by stable ID. It
+indexed incoming and outgoing links and effective clauses, preserved
+record fields, intermediate links, splits, feature paths and actions, and
+kept proposals outside the effective graph. It sorted keys and ID lists
+in byte order and emitted UTF-8 JSON with two-space indentation, LF, a
+final newline and no volatile timestamps or absolute paths. Its `--check`
+mode compared bytes without writing, exited zero on success and nonzero on
+invalid input, drift or I/O failure, preserved the prior index on failure
+and reported failed operations and paths for the owner to restore access
+or sources and rerun.
 
-`npm run supersession -- --check` compares bytes without writing. Exit
-zero on success and nonzero on invalid input, drift or I/O failure.
-Preserve the prior index on failure. Report failed operations and paths
-for the owner to restore access or sources and rerun. Review the source
-records directly until #357 ships.
+Readers use these commands in its place; `RFC-0040` defines or extends each
+one, and its rows state what each does:
+
+- `npm run governance:sync` (`REQ-GOV-072`, `REQ-GOV-074`, `REQ-GOV-075`,
+  `REQ-GOV-077`, `REQ-GOV-078`).
+- `npm run check:refs` and `npm run audit:refs` (`REQ-GOV-080`).
+- `npm run rfc` (`REQ-GOV-064`).
 
 ## REF-0000-03
 

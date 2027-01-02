@@ -4,11 +4,30 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0000)
 
-Archived `Versions:` entries (`v1.0` to `v1.9`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.10`, newest first) moved verbatim
 from `RFC-0000` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.10 (2026-12-31, missions M4589-001-docs-and-rfcs,
+  M2f16-002-finish-426-review-records and M2f16-016-finish-426-ship, `#426`)
+  adds `REQ-GOV-030` to `034` (`D8efc-002`, `D2ffd-002`, `D1062-001`
+  superseding `D2ffd-003`, which superseded `D8326-021`): closed
+  `docs/engineering/reviews/` storage with immutable committed reports,
+  single-source `RRR-TEMPLATE.md` (`P17`), `npm run check:review` and
+  `npm run audit:reviews`, the 14th verdict field `REPORT:` with merge-base
+  template authority, one block per pull request, binding of every
+  triggered RFC file, hostile-input bounds, synchronized multi-RFC rounds,
+  `RRR-TEMPLATE.md` as a governed path of `REQ-PRC-026` and pre-review
+  `docs/decisions.md` commitment, with rows refined in place during review
+  (`D2f16-017`, `REQ-GOV-027`); adds `### Durable review records` with its
+  rollback and residual-risk subsections, the security table and
+  `TC-0000-02` (`REQ-GOV-029`), points `### RFC review contract` at the
+  template and records `D2f16-023` there, leaves frozen Accepted rows
+  intact (`D7141-041`), moves to `0000-rfc-process-reference.md` the
+  alternatives (extended there) and, unchanged apart from link targets,
+  historical and guidance prose (`REF-0000-02`, `REF-0000-03`), and
+  archives `v1.7` to `v1.9` in `0000-rfc-process-history.md`.
 - v1.9 (2026-12-29, mission M914e-001-rfcs-readme-0000-to-0003) updates
   `REQ-GOV-023` (frozen ID retained under `D1062-001`/`REQ-GOV-026`, zero
   behavioral change) and prose lineage wording for `REQ-PRC-012`,

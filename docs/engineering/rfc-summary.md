@@ -8,7 +8,7 @@ or machine index `docs/engineering/rfc-index.json`.
 
 | RFC | Status | Ver | Requirements | Description |
 | --- | --- | --- | --- | --- |
-| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.12 | GOV-001..003, 005, 016..034 | **RFC-lite process** — Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof. |
+| [0000](../../rfcs/0000-rfc-process.md) | Accepted | v1.13 | GOV-001..003, 005, 016..034 | **RFC-lite process** — Write testable requirements before code; propose, accept, amend and trace obligations through implementation and proof. |
 | [0001](../../rfcs/0001-architecture.md) | Accepted | v1.24 | CLI-001, 003..028, EXP-001..009, 011..025, SEC-001..049, 400..401, STO-001..009, 050..057, UI-001..010, 013..121 | **Architecture** — Electron desktop viewer and CLI over one offline TypeScript core with SQLite storage and allow-listed rendering. |
 | [0002](../../rfcs/0002-data-model-provenance-dedup.md) | Accepted | v1.20 | DED-001..012, PRV-001..094, SEC-050..098, STO-010..049, 100..102 | **Data model, provenance and dedup** — Content-addressed SHA-256 source storage, byte-exact reconstruction, per-record provenance hashing and multi-occurrence dedup. |
 | [0003](../../rfcs/0003-ingest-adapters.md) | Accepted | v1.10 | ING-001..020, 022..041, SEC-100..109 | **Ingest adapters** — Offline ingest adapters for Claude Code, Cursor agent CLI, Antigravity and Codex transcripts with field catalogs and hash checks. |
