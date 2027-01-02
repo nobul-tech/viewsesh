@@ -59,12 +59,13 @@ Versions:
   superseded `REQ-BLD-079` in "Repository model" and `REQ-BLD-243` for
   superseded `REQ-BLD-228` in "Repository inventory and audit records", the
   `check` and `inventory` rows of "Script contract" and
-  `agents/rules/build.md` `BLD-5`; and in `REF-0008-01` gives each
-  superseded ID its own lineage keyword, names successors `REQ-BLD-239` of
-  superseded `REQ-BLD-095` and `REQ-BLD-132` of superseded `REQ-BLD-093`
-  without crediting pull request #47 with them, corrects the v1.27 record
-  to pair superseded `REQ-BLD-190`, `191` and `194` with `REQ-BLD-275`,
-  `276` and `233`, and records the RFC-0012 and `F-BLD-061` items as done.
+  `agents/rules/build.md` `BLD-5`; and in the `REF-0008-01` records it
+  edits gives each superseded ID its own lineage keyword, names successors
+  `REQ-BLD-239` of superseded `REQ-BLD-095` and `REQ-BLD-132` of superseded
+  `REQ-BLD-093` without crediting pull request #47 with them, corrects the
+  v1.27 record to pair superseded `REQ-BLD-190`, `191` and `194` with
+  `REQ-BLD-275`, `276` and `233`, and records the RFC-0012 and `F-BLD-061`
+  items as done.
 - v1.45 (2026-12-31, M2f16-036-codeql-pr-b, `#502`, `D2f16-012`,
   `D2f16-014`) adds `REQ-BLD-274` (a re-pin under an approval by exception
   needs no new decision), `REQ-BLD-277` (`ci:dependency-gate` blocks a pin

@@ -23,8 +23,9 @@ Versions:
 
 - v1.39 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
   under `D1062-001`, zero normative changes): points the `## Requirements`
-  range sentence at [ID ranges](README.md#requirement-id-ranges) instead of
-  restating the RFC-0007 and RFC-0014 ranges, which span superseded
+  range sentence at [ID ranges](README.md#requirement-id-ranges) for every
+  `REQ-HRN-*` range instead of restating a partial list of this RFC's
+  slots and the RFC-0007 and RFC-0014 ranges, which span superseded
   `REQ-HRN-100`, `101`, `106`, `107` and `204`; cites RFC-0008 `REQ-BLD-242`
   for superseded `REQ-BLD-079` in the `tests.md` row of "Area rules" and
   `REQ-GOV-077` for superseded `REQ-GOV-071` in "RFC summary"; and archives
@@ -95,12 +96,11 @@ reading sizes, are in
 
 ## Requirements
 
-[RFC-0007](0007-agent-attestation.md) and
-[RFC-0014](0014-harness-evaluation.md) own the `REQ-HRN-*` ranges that
-[ID ranges](README.md#requirement-id-ranges) assigns them. REQ-HRN-171
-through 199 belong to this RFC (slot `170` from `#201` stays unallocated,
-folded into `REQ-HRN-172` per `#275` item 7). Shared harness and hook engineering
-requirements (`REQ-HEN-*`) live in Proposed
+[ID ranges](README.md#requirement-id-ranges) assigns every `REQ-HRN-*`
+range: this RFC's, and those [RFC-0007](0007-agent-attestation.md) and
+[RFC-0014](0014-harness-evaluation.md) own. Slot `170` from `#201` stays
+unallocated, folded into `REQ-HRN-172` per `#275` item 7. Shared harness
+and hook engineering requirements (`REQ-HEN-*`) live in Proposed
 [RFC-0017](0017-harness-engineering.md), and per-hook contracts
 (`REQ-HOK-*`) live in per-hook RFCs (Proposed `0024` to `0031` and `0033`
 to `0035`, plus Accepted `0042`, excluding Rejected `0032`;
