@@ -90,10 +90,10 @@ point back into the RFC.
 
 Historical design text of `RFC-0000`, moved from its `### Source records`,
 `### Validation` and `### Index` sections at `v1.10`. The first two stay
-unchanged; `#517` rewrote `### Index` in the past tense and named the
-`RFC-0040` commands that replaced it. Accepted `RFC-0040` superseded the
-rows these three sections served. The transition note below moved from
-`### Amendments` at `v1.10`, unchanged apart from link targets.
+unchanged; at `v1.13`, `#517` rewrote `### Index` in the past tense and
+named the `RFC-0040` commands that replaced it. Accepted `RFC-0040`
+superseded the rows these three sections served. The transition note below
+moved from `### Amendments` at `v1.10`, unchanged apart from link targets.
 
 **Transitioned to Accepted `RFC-0040` (`D8efc-001`, `D2ffd-001`, `D1062-002`,
 `#424`, S9):** Accepted [RFC-0040](../../../rfcs/0040-governance-lifecycle.md) (`REQ-GOV-*`,
@@ -147,19 +147,20 @@ disputed meaning under REQ-GOV-003.
 
 ### Index
 
-`RFC-0000` once specified an `npm run supersession` command that wrote
+`RFC-0000` once specified an `npm run supersession` command to write
 `docs/engineering/supersession-index.json`. The command was never built,
-and Accepted `RFC-0040` replaced its design. That design validated the
-source records before writing, used `schemaVersion: 1` and keyed
-`endpoints`, `relationships` and `actions` by stable ID. It indexed incoming
-and outgoing links and effective clauses, preserved record fields,
-intermediate links, splits, feature paths and actions, and kept proposals
-outside the effective graph. It sorted keys and ID lists in byte order and
-emitted UTF-8 JSON with two-space indentation, LF, a final newline and no
-volatile timestamps or absolute paths. Its `--check` mode compared bytes
-without writing, exited zero on success and nonzero on invalid input, drift
-or I/O failure, preserved the prior index on failure and reported failed
-operations and paths for the owner to restore access or sources and rerun.
+and Accepted `RFC-0040` replaced its design. The superseded design
+validated the source records before writing, used `schemaVersion: 1` and
+keyed `endpoints`, `relationships` and `actions` by stable ID. It
+indexed incoming and outgoing links and effective clauses, preserved
+record fields, intermediate links, splits, feature paths and actions, and
+kept proposals outside the effective graph. It sorted keys and ID lists
+in byte order and emitted UTF-8 JSON with two-space indentation, LF, a
+final newline and no volatile timestamps or absolute paths. Its `--check`
+mode compared bytes without writing, exited zero on success and nonzero on
+invalid input, drift or I/O failure, preserved the prior index on failure
+and reported failed operations and paths for the owner to restore access
+or sources and rerun.
 
 Readers use the `RFC-0040` commands that replaced it:
 

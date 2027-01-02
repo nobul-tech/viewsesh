@@ -172,13 +172,12 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `#424` and `#518`.
   - [#475](https://github.com/nobul-tech/viewsesh/issues/475), first part,
     in [#565](https://github.com/nobul-tech/viewsesh/pull/565) (squash
-    `55fe9cae`):
-    RFC-0044, accepted under `D2f16-049`, defines the roster of agent types,
-    and `npm run agents:sync` generates every roster type on all five
-    harnesses with all tools and the decided models. New rows of RFC-0005
-    and RFC-0041 supersede the agent-generation rows RFC-0044 narrows. The
-    held launch tests keep `#475` open, and `F-AGT-004` stays `failing` on
-    `#544`.
+    `55fe9cae`): RFC-0044, accepted under `D2f16-049`, defines the roster of
+    agent types, and `npm run agents:sync` generates every roster type on all
+    five harnesses with all tools and the decided models. New rows of
+    RFC-0005 and RFC-0041 supersede the agent-generation rows RFC-0044
+    narrows. The held launch tests keep `#475` open, and `F-AGT-004` stays
+    `failing` on `#544`.
   - [#517](https://github.com/nobul-tech/viewsesh/issues/517) (PR open, held
     for the commander's merge; squash SHA once merged): RFC-0000 v1.13
     rewrites the historical `### Index` of its reference supplement
