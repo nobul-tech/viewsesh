@@ -345,8 +345,9 @@ verdict block takes every pending row, so no pull request clears one row
 alone, and the applied rows move beside the review reports; mechanical
 edits leave rows pending. Under `P19` the later `D2f16-036` reads into
 `D2f16-035`: rows the amending pull request itself adds and names are its
-round-3 leftovers, not pending rows, and rows added on `main` after its
-`<mergeBase>` wait for the next amendment that needs a verdict block.
+non-blocking findings still open after round 3, not pending rows, and rows
+added on `main` after its `<mergeBase>` wait for the next amendment that
+needs a verdict block.
 Keys resolve at `<head>`: a report is on the RFC when its file name carries
 the RFC's number, and it holds a finding when a line of its
 `REV-<NNNN>-03` section starts with `[<finding ID>]`; a decision key
@@ -514,9 +515,8 @@ file names and Git blobs are untrusted data (`P10`). `review-reports.ts` and
 `pr-review-check.ts` apply these bounds to the reads that `REQ-GOV-032` and
 `REQ-GOV-033` add: review reports, the template and the RFC file read for
 version binding, and to the reads `REQ-GOV-035` adds (last bullet). Reads
-that predate them, the bot-author list and the RFC
-diff of the mechanical exemption, keep their own rules (`REQ-GOV-025`,
-`RFC-0040` `REQ-GOV-063`).
+that predate them, the bot-author list and the RFC diff of the mechanical
+exemption, keep their own rules (`REQ-GOV-025`, `RFC-0040` `REQ-GOV-063`).
 
 - **Working-tree reads:** `lstat` shows every path component as a directory
   or regular file, and `realpath` stays inside the repository root. A
@@ -559,11 +559,11 @@ diff of the mechanical exemption, keep their own rules (`REQ-GOV-025`,
   grammar and passes these bounds. Any other key is cited by its one-based
   index among the section's keys, and a line outside the grammar by its
   one-based index among the section's `Held added:` lines, each with the
-  RFC number when its line names one.
-  `Held added:` lines after a blank line are skipped by the
-  verdict-block and exemption parsers and form no ignored block; one inside
-  a verdict block exits `1`. Under `--files`, which has no `<mergeBase>`,
-  the pull request checks of `REQ-GOV-035` print a skip notice.
+  RFC number when its line names one. `Held added:` lines after a blank
+  line are skipped by the verdict-block and exemption parsers and form no
+  ignored block; one inside a verdict block exits `1`. Under `--files`,
+  which has no `<mergeBase>`, the pull request checks of `REQ-GOV-035`
+  print a skip notice.
 
 #### Pull request gate
 
@@ -677,13 +677,13 @@ number over all of them (`REQ-GOV-033`).
   request that adds them, the one that closes `#525`, merges; until then
   the calling session that adds held rows checks each row against
   [HELD-TEMPLATE.md][held-template] by hand, as step 4 of
-  `agents/skills/pr-ship/SKILL.md` directs. If a
-  held check fails valid files or pull requests on `main`, the session
-  commander removes that check's call
-  from `review-reports.ts` or `pr-review-check.ts` in a fix pull request
-  that lists the relaxed assertions of the files [TC-0000-03][tc3] names
-  under `## Test changes`, records the root cause in an issue and reruns
-  `npm run audit:reviews`, `npm run ci:doc-review` and those files.
+  `agents/skills/pr-ship/SKILL.md` directs. If a held check fails valid
+  files or pull requests on `main`, the session commander removes that
+  check's call from `review-reports.ts` or `pr-review-check.ts` in a fix
+  pull request that lists the relaxed assertions of the files
+  [TC-0000-03][tc3] names under `## Test changes`, records the root cause
+  in an issue and reruns `npm run audit:reviews`, `npm run ci:doc-review`
+  and those files.
 - **Restoring enforcement:** The session commander owns the issue a rollback
   opens. The pull request that fixes its root cause restores the step or
   gate call and the relaxed assertions, and closing the issue needs both.
@@ -789,10 +789,9 @@ number over all of them (`REQ-GOV-033`).
   key's finding and adds no requirement row, who added a row, that a ledger
   entry of `Held` has its row, that two open pull requests do not move the
   same rows, or that a committed applied file stays as committed, and a
-  change to
-  `HELD-TEMPLATE.md` needs no `## Compliance review`. The reviewer of the
-  amending pull request checks each moved row against the diff, and the
-  calling session restores an applied file as it restores a report. The
+  change to `HELD-TEMPLATE.md` needs no `## Compliance review`. The reviewer
+  of the amending pull request checks each moved row against the diff, and
+  the calling session restores an applied file as it restores a report. The
   session commander owns the risk; the first such case found is the trigger
   for a check in `npm run ci:doc-review`.
 
@@ -873,7 +872,7 @@ the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
   decision propagation tree (`FIG-0000-01`) and supersession lifecycle flow
   (`FIG-0000-02`).
 - [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
-  archived version history (`v1.0` to `v1.10`).
+  archived version history (`v1.0` to `v1.11`).
 - [0000-rfc-process-test-plan.md](../docs/engineering/rfcs/0000-rfc-process-test-plan.md):
   verification matrix (`TC-0000-01`), durable review record cases with
   paired negative controls (`TC-0000-02`) and held file cases

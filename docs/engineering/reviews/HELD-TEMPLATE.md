@@ -28,9 +28,7 @@ where `rfcs/<NNNN>-<slug>.md` is the RFC. It exists only while it holds 1 to
 | <key> | <REC, RISK or OBS> | <path>[#<anchor>] | <one-line text edit> |
 ```
 
-`<Title>` is the RFC's title from its `# RFC-<NNNN>: <Title>` heading. An
-applied file keeps the RFC's title at the move; the checks validate its H1
-grammar and RFC number only.
+`<Title>` is the RFC's title from its `# RFC-<NNNN>: <Title>` heading.
 
 ## Applied file
 
@@ -52,7 +50,9 @@ record stays valid after the RFC is renamed or deleted:
 The date is the UTC date of the move. When that path already holds a file,
 the name adds the UTC time as `-<HH>-<MM>`; when that path holds a file too,
 the author waits for the next minute. `<slug>` is the RFC's slug at
-`<head>`, or at `<mergeBase>` when the pull request deletes the RFC.
+`<head>`, or at `<mergeBase>` when the pull request deletes the RFC. The
+applied file keeps the RFC's title at the move; the checks validate only
+the applied file's H1 grammar and RFC number.
 
 ## Row fields
 

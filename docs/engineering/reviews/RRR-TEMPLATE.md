@@ -275,4 +275,5 @@ Required `Evidence` by disposition:
    `## RFC review` (`REQ-GOV-033`).
 7. `npm run audit:reviews` (inside `npm run check`) checks the layout of
    `docs/engineering/reviews/` and validates every report under `rfcs/`
-   against this template.
+   against this template and the applied held files there against
+   [HELD-TEMPLATE.md](HELD-TEMPLATE.md).

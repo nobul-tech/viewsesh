@@ -35,10 +35,10 @@ Versions:
   the reader contract and the `doc-refs.ts` exemptions of Design, a held-row
   bullet to `## Security and privacy`, an `RFC-0036` question to
   `## Unresolved questions`, `F-GOV-006` to `## Test plan`, their
-  `0040-governance-lifecycle-test-plan.md` rows (both rows are
-  `[example] [environment]`, with `TC-0040-01` rows) and `## Sources` S6;
-  updates the `## Supplements` history range; and archives `v1.12` in
-  `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
+  `0040-governance-lifecycle-test-plan.md` rows (both requirements are
+  `[example] [environment]`, so each also has a `TC-0040-01` row) and
+  `## Sources` S6; updates the `## Supplements` history range; and archives
+  `v1.12` in `0040-governance-lifecycle-history.md` (`REQ-GOV-016`).
 - v1.14 (2027-01-01, session 2f16, `#475`) adds `check-refs-allow`
   waivers (`REQ-GOV-085`) where the `REQ-GOV-087` row, the `doc-refs.ts`
   Design prose and the matching `0040-governance-lifecycle-test-plan.md`
@@ -578,7 +578,8 @@ Concrete text, `--json`, shorthand-fixture and waiver examples live in
   exemption keeps their rows, which name the ID a cleanup replaces, free of
   per-line waivers, and `## Security and privacy` records the residual
   risk. Held rows describe an `RFI` or shorthand cleanup without the token,
-  so `REQ-GOV-088` and `REQ-GOV-094` keep applying. In addition, (i) already-committed
+  so `REQ-GOV-088` and `REQ-GOV-094` keep applying. In addition, (i)
+  already-committed
   `docs/decisions.md` `Decision` and `rationale` cells are exempt strictly from
   superseded/retired/Rejected ID failures (and grandfathered from `REQ-GOV-088`
   `RFI` failures, while keeping nonexistent-ID checks and `REQ-GOV-051`
@@ -986,11 +987,11 @@ Ordered delivery milestones tracked in
 
 Detailed verification tables for v0.0 failing features `F-GOV-003`
 (`REQ-GOV-050`–`053`, `055`, `060`–`065`, `070`, `072`, `074`–`076`, `080`,
-`085`–`092`, `094`), `F-GOV-005` (`REQ-GOV-077`–`079`, `#528`) and
-`F-GOV-006` (`REQ-GOV-095`, `096`, `#525`) and v0.1
-failing feature `F-GOV-004` (`REQ-GOV-100`) — covering
-real-environment CLI/Git tests (`TC-0040-01`) and unit, property, integration
-and negative-control suites (`TC-0040-02`) — live in
+`085`–`092`, `094`), `F-GOV-005` (`REQ-GOV-077`–`079`, `#528`),
+`F-GOV-006` (`REQ-GOV-095`, `096`, `#525`) and v0.1 failing feature
+`F-GOV-004` (`REQ-GOV-100`) — covering real-environment CLI/Git tests
+(`TC-0040-01`) and unit, property, integration and negative-control suites
+(`TC-0040-02`) — live in
 [0040-governance-lifecycle-test-plan.md](../docs/engineering/rfcs/0040-governance-lifecycle-test-plan.md)
 (`#424`, `P8`).
 

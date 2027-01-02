@@ -7,7 +7,7 @@
 ## REF-0000-01
 
 Alternatives of `RFC-0000`, moved from its `## Alternatives` section at
-`v1.10` and extended here for `REQ-GOV-030` to `034`. In-page links now
+`v1.10` and extended here for `REQ-GOV-030` to `035`. In-page links now
 point back into the RFC.
 
 - Inferring acceptance from merge would change the status of proposals
@@ -187,7 +187,8 @@ Guidance of `RFC-0000` on traceability recovery, impact tracing, evidence
 and supplements. At `v1.10` it moved here from the RFC's `## Traceability`,
 `### Impact`, `### Evidence model` and
 `### Companion supplements and version history` sections, unchanged apart
-from link targets; each section keeps a pointer here. The requirement rows
+from link targets; `v1.11` refreshed its superseded citations and `v1.14`
+added the `held` kind note. Each section keeps a pointer here. The requirement rows
 the text describes stay in the RFC.
 
 ### Traceability recovery
@@ -240,7 +241,8 @@ the RFC `Versions:` list with one canonical pointer bullet
 
 Move bulky non-normative material into typed companion supplements under
 `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using this closed six-kind
-taxonomy (`REQ-GOV-017`, `REQ-GOV-018`, `D8326-004`, `D8326-010`, `D8326-014`).
+taxonomy of moved material (`REQ-GOV-017`, `REQ-GOV-018`, `D8326-004`,
+`D8326-010`, `D8326-014`).
 A seventh kind, `held`, is a queue rather than moved material, and follows
 `REQ-GOV-035` and `docs/engineering/reviews/HELD-TEMPLATE.md`:
 

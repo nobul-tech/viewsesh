@@ -187,9 +187,10 @@ case or a temporary-repository command-line test for each of them.
 ## TC-0000-03
 
 Cases and paired negative controls for held files (`REQ-GOV-035`,
-`REQ-GOV-029`, `D2f16-035`, `D2f16-036`). Tests live in
-`tools/repo-check/test/held-files.test.ts` (`audit:reviews`) and
-`tools/md-lint/test/pr-review-held.test.ts` (`ci:doc-review`), in isolated
+`REQ-GOV-029`, `D2f16-035`, `D2f16-036`). The pull request that closes
+`#525` adds the tests in `tools/repo-check/test/held-files.test.ts`
+(`audit:reviews`) and `tools/md-lint/test/pr-review-held.test.ts`
+(`ci:doc-review`). They run in isolated
 temporary repositories with a temporary `HOME` and stripped `GIT_*`, run on
 Apple-silicon macOS, Windows 11 (CRLF checkouts and backslash paths) and
 Ubuntu LTS. `HP` rows are positive cases and `HN` rows are negative

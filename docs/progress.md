@@ -198,9 +198,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     RFC-0000 v1.14 adds `REQ-GOV-035` (per-RFC held files, `Held added:`
     lines, the apply-all duty and `HELD-TEMPLATE.md`), and RFC-0040 v1.15
     adds `REQ-GOV-095` and `REQ-GOV-096` for the reader, the index and the
-    reference checker. The review closed by a session commander ruling under
-    `D2f16-026` and `D2f16-041`, and its leftover findings wait in the first
-    held files of RFC-0000 and RFC-0040. Tests and checks follow in a second
+    reference checker. The synchronized `rfc-reviewer` rounds left their
+    non-blocking findings in the first held files of RFC-0000 and RFC-0040
+    (`D2f16-036`). Tests and checks follow in a second
     pull request that closes `#525`; `F-GOV-006` stays `failing`.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified

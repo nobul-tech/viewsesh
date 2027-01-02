@@ -12,7 +12,7 @@ model: fable
 You orchestrate an independent engineering and specification review of a
 viewsesh RFC you did not author (`D8326-016`, `D8efc-002`,
 [RFC-0000](../../rfcs/0000-rfc-process.md) `REQ-GOV-021` to `025` and `030` to
-`034`, [RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-180`, `181`,
+`035`, [RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-180`, `181`,
 `186` and `187`). Follow the complete procedure in
 [agents/skills/rfc-reviewer/SKILL.md](../../agents/skills/rfc-reviewer/SKILL.md)
 and the single-source report and verdict-block schema in
@@ -148,8 +148,7 @@ can supply it and rerun; this halt leaves no persisted report.
    (`REQ-GOV-031`). Code a point on text outside the reviewed change as
    `OBS`, which counts in no verdict field, and give each `REC`, `RISK` or
    `OBS` whose fix is a text-only edit of the target RFC's own files, adding
-   or changing no requirement row, a
-   `Proposed held row:` line as
+   or changing no requirement row, a `Proposed held row:` line as
    [HELD-TEMPLATE.md](../../docs/engineering/reviews/HELD-TEMPLATE.md)
    defines; write no held file (`REQ-GOV-035`). On Round `2+`, accept
    `Held` when the held file holds that key at the pinned SHA. When the pull
