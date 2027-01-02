@@ -179,30 +179,57 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     narrows. The held launch tests keep `#475` open, and `F-AGT-004` stays
     `failing` on `#544`.
   - [#517](https://github.com/nobul-tech/viewsesh/issues/517) in
-    [#573](https://github.com/nobul-tech/viewsesh/pull/573) (open, held for
-    the commander's merge; squash SHA once merged): RFC-0000 v1.13
-    rewrites the historical `### Index` of its reference supplement
-    (`REF-0000-02`) in the past tense and points to the commands RFC-0040
-    defines or extends in place of the never-built `npm run supersession`.
-    Every requirement ID stays; no feature changes status.
-  - [#552](https://github.com/nobul-tech/viewsesh/issues/552) (PR open, held
-    for the commander's merge; squash SHA once merged): a failed admission
-    read of repository advisories in `ci:pin-bump` now names the pin,
-    endpoint and status in the job summary and exits 1 (`REQ-BLD-278`,
-    `REQ-HRN-071`); `ci:dependency-gate` exits 2 on a later-page HTTP 404
-    (`REQ-BLD-275`, `REQ-BLD-277`), withdraws its "No action is needed"
-    warning for an endpoint it fails on and prints repository list URLs in
-    rejected-value form (`REQ-BLD-270`). No feature changes status.
+    [#573](https://github.com/nobul-tech/viewsesh/pull/573) (squash
+    `47112b73`): RFC-0000 v1.13 rewrites the historical `### Index` of its
+    reference supplement (`REF-0000-02`) in the past tense and points to the
+    commands RFC-0040 defines or extends in place of the never-built
+    `npm run supersession`. Every requirement ID stays; no feature changes
+    status.
+  - [#552](https://github.com/nobul-tech/viewsesh/issues/552) in
+    [#564](https://github.com/nobul-tech/viewsesh/pull/564) (squash
+    `4ada3208`): a failed admission read of repository advisories in
+    `ci:pin-bump` now names the pin, endpoint and status in the job summary
+    and exits 1 (`REQ-BLD-278`, `REQ-HRN-071`); `ci:dependency-gate` exits 2
+    on a later-page HTTP 404 (`REQ-BLD-275`, `REQ-BLD-277`), withdraws its
+    "No action is needed" warning for an endpoint it fails on and prints
+    repository list URLs in rejected-value form (`REQ-BLD-270`). No feature
+    changes status.
+  - [#549](https://github.com/nobul-tech/viewsesh/issues/549) in
+    [#562](https://github.com/nobul-tech/viewsesh/pull/562) (squash
+    `47a49689`): the `pr-ship` skill fetches `main` before
+    `npm run pr:preflight`, under `D2f16-040` and the existing RFC-0016
+    requirements.
+  - [#547](https://github.com/nobul-tech/viewsesh/issues/547) in
+    [#563](https://github.com/nobul-tech/viewsesh/pull/563) (squash
+    `e7bba894`): tests prove the `check:refs` clause and the pinned-commit
+    comparison of RFC-0000 `REQ-GOV-034`; `F-GOV-002` lists them and stays
+    `failing` on the open reviewer clause.
+  - [#548](https://github.com/nobul-tech/viewsesh/issues/548) in
+    [#566](https://github.com/nobul-tech/viewsesh/pull/566) (squash
+    `a11a2167`): `ci:test-integrity` follows renamed test files (RFC-0008
+    `REQ-BLD-045` to `047`); `F-BLD-043` stays `failing` on `#222`, `#303`
+    and `#387`.
+  - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (PR open, held
+    for the commander's merge; squash SHA once merged): `check:refs` and
+    `audit:refs` resolve bare three-digit list continuations and check
+    continuation ranges (RFC-0040 `REQ-GOV-087`), `governance:sync` keeps
+    every continuation successor in `superseded_by` (`REQ-GOV-078`), and the
+    stale citations the new checks found in RFC-0005, RFC-0008, RFC-0014,
+    RFC-0015 and RFC-0016 move to their successors after three
+    `rfc-reviewer` rounds. `#574` and `#575` hold the deferred review items.
 - **Next:**
   - [#424](https://github.com/nobul-tech/viewsesh/issues/424) (v0.0; unified
     governance lifecycle): close its remaining acceptance criteria, now that
     `#485` closed [#454](https://github.com/nobul-tech/viewsesh/issues/454).
-    Sub-issue `#477` below is one of them; the `F-GOV-001` and `F-GOV-004`
-    trackers moved to `#556` and `#557` through `#518`.
-  - [#477](https://github.com/nobul-tech/viewsesh/issues/477) (v0.0; part of
-    `#424`): make `check:refs` and `audit:refs` resolve a bare three-digit
-    number that continues a list after a full requirement ID, a form that
-    currently hides superseded IDs from the checker.
+    Sub-issue `#477` (PR open above) is one of them; the `F-GOV-001` and
+    `F-GOV-004` trackers moved to `#556` and `#557` through `#518`.
+  - [#574](https://github.com/nobul-tech/viewsesh/issues/574) (v0.0; part of
+    `#424`): close the `check:refs` gaps the `#477` reviews found, such as
+    continuations after a version-possessive qualifier and `supersede`
+    fixtures.
+  - [#575](https://github.com/nobul-tech/viewsesh/issues/575) (v0.0): the
+    RFC follow-ups the `#477` reviews deferred, such as named tests for
+    `REQ-BLD-242` and `243` and the `REQ-HRN-245` hard budget.
   - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
     automate throwaway macOS virtual-machine runners under `D1062-010`; its
     first runner job waits on
