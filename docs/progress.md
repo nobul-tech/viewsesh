@@ -178,8 +178,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     RFC-0005 and RFC-0041 supersede the agent-generation rows RFC-0044
     narrows. The held launch tests keep `#475` open, and `F-AGT-004` stays
     `failing` on `#544`.
-  - [#517](https://github.com/nobul-tech/viewsesh/issues/517) (PR open, held
-    for the commander's merge; squash SHA once merged): RFC-0000 v1.13
+  - [#517](https://github.com/nobul-tech/viewsesh/issues/517) in
+    [#573](https://github.com/nobul-tech/viewsesh/pull/573) (open, held for
+    the commander's merge; squash SHA once merged): RFC-0000 v1.13
     rewrites the historical `### Index` of its reference supplement
     (`REF-0000-02`) in the past tense and points to the commands RFC-0040
     defines or extends in place of the never-built `npm run supersession`.
