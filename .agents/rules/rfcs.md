@@ -69,4 +69,5 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   (`FIG-`, `EX-`, `REF-`, `TC-`, `## Versions`), zero `## Sources` H2 and zero
   normative `REQ-*` tables (`REQ-GOV-017`–`019`, `REQ-RDR-013`, `D8326-010`,
   `014`; [supplements](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)).
-  Verdict-block amendments apply all pending held rows (`REQ-GOV-035`).
+  Any amendment applies all pending held rows; queue 1–2-word fixes
+  (`REQ-GOV-035`).

@@ -236,12 +236,13 @@ finding during consolidation:
   unchanged text across re-reviews as `[late-catch]`.
 - Code points on text outside the change as `OBS` and propose held rows for
   text-only `REC`, `RISK` and `OBS` fixes that add or change no requirement
-  row
+  row, one- or two-word wording fixes included
   ([HELD-TEMPLATE.md](../../../docs/engineering/reviews/HELD-TEMPLATE.md),
   `REQ-GOV-035`).
-- On a pull request that moves held rows into an applied file, check each
-  moved row's `Change` against the diff and record a change the diff lacks
-  as a finding.
+- A pull request that changes the RFC, mechanical or not, moves every row
+  held at `<mergeBase>` into an applied file; check each moved row's
+  `Change` against the diff and record a change the diff lacks, or a
+  pending row left behind, as a finding.
 
 ## Convergence loop and Disposition Ledger (`D8326-016`)
 

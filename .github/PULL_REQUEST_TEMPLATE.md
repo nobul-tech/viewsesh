@@ -73,8 +73,9 @@ RFC this PR changes, from independent agents/prompts/rfc-reviewer.md runs of
 one round, whose REPORT: names one committed report per changed RFC.
 Purely mechanical edits to an existing RFC (zero - Status: or | REQ-* | row
 edits) may record "EXEMPT: mechanical — <reason>" (at least 5 non-placeholder
-characters). Or "N/A". A PR that adds held rows (RFC-0000 REQ-GOV-035) names
-them after a blank line, one line per RFC:
+characters). Or "N/A". A PR that amends an RFC, mechanical or not, applies
+and moves every pending held row (RFC-0000 REQ-GOV-035); one that adds held
+rows names them after a blank line, one line per RFC:
 "Held added: RFC-<NNNN>: <key>; <key>". -->
 
 ## AI assistance

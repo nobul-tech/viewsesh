@@ -90,8 +90,8 @@ point back into the RFC.
   `Held cleared:` line, a 90-day ageing warning and versioned applied-file
   names: issues-only and deferral leave wording fixes where the next RFC
   author does not look, and the commander rejected per-row clearing, ageing
-  and version numbers. Drawback: every amendment of an RFC that needs a
-  verdict block carries its whole queue, and the 12-row cap sends the rest
+  and version numbers. Drawback: every amendment of an RFC, mechanical or
+  not, carries its whole queue, and the 12-row cap sends the rest
   to issues. Reversal trigger, owned by the session commander: if the round
   reports of more than 4 of the last 20 such amendments merged to `main`
   record a moved row whose change the reviewer found missing, reopen the

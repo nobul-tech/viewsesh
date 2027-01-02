@@ -18,9 +18,8 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under `RFC-0016`.
    `Scope:`) and `## Environment evidence` on harness/hook/workflow paths
    (`REQ-DLV-001`, `002`, `006`, `008`, `081`, `D65ce-038`).
 2. **Verify.** Run `npm run agents:sync` after `agents/` edits and commit.
-   Run [`verify`](../verify/SKILL.md) and
-   `npm run guard -- --range origin/main..HEAD`.
-3. **Run reviews.** Run independently, from `agents/prompts/`:
+   Run skill `verify` and `npm run guard -- --range origin/main..HEAD`.
+3. **Run reviews.** Run independently (`agents/prompts/`):
    `doc-reviewer.md` per changed non-generated `.md`,
    `compliance-verifier.md` on governed paths/RFC code, and
    `code-reviewer.md` on code or `agents/` (`REQ-PRC-009`, `010`, `026`).
@@ -28,9 +27,10 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under `RFC-0016`.
    `profiles/code-reviewer.md`.
 4. **Record verdicts.** List `- <path>: pass`/`fixed` in `## Doc review`,
    paste compliance blocks in `## Compliance review`, record code review before
-   opening (`REQ-DLV-003`–`007`, `D65ce-022`). Name added held rows on
-   `Held added:` under `## RFC review` and, until `#525` closes, check each
-   against `docs/engineering/reviews/HELD-TEMPLATE.md` by hand
+   opening (`REQ-DLV-003`–`007`, `D65ce-022`). RFC edits apply and move all
+   `<mergeBase>` held rows; list added rows on `Held added:` in
+   `## RFC review`. Until `#525` closes, hand-check added rows, applied
+   files, new or changed held files and moves against `HELD-TEMPLATE.md`
    (`REQ-GOV-035`).
 5. **Pre-flight.** Run `git fetch origin main` (if it moved, update per
    `D2f16-040` and rerun step 2), then
@@ -70,5 +70,5 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under `RFC-0016`.
 
 ## Completion criteria
 
-- Merged, `attest check-commit` exits 0, post-merge `ci.yml` is green, and the
-  worktree is retired (RFC-0016 definition of done).
+- Merged, `attest check-commit` exits 0, post-merge `ci.yml` green, worktree
+  retired (RFC-0016 definition of done).

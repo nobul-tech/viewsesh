@@ -43,7 +43,7 @@ invariants:
     rule: "Tag each requirement [example] or [property], add [environment] for external subjects (RFC-0000, Proof tags), and pair each new or amended failure clause with a concrete negative control in -test-plan.md or inline Test plan (REQ-GOV-029)."
     check: review
   - id: RFC-9
-    rule: "Keep companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), listed under `## Supplements` with the three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014); per-RFC held files follow REQ-GOV-035 and HELD-TEMPLATE.md: an amendment that needs a verdict block applies and moves every pending row, and a pull request names each row it adds on a Held added: line (D2f16-035)."
+    rule: "Keep companion supplements under `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` within the six closed kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`, `test-plan`), listed under `## Supplements` with the three-line non-normative header, permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014); per-RFC held files follow REQ-GOV-035 and HELD-TEMPLATE.md: every amendment of the RFC, mechanical or not, applies and moves every pending row, a one- or two-word wording fix goes to the held queue instead of its own pull request, and a pull request names each row it adds on a Held added: line (D2f16-035)."
     check: review
 ---
 
@@ -110,4 +110,5 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   (`FIG-`, `EX-`, `REF-`, `TC-`, `## Versions`), zero `## Sources` H2 and zero
   normative `REQ-*` tables (`REQ-GOV-017`–`019`, `REQ-RDR-013`, `D8326-010`,
   `014`; [supplements](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)).
-  Verdict-block amendments apply all pending held rows (`REQ-GOV-035`).
+  Any amendment applies all pending held rows; queue 1–2-word fixes
+  (`REQ-GOV-035`).

@@ -113,8 +113,9 @@ lists them, lifting its "`rfc-reader.ts` unchanged" clause) and `P16`
   v0.0/v0.1. Persist `rfc-reviewer` runs in
   `docs/engineering/reviews/rfcs/` (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent
   types write, caller commits/pushes, #426); queue accepted text-only
-  findings in per-RFC held files that the next verdict-block amendment
-  applies whole (`rfc-reader.ts` lists them, #525); commit new `D*`
+  findings and 1–2-word fixes in per-RFC held files that the next
+  amendment, mechanical or not, applies whole (`rfc-reader.ts` lists
+  them, #525); commit new `D*`
   pre-review; sequence bootstrap (#431) -> #424+#425 -> #426 ->
   RFC-0039 + remaining Proposed RFCs ([RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS preferred.

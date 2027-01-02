@@ -75,7 +75,7 @@ supplement or a renamed RFC, leave committed rows valid; the amending
 author judges each row when applying it. A finding that needs code, tests,
 a requirement row or a file outside its RFC goes to an issue and gets no
 row. A held `RISK` has the session commander as its owner and the next
-amendment of the RFC that needs a verdict block as its trigger.
+amendment of the RFC as its trigger.
 
 ## Who adds rows
 
@@ -84,7 +84,8 @@ an item, adds rows after the round or decision is committed. Reviewers
 propose rows inside a finding entry with one line,
 `Proposed held row: <Location> | <Change>`, and write no held file. At 12
 rows the calling session sends further findings to an issue or applies the
-queue by amending the RFC with a verdict block.
+queue by amending the RFC. Queue a one- or two-word wording fix as a row
+rather than opening a pull request for it.
 
 ## Pull request line
 
@@ -104,11 +105,13 @@ request does not add.
 
 ## Applying the queue
 
-When the held file holds rows at `<mergeBase>`, a pull request that amends
-`rfcs/<NNNN>-<slug>.md` with a verdict block applies every one of them,
+When the held file holds rows at `<mergeBase>`, a pull request that
+changes, renames or deletes `rfcs/<NNNN>-<slug>.md`, mechanical edits
+included, applies every one of them,
 checking each `Change` against its cited finding, then moves them into a
 new applied file. The held file keeps only the rows the same pull request
 names on `Held added:`, under the RFC's slug at `<head>`, and is deleted
 when it keeps none; a pull request that deletes the RFC keeps none. The
-applied file stays as committed, as a review report does. A mechanical
-edit leaves the held file as it is.
+applied file stays as committed, as a review report does. When the applied
+rows edit a normative section of the RFC, the pull request records a
+verdict block under RFC-0000 `REQ-GOV-025`.

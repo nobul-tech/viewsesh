@@ -50,7 +50,7 @@ version, written with the decision rows.
 | Who adds a row | The calling session of a review, or the author of a decision that queues an item; reviewers propose rows with a `Proposed held row:` line |
 | Evidence | The key resolves to a finding of the row's code on the same RFC in a committed report, or to an active decision row naming the RFC |
 | Naming added rows | A `Held added: RFC-<NNNN>: <key>; <key>` line under `## RFC review` |
-| Applying | The next amendment that needs a verdict block applies every row held at its merge base and moves them to `docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md`; no other pull request removes or changes a row; mechanical edits leave rows pending |
+| Applying | The next amendment of the RFC, mechanical or not, applies every row held at its merge base and moves them to `docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md`; no other pull request removes or changes a row; one- or two-word wording fixes go to the queue instead of their own pull request |
 | Cap | 12 rows per RFC; further findings go to an issue |
 | Ageing | None (`D2f16-035`) |
 | Code or tests | An issue, with no held row beside it (`P16`) |

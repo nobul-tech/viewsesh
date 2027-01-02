@@ -22,8 +22,9 @@ audits to [compliance-verifier.md](compliance-verifier.md) and code/test
 review (`REQ-PRC-010`, `REQ-PRC-134`) to [code-reviewer.md](code-reviewer.md).
 
 v2.9 (2027-01-01, `#525`): adds the `OBS` code, the `Proposed held row:`
-line, the `Held` disposition of `REQ-GOV-035` and the check of moved held
-rows against the diff to consolidation.
+line (one- or two-word wording fixes included), the `Held` disposition of
+`REQ-GOV-035` and the check that a pull request changing the RFC moves
+every pending row, each against the diff, to consolidation.
 v2.8 (2027-01-01, `#475`): cites `REQ-HRN-186` and `REQ-HRN-187` in place of
 superseded `REQ-HRN-179` and `183`, names `agent:rfc-writer` and names the
 context profile this definition already holds instead of linking it.
@@ -146,11 +147,13 @@ can supply it and rerun; this halt leaves no persisted report.
    `OBS` whose fix is a text-only edit of the target RFC's own files, adding
    or changing no requirement row, a `Proposed held row:` line as
    [HELD-TEMPLATE.md](../../docs/engineering/reviews/HELD-TEMPLATE.md)
-   defines; write no held file (`REQ-GOV-035`). On Round `2+`, accept
-   `Held` when the held file holds that key at the pinned SHA. When the pull
-   request moves held rows into an applied file, check each moved row's
-   `Change` against the diff and record a change the diff lacks as a finding
-   on that row's `Location`.
+   defines, one- or two-word wording fixes included; write no held file
+   (`REQ-GOV-035`). On Round `2+`, accept `Held` when the held file holds
+   that key at the pinned SHA. A pull request that changes the RFC,
+   mechanical or not, moves every row held at `<mergeBase>` into an
+   applied file: check each moved row's `Change` against the diff and
+   record a change the diff lacks, or a pending row left behind, as a
+   finding on that row's `Location`.
 4. **Audit Round `2+` Disposition Ledger and deadlock breaker (`REQ-GOV-023`,
    `024`):** On Round `2+`, dispatch targeted verification subagents for passes
    with open or modified findings, verify every `Fixed` blocker directly on
