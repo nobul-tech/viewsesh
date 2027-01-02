@@ -751,9 +751,10 @@ number over all of them (`REQ-GOV-033`).
   risk; the first report that differs from the text its reviewer handed
   back is the trigger for a content-hash recheck before staging.
 - **Reviewer profile room (residual risk):** `rfc-reviewer` reads this RFC,
-  its skill and `RRR-TEMPLATE.md` in full. At v1.14 that set is over its
-  soft `RFC-0005` `REQ-HRN-294` budget beside the largest RFC, `RFC-0008`,
-  and the overflow row of `docs/engineering/context-profiles.md` records it
+  its skill and `RRR-TEMPLATE.md` in full. At v1.14 that set is about 9,100
+  characters over its soft `RFC-0005` `REQ-HRN-294` budget beside the
+  largest RFC, `RFC-0008`, and the overflow row of
+  `docs/engineering/context-profiles.md` records the current figure
   (`D2f16-048`): the trigger has fired. The session commander owns the
   risk; the answer is moving non-normative text of this RFC or `RFC-0008`
   into supplements until `npm run agents:sync` reports no `rfc-reviewer`
