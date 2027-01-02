@@ -6,7 +6,7 @@ Canonical single-source layout for an RFC's held file and its applied record
 file. `tools/repo-check/src/review-reports.ts` (`npm run audit:reviews`)
 checks held and applied files against it, and
 `tools/md-lint/src/pr-review-check.ts` (`npm run ci:doc-review`) checks the
-pull request line.
+pull request line; under `--range` both read this file from `<mergeBase>`.
 
 ## Held file
 
@@ -26,25 +26,49 @@ holds exactly this layout:
 | <key> | <REC, RISK or OBS> | <path>[#<anchor>] | <one-line text edit> |
 ```
 
+`<Title>` is the RFC's title from its `# RFC-<NNNN>: <Title>` heading.
+
+## Applied file
+
+The amendment that applies the queue moves its rows, unchanged, into
+`docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md`
+with this header, whose link climbs one directory more:
+
+```markdown
+# RFC-<NNNN> Held applied: <Title>
+
+- Supplement to: [RFC-<NNNN>](../../../../rfcs/<NNNN>-<slug>.md)
+- Normative status: Non-normative record of findings applied by the change that moved them
+
+| Key | Code | Location | Change |
+| --- | --- | --- | --- |
+```
+
+The date is the UTC date of the move. When that path already holds a file,
+the name adds the UTC time as `-<HH>-<MM>`; when that path holds a file too,
+the author waits for the next minute.
+
 ## Row fields
 
 | Field | Rule |
 | --- | --- |
-| `Key` | `<report stem> <finding ID>` for a finding in a committed report under `docs/engineering/reviews/rfcs/`, where the stem is the report's file name without `.md`, or `<D*> <n>` for the n-th item a `docs/decisions.md` row queued; unique within the file |
-| `Code` | `REC`, `RISK` or `OBS`: the code inside a report finding ID, or the code the decision gives its item |
-| `Location` | One file of the RFC, `rfcs/<NNNN>-<slug>.md` or `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` other than the held file, with an optional `#<heading anchor>` |
-| `Change` | One line of at most 200 characters stating the text edit |
+| `Key` | `<report stem> <finding ID>`: the file name, without `.md`, of a committed report on the same RFC under `docs/engineering/reviews/rfcs/`, and the ID of a finding in it. Or `<D*> RFC-<NNNN>`: an active `docs/decisions.md` row whose `Decision` cell names `RFC-<NNNN>`, the held file's RFC. Unique within the file |
+| `Code` | `REC`, `RISK` or `OBS`, equal to the code inside the finding ID; a decision key takes `REC` |
+| `Location` | One existing file of the RFC, `rfcs/<NNNN>-<slug>.md` or `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with `<kind>` one of the six listed supplement kinds, with an optional `#<heading anchor>` |
+| `Change` | One line of at most 200 characters stating a text edit, written with permanent identifiers only and `P11`-clean; it describes the edit in its own words rather than quoting the RFC |
 
-A finding that needs code, tests or a file outside its RFC goes to an issue
-and gets no row.
+A finding that needs code, tests, a requirement row or a file outside its
+RFC goes to an issue and gets no row. A held `RISK` has the session
+commander as its owner and the next amendment of the RFC as its trigger.
 
 ## Who adds rows
 
 The calling session of a review, or the author of the decision that queues
 an item, adds rows after the round or decision is committed. Reviewers
-propose rows in their findings and write no held file. At 12 rows the
-calling session sends further findings to an issue or applies the queue by
-amending the RFC.
+propose rows inside a finding entry with one line,
+`Proposed held row: <Location> | <Change>`, and write no held file. At 12
+rows the calling session sends further findings to an issue or applies the
+queue by amending the RFC.
 
 ## Pull request line
 
@@ -58,11 +82,10 @@ Held added: RFC-<NNNN>: <key>; <key>
 
 ## Applying the queue
 
-A pull request that changes `rfcs/<NNNN>-<slug>.md` applies every row its
-held file holds at `<mergeBase>`, then moves those rows, unchanged and in
-the layout above, to
-`docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md`,
-dated with the UTC date of the move. When that path already holds a file,
-the new file adds the UTC time as `-<HH>-<MM>`. The held file keeps only the
-rows the same pull request names on `Held added:`, and is deleted when it
-keeps none. The applied file stays as committed, as a review report does.
+A pull request that amends `rfcs/<NNNN>-<slug>.md` with a verdict block
+applies every row its held file holds at `<mergeBase>`, checking each
+`Change` against its cited finding, then moves those rows into a new applied
+file. The held file keeps only the rows the same pull request names on
+`Held added:`, and is deleted when it keeps none. The applied file stays as
+committed, as a review report does. A mechanical edit leaves the held file
+as it is.

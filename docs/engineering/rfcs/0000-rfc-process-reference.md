@@ -85,6 +85,16 @@ point back into the RFC.
   requests merged to `main` superseded their own pre-review decision row
   (counted in `docs/decisions.md`), reopen the ordering in
   `## Unresolved questions`.
+- `REQ-GOV-035` held files (`D2f16-035`) vs. issues only, deferral to
+  `## Unresolved questions`, clearing one row per pull request with a
+  `Held cleared:` line, a 90-day ageing warning and versioned applied-file
+  names: issues-only and deferral leave wording fixes where the next RFC
+  author does not look, and the commander rejected per-row clearing, ageing
+  and version numbers. Drawback: every amendment of an RFC carries its whole
+  queue, and the 12-row cap sends the rest to issues. Reversal trigger, owned
+  by the session commander: if more than 4 of the last 20 RFC amendments
+  merged to `main` moved held rows unapplied or were split to keep their
+  queue small, reopen the rule in `## Unresolved questions`.
 
 ## REF-0000-02
 
@@ -229,7 +239,9 @@ the RFC `Versions:` list with one canonical pointer bullet
 
 Move bulky non-normative material into typed companion supplements under
 `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` using this closed six-kind
-taxonomy (`REQ-GOV-017`, `REQ-GOV-018`, `D8326-004`, `D8326-010`, `D8326-014`):
+taxonomy (`REQ-GOV-017`, `REQ-GOV-018`, `D8326-004`, `D8326-010`, `D8326-014`).
+A seventh kind, `held`, is a queue rather than moved material, and follows
+`REQ-GOV-035` and `docs/engineering/reviews/HELD-TEMPLATE.md`:
 
 | Kind | Permanent H2 prefix | Contents |
 | --- | --- | --- |

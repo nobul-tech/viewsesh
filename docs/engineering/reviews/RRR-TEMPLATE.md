@@ -31,6 +31,8 @@ Repair in place only the current round's uncommitted reports, within the two
 edits step 4 of the [workflow](#persistence-and-validation-workflow) allows,
 and leave committed and earlier-round reports as committed
 ([RFC-0000](../../../rfcs/0000-rfc-process.md#report-immutability)).
+`rfcs/` also holds applied held files, named and checked as
+[HELD-TEMPLATE.md](HELD-TEMPLATE.md) states (`REQ-GOV-035`).
 
 ## Non-normative header and boundaries
 
@@ -183,12 +185,13 @@ edits to existing RFCs may instead record a single
 ## Four-code finding format
 
 Assign every consolidated finding a stable origin ID
-`R<origin-round>-<OBJ|COR|RISK|REC>-<NN>` using `01`-based per-category
-numbering (`R1-OBJ-01`, `R1-COR-01`, `R1-RISK-01`, `R1-REC-01`), retaining
-that origin ID verbatim across follow-up rounds while open (`REQ-GOV-022`):
+`R<origin-round>-<OBJ|COR|RISK|REC|OBS>-<NN>` using `01`-based per-category
+numbering (`R1-OBJ-01`, `R1-COR-01`, `R1-RISK-01`, `R1-REC-01`,
+`R1-OBS-01`), retaining that origin ID verbatim across follow-up rounds
+while open (`REQ-GOV-022`; `REQ-GOV-035` adds `OBS`):
 
 ```text
-[R<origin-round>-<OBJ|COR|RISK|REC>-<NN>] Pass <0..4> | <file>:<line or section> | Authority: <D*/P*/REQ-*/engineering>
+[R<origin-round>-<OBJ|COR|RISK|REC|OBS>-<NN>] Pass <0..4> | <file>:<line or section> | Authority: <D*/P*/REQ-*/engineering>
 Finding: <[ambiguity] | [ears] | [late-catch] prefix when applicable> <concrete defect, risk or recommendation>
 Evidence: <exact line, arithmetic or contradiction>
 Resolution condition: <observable condition that closes this item>
@@ -200,15 +203,14 @@ Resolution condition: <observable condition that closes this item>
 | `Correction` | `COR` | Blocking | `Fixed` in RFC text (factual, EARS, citation, ID or arithmetic error) |
 | `Risk` | `RISK` | Mandatory disposition | `Fixed` with mitigation, or `Residual risk recorded` with owner and revisit trigger |
 | `Recommendation` | `REC` | Mandatory disposition | `Fixed`, `Adopted`, `Answered` with written technical rationale (noting viable pivots in `## Alternatives`), or `Deferred` to a tracked `#NNN` issue or `## Unresolved questions` bullet |
-| `Observation` | `OBS` | Non-blocking, counted in no verdict field | `Fixed`, `Answered`, or `Deferred` to a tracked `#NNN` issue |
+| `Observation` | `OBS` | Non-blocking, on text outside the reviewed change, counted in no verdict field | `Fixed`, `Answered`, or `Deferred` to a tracked `#NNN` issue |
 
 A finding of any class that a `REQ-GOV-023` ruling settles may instead be
 `Ruled`, citing the ruling's `D*` ID (`D2f16-023`). A `RISK`, `REC` or `OBS`
 whose fix is a text-only edit of its RFC's own files may instead be `Held`
-in the RFC's held file
-([HELD-TEMPLATE.md](HELD-TEMPLATE.md), `REQ-GOV-035`), which counts it as
-resolved in `RISKS:` and `RECOMMENDATIONS:` (`D2f16-036`); `OBS` uses the
-origin-ID form above with code `OBS` (`R1-OBS-01`).
+in the RFC's held file ([HELD-TEMPLATE.md](HELD-TEMPLATE.md),
+`REQ-GOV-035`). A held `RISK` or `REC` counts as resolved in `RISKS:` or
+`RECOMMENDATIONS:` (`D2f16-036`); an `OBS` stays uncounted.
 
 ## Disposition Ledger schema
 

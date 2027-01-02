@@ -5,10 +5,10 @@ Standalone constitution for every viewsesh change. See
 [AGENTS.md](../AGENTS.md). Personal style stays in user instructions; P19
 resolves conflicts.
 
-v1.73 (2027-01-01, `#528`) makes the `P17` research summary and `P22` RFC
-summary caps soft (`D2f16-048`: overflow tracked, caps not raised), cites
-`REQ-GOV-077` for superseded `REQ-GOV-071` and keeps the `REQ-HRN-276` cap
-hard. See [version history](design-principles-history.md) through v1.72.
+v1.74 (2027-01-01, `#525`) adds per-RFC held files to `P12` (reader lists
+them) and `P16` (narrow exception to the one issue queue) under
+`D2f16-035`. See [version history](design-principles-history.md) through
+v1.73.
 
 ## Product
 
@@ -112,7 +112,9 @@ hard. See [version history](design-principles-history.md) through v1.72.
   (`REQ-HOK-600`–`649`, #425); schedule high-leverage `agents/skills/` for
   v0.0/v0.1. Persist `rfc-reviewer` runs in
   `docs/engineering/reviews/rfcs/` (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent
-  types write, caller commits/pushes, `rfc-reader.ts` unchanged, #426); commit
+  types write, caller commits/pushes, #426); queue accepted text-only
+  findings in per-RFC held files that the next amendment applies whole
+  (`rfc-reader.ts` lists them, #525); commit
   new `D*` pre-review; sequence bootstrap (#431) -> #424+#425 -> #426 ->
   RFC-0039 + remaining Proposed RFCs ([RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS preferred.
@@ -183,7 +185,8 @@ hard. See [version history](design-principles-history.md) through v1.72.
   lock + file-only bug rule ended. Update progress per turn (linked PRs, squash
   SHAs, 1–2 sentence overviews); rotate older entries to
   `docs/progress-history/YYYY-MM.md` (#241, v0.0), keeping 3 inline. One GitHub
-  issue queue with milestones; cite open items by number + 1–3 sentence summary
+  issue queue with milestones (exception: RFC held files, <= 12 text-only
+  rows, #525); cite open items by number + 1–3 sentence summary
   in progress/plans; retire `.aitools/channel/handoffs/`. Repo decisions/RFCs
   override aitools/superpowers. v0.0 first-class: Claude Code, Cursor agent CLI
   2.x, Antigravity App/`agy`, Codex, OpenCode (`opencode`, #431, RFC-0039; v0.2

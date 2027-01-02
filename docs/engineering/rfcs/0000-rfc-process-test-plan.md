@@ -187,41 +187,55 @@ case or a temporary-repository command-line test for each of them.
 ## TC-0000-03
 
 Cases and paired negative controls for held files (`REQ-GOV-035`,
-`REQ-GOV-029`, `D2f16-035`). Tests live in
+`REQ-GOV-029`, `D2f16-035`, `D2f16-036`). Tests live in
 `tools/repo-check/test/held-files.test.ts` (`audit:reviews`) and
 `tools/md-lint/test/pr-review-held.test.ts` (`ci:doc-review`), in isolated
-temporary repositories with a temporary `HOME` and stripped `GIT_*`. Every
-exit `1` prints `P11`-sanitized `Found:`, `Fix:` and `Retest:` lines naming
-the file, the key and the defect. The fixture RFC is
-`rfcs/0099-sample.md`; its held file is
+temporary repositories with a temporary `HOME` and stripped `GIT_*`, run on
+Apple-silicon macOS, Windows 11 (CRLF checkouts and backslash paths) and
+Ubuntu LTS. `HP` rows are positive cases and `HN` rows are negative
+controls. Every `HN` exit `1` prints `P11`-sanitized `Found:`, `Fix:` and
+`Retest:` lines naming the file and the key, or a `Held added:` entry by
+index and RFC number, and passes once the input is repaired. The fixture
+RFC is `rfcs/0099-sample.md`; its held file is
 `docs/engineering/rfcs/0099-sample-held.md`.
 
 ### Held and applied files (`npm run audit:reviews`)
 
 | Case | Input | Expected observation | Proves |
 | --- | --- | --- | --- |
-| P1 | A held file with three rows keyed to `R2-REC-01` and `R3-OBS-01` of a committed report and to a `D*` row present in `docs/decisions.md`, each `Location` a file of the fixture RFC | Exit `0` | REQ-GOV-035 |
-| P2 | An applied file `docs/engineering/reviews/rfcs/0099-sample-held-applied-2027-01-01.md` holding two valid rows | Exit `0` | REQ-GOV-035 |
-| N1 | A row whose code is `COR`, or whose key names an `OBJ` finding | Exit `1` naming the key and "blocking finding" | REQ-GOV-035 |
-| N2 | 13 rows | Exit `1` naming the 12-row cap | REQ-GOV-035 |
-| N3 | A header and a table with no rows | Exit `1` naming "empty held file" and directing its deletion | REQ-GOV-035 |
-| N4 | A key naming a report absent from `docs/engineering/reviews/rfcs/`, a finding ID the report lacks, a `D*` ID absent from `docs/decisions.md`, or the same key on two rows | Exit `1` naming the unresolved or repeated key | REQ-GOV-035 |
-| N5 | A `Location` of `tools/repo-check/src/doc-refs.ts`, or of another RFC's file | Exit `1` naming the location and directing an issue | REQ-GOV-035 |
-| N6 | A held file missing its `- Supplement to:` line, with a table header other than the template's, or named `0098-other-held.md` with no `rfcs/0098-*.md` | Exit `1` naming the line or file | REQ-GOV-035 |
-| N7 | An applied file named `0099-sample-held-applied-2027-13-01.md`, or holding a row with code `COR` | Exit `1` naming the filename or key | REQ-GOV-035 |
+| HP1 | A held file with three rows keyed to `R2-REC-01` and `R3-OBS-01` of a committed report on the fixture RFC and to a decision key for an active decision row naming the fixture RFC, each `Location` an existing file of the fixture RFC | Exit `0` | REQ-GOV-035 |
+| HP2 | An applied file `docs/engineering/reviews/rfcs/0099-sample-held-applied-2027-01-01.md` with the applied header and two valid rows, and another ending `-2027-01-01-10-15.md` | Exit `0`; `check:refs` exits `0` on both | REQ-GOV-035 |
+| HN1 | A row with code `COR`; a key naming `R1-COR-01` with code `REC`; a key naming `R1-RISK-01` with code `OBS` | Exit `1` naming the key and "blocking finding" or "code differs from its key" | REQ-GOV-035 |
+| HN2 | 13 rows | Exit `1` naming the 12-row cap | REQ-GOV-035 |
+| HN3 | A header and a table with no rows | Exit `1` naming "empty held file" and directing its deletion | REQ-GOV-035 |
+| HN4 | A key naming an absent report, a report on another RFC, a finding ID the report lacks, a `D*` row absent, superseded or not naming the RFC, a malformed decision key, or the same key on two rows | Exit `1` naming the unresolved or repeated key | REQ-GOV-035 |
+| HN5 | A `Location` of `tools/repo-check/src/doc-refs.ts`, another RFC's file, the held file itself, a missing file, or a supplement of an unlisted kind | Exit `1` naming the location and directing an issue or a repair | REQ-GOV-035 |
+| HN6 | A held file missing its `- Supplement to:` line, with a wrong H1 or status line, an H2 heading, a table header other than the template's, or named `0098-other-held.md` with no `rfcs/0098-*.md` | Exit `1` naming the line or file | REQ-GOV-035 |
+| HN7 | An applied file named `0099-sample-held-applied-2027-13-01.md` or `-2027-01-01-25-00.md`, carrying the held header, or holding a row with code `COR` | Exit `1` naming the filename, header line or key | REQ-GOV-035 |
+| HN8 | A `Change` of 201 characters, a `\|` cell that unescapes past 200 characters, or a cell holding a bidi or zero-width character | Exit `1` naming the key and the bound | REQ-GOV-035 |
+| HN9 | A held file that is a symbolic link, resolves outside the repository, or holds 1,048,577 bytes | Exit `1` naming the file and the bound | REQ-GOV-035 |
 
 ### Pull request gate (`npm run ci:doc-review -- --range`)
 
 | Case | Input | Expected observation | Proves |
 | --- | --- | --- | --- |
-| P3 | The pull request adds two rows and its `## RFC review` names both keys on `Held added:` | Exit `0` | REQ-GOV-035 |
-| P4 | `<mergeBase>` holds a held file with two rows; the pull request changes `rfcs/0099-sample.md`, deletes the held file and adds an applied file holding exactly those two rows | Exit `0` | REQ-GOV-035 |
-| P5 | As P4, and the pull request also adds one row it names on `Held added:`, which stays in the held file | Exit `0` | REQ-GOV-035 |
-| N8 | The pull request adds a row that no `Held added:` line names | Exit `1` naming the key and directing a `Held added:` line | REQ-GOV-035 |
-| N9 | The pull request changes `rfcs/0099-sample.md` and leaves a `<mergeBase>` row in the held file | Exit `1` naming the key and directing that every pending row be applied and moved | REQ-GOV-035 |
-| N10 | As P4, but the applied file omits one row, changes a row's text, or is absent | Exit `1` naming the missing or changed key | REQ-GOV-035 |
+| HP3 | The pull request adds two rows, changes no RFC file and names both keys on `Held added:` after a blank line under `## RFC review`, whose `N/A` stays | Exit `0`; no ignored-block output | REQ-GOV-035 |
+| HP4 | `<mergeBase>` holds a held file with two rows; the pull request amends `rfcs/0099-sample.md` with a passing verdict block, deletes the held file and adds an applied file holding exactly those two rows | Exit `0` | REQ-GOV-035 |
+| HP5 | As HP4, and the pull request also adds one row it names on `Held added:`, which stays in the held file | Exit `0` | REQ-GOV-035 |
+| HP6 | `<mergeBase>` holds a held file; the pull request makes a mechanical edit of `rfcs/0099-sample.md` under `EXEMPT: mechanical` and leaves the held file unchanged | Exit `0` | REQ-GOV-035 |
+| HP7 | As HP3, opened by a bot author | The held check runs and exits `0` | REQ-GOV-035 |
+| HN10 | The pull request adds a row that no `Held added:` line names, as a person's or a bot's pull request | Exit `1` naming the key and directing a `Held added:` line | REQ-GOV-035 |
+| HN11 | The pull request amends `rfcs/0099-sample.md` with a verdict block and leaves a `<mergeBase>` row in the held file | Exit `1` naming the key and directing that every pending row be applied and moved | REQ-GOV-035 |
+| HN12 | As HP4, but the applied file omits one row, changes a row's text, or is absent | Exit `1` naming the missing or changed key | REQ-GOV-035 |
+| HN13 | With no RFC file changed: one `<mergeBase>` row deleted while a supplement changes, one `Change` cell edited, or the held file deleted | Exit `1` naming the key or file and directing its restoration | REQ-GOV-035 |
+| HN14 | 65 `Held added:` entries, or an entry of 201 characters holding a home path and an email address | Exit `1` citing the entry by index and RFC number; the output holds neither the path nor the address | REQ-GOV-035 |
 
-An applied file stays as committed under the rules of
+`REQ-GOV-035` is `[example] [environment]`: HP3 and HN10 run
+`npm run ci:doc-review` in the `pr.yml` run of a real pull request that adds
+held rows, whose run is the `environment:` evidence; the first such pull
+request is the one that seeds the held files of `#525`.
+
+An applied file stays as committed under
 [Report immutability](../../../rfcs/0000-rfc-process.md#report-immutability),
-which the calling session applies; no check detects an edit to one, as for
-reports.
+which the calling session applies; the held-queue integrity residual risk
+of `RFC-0000` covers an edit that no check detects.
