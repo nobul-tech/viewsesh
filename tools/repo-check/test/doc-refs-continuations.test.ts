@@ -939,3 +939,77 @@ test('REQ-GOV-087 property: >= 100 seeded continuation-range citations flag the 
     }
   });
 });
+
+// ============================================================================
+// REQ-GOV-087: Fix names every active successor recorded in a Superseded by clause with bare continuations
+// ============================================================================
+
+// Synthetic rows: four active successors, a row superseded by all four written as a continuation list, a backticked
+// Oxford-comma variant naming three, and a single-successor row as the negative control. Range tails in a Superseded
+// by clause are left out: RFC-0040 Design "Governance index schema" defines `superseded_by` as the direct successor
+// IDs of the leading clause and does not make range interiors or ends direct successors.
+const MULTI_SUCCESSOR_ROWS: readonly string[] = [
+  '| REQ-BLD-065 | Superseded by REQ-BLD-117, 118, 124 and 125 (`D1062-001`). [example] | v0.0 |',
+  '| REQ-BLD-066 | Superseded by REQ-BLD-117 (`D1062-001`). [example] | v0.0 |',
+  '| REQ-BLD-067 | Superseded by `REQ-BLD-117`, `118`, and `124` (`D1062-001`). [example] | v0.0 |',
+  ...[117, 118, 124, 125].map((n) => `| REQ-BLD-${pad3(n)} | Active synthetic successor obligation ${n} (\`D7141-001\`). [example] | v0.0 |`),
+];
+
+function multiSuccessorTree(docs: Tree): Tree {
+  const rows = [...bldRows(), ...MULTI_SUCCESSOR_ROWS].sort((a, b) => a.slice(0, 15).localeCompare(b.slice(0, 15)));
+  return makeTree({ 'rfcs/0008-repository-build-release.md': makeRfc('0008', 'Repository build and release', rows), ...docs });
+}
+
+/** The requirement IDs a Found or Fix text names, other than the cited token itself, sorted. */
+function namedReqIds(text: string, token: string): string[] {
+  return [...new Set([...text.matchAll(/\bREQ-[A-Z]+-\d{3}\b/g)].map((m) => m[0]).filter((id) => id !== token))].sort();
+}
+
+test('REQ-GOV-087 names every active continuation successor of a superseded requirement in Found and Fix', (t: TestContext) => {
+  const file = 'docs/engineering/multi-successor.md';
+  const content = ['# Multi-successor citations', '', 'The floor job follows REQ-BLD-065 here.', '', 'The backticked list follows REQ-BLD-067 here.', ''].join(
+    '\n',
+  );
+  const activeFile = 'docs/engineering/multi-successor-actives.md';
+  const root = fixtureRepo(
+    t,
+    multiSuccessorTree({
+      [file]: content,
+      [activeFile]: '# Active successors\n\nCites REQ-BLD-117, REQ-BLD-118, REQ-BLD-124 and REQ-BLD-125 in full.\n',
+    }),
+  );
+
+  // Fixture sanity: the four successors are defined and active, so citing them in full is clean.
+  assertClean(runDocRefs({ root, files: [activeFile] }), 'active successors sanity');
+
+  const res = runDocRefs({ root, files: [file] });
+  assert.equal(res.exitCode, 1, `superseded citations must exit 1; findings=${describeFindings(res)}`);
+  const cases = [
+    { needle: 'REQ-BLD-065 here', token: 'REQ-BLD-065', successors: ['REQ-BLD-117', 'REQ-BLD-118', 'REQ-BLD-124', 'REQ-BLD-125'] },
+    { needle: 'REQ-BLD-067 here', token: 'REQ-BLD-067', successors: ['REQ-BLD-117', 'REQ-BLD-118', 'REQ-BLD-124'] },
+  ];
+  for (const c of cases) {
+    const hit = assertBlockingFinding(res, { file, line: lineOf(content, c.needle), rule: 'superseded-req', token: c.token, label: c.token });
+    assert.deepEqual(namedReqIds(hit.fix, c.token), c.successors, `${c.token}: Fix must name every active successor; got ${JSON.stringify(hit.fix)}`);
+    assert.deepEqual(namedReqIds(hit.found, c.token), c.successors, `${c.token}: Found must list every recorded successor; got ${JSON.stringify(hit.found)}`);
+  }
+});
+
+test('REQ-GOV-087 negative control: a single-successor superseded requirement names exactly that one successor in Found and Fix', (t: TestContext) => {
+  const file = 'docs/engineering/single-successor.md';
+  const content = ['# Single-successor citation', '', 'The floor job follows REQ-BLD-066 here.', ''].join('\n');
+  const root = fixtureRepo(t, multiSuccessorTree({ [file]: content }));
+
+  const res = runDocRefs({ root, files: [file] });
+  assert.equal(res.exitCode, 1, `superseded citation must exit 1; findings=${describeFindings(res)}`);
+  const hit = assertBlockingFinding(res, {
+    file,
+    line: lineOf(content, 'REQ-BLD-066 here'),
+    rule: 'superseded-req',
+    token: 'REQ-BLD-066',
+    successor: 'REQ-BLD-117',
+    label: 'single successor',
+  });
+  assert.deepEqual(namedReqIds(hit.fix, 'REQ-BLD-066'), ['REQ-BLD-117'], `Fix must name exactly one successor; got ${JSON.stringify(hit.fix)}`);
+  assert.deepEqual(namedReqIds(hit.found, 'REQ-BLD-066'), ['REQ-BLD-117'], `Found must name exactly one successor; got ${JSON.stringify(hit.found)}`);
+});
