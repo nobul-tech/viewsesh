@@ -29,12 +29,11 @@ superseded_by: []
 
 Versions:
 
-- v1.12 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
-  kept, zero normative changes): pairs each successor with the ID it
-  supersedes in "Gate modes" (`REQ-HRN-081` supersedes `REQ-HRN-264` and
-  `REQ-HRN-082` supersedes `REQ-HRN-262`) so each superseded ID follows its
-  lineage keyword; and archives `v1.9` in
-  `0016-change-delivery-lifecycle-history.md`.
+- v1.12 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
+  under `D1062-001`, zero normative changes): cites only the active
+  `REQ-HRN-062`, `263`, `081` and `082` in "Gate modes", dropping superseded
+  `REQ-HRN-262` and `264`, whose lineage RFC-0005 holds; and archives `v1.9`
+  in `0016-change-delivery-lifecycle-history.md`.
 
 - v1.11 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
   RFC-0015 `REQ-PRC-135` in place of superseded `REQ-PRC-014` in the
@@ -977,8 +976,7 @@ RFC-0017 owns the hook-specific lifecycle.
 ### Gate modes
 
 RFC-0005's "Gate decisions" holds the mechanism (`agents/gate-modes.json`,
-REQ-HRN-062, 263, REQ-HRN-081, which supersedes REQ-HRN-264, and
-REQ-HRN-082, which supersedes REQ-HRN-262). This RFC adds:
+REQ-HRN-062, 263, 081 and 082). This RFC adds:
 
 - **Due date.** Each observe-mode gate's `decisions` entry gains
   `"decide-by": "<YYYY-MM-DD>"` beside `since` and `decide-after`

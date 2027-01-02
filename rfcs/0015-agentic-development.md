@@ -25,12 +25,13 @@ superseded_by: []
 
 Versions:
 
-- v1.18 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
-  kept, zero normative changes): writes out each supersession pair in
-  "Delegation, worktrees, progress and handoff" (`REQ-PRC-121` supersedes
-  `REQ-PRC-018`, `REQ-PRC-122` supersedes `REQ-PRC-020` and `REQ-PRC-123`
-  supersedes `REQ-PRC-103`) so each superseded ID follows its lineage
-  keyword; and archives `v1.15` in `0015-agentic-development-history.md`.
+- v1.18 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
+  under `D1062-001`, zero normative changes): writes out each supersession
+  pair in "Delegation, worktrees, progress and handoff" (`REQ-PRC-121`
+  supersedes `REQ-PRC-018`, `REQ-PRC-122` supersedes `REQ-PRC-020` and
+  `REQ-PRC-123` supersedes `REQ-PRC-103`) so each superseded ID follows its
+  lineage keyword, and archives `v1.15` in
+  `0015-agentic-development-history.md`.
 
 - v1.17 (2026-12-30, `#473`, `D1062-009`): supersedes `REQ-PRC-014` with
   `REQ-PRC-135`, which leaves post-merge Windows and Ubuntu failures to the

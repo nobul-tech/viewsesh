@@ -54,11 +54,17 @@ superseded_by: []
 
 Versions:
 
-- v1.46 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
-  kept, zero normative changes): cites `REQ-BLD-242` for superseded
-  `REQ-BLD-079` in "Repository model" and `REQ-BLD-243` for superseded
-  `REQ-BLD-228` in "Repository inventory and audit records" and the `check`
-  and `inventory` rows of "Script contract".
+- v1.46 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
+  under `D1062-001`, zero normative changes): cites `REQ-BLD-242` for
+  superseded `REQ-BLD-079` in "Repository model" and `REQ-BLD-243` for
+  superseded `REQ-BLD-228` in "Repository inventory and audit records", the
+  `check` and `inventory` rows of "Script contract" and
+  `agents/rules/build.md` `BLD-5`; and in `REF-0008-01` gives each
+  superseded ID its own lineage keyword, names successors `REQ-BLD-239` of
+  superseded `REQ-BLD-095` and `REQ-BLD-132` of superseded `REQ-BLD-093`
+  without crediting pull request #47 with them, corrects the v1.27 record
+  to pair superseded `REQ-BLD-190`, `191` and `194` with `REQ-BLD-275`,
+  `276` and `233`, and records the RFC-0012 and `F-BLD-061` items as done.
 - v1.45 (2026-12-31, M2f16-036-codeql-pr-b, `#502`, `D2f16-012`,
   `D2f16-014`) adds `REQ-BLD-274` (a re-pin under an approval by exception
   needs no new decision), `REQ-BLD-277` (`ci:dependency-gate` blocks a pin
@@ -466,9 +472,9 @@ and no npm dependency, only Node's built-in modules (and, in one test, the
 corpus guard's own file), run by Node directly. They keep their tests in
 their own `test/` directory and their Python oracles in `test/oracles/`,
 under the same rules as a workspace's (REQ-BLD-016 to 018, 031, 037, 076 to
-078, 080, 242), and `npm test` runs them (REQ-BLD-032). They import the platform-skip
-helper (REQ-BLD-080) by relative path from the `tools/` workspace that holds
-it, as one test imports the corpus guard's file.
+078, 080, 242), and `npm test` runs them (REQ-BLD-032). They import the
+platform-skip helper (REQ-BLD-080) by relative path from the `tools/`
+workspace that holds it, as one test imports the corpus guard's file.
 
 Code that differs by OS sits in one module per concern, `<name>.ts`, which
 selects `<name>.darwin.ts`, `<name>.win32.ts` or `<name>.linux.ts` by

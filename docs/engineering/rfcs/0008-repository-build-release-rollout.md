@@ -108,9 +108,10 @@ Made by mission 305f-15-ci with v1.17, in pull request #47:
 `.github/tool-pins.json`; `.gitignore` (`.tools/`); the `tools/ci`
 workspace (`ci:fetch-tool`, `ci:secret-scan`, `secret-scan`,
 `ci:workflow-lint`, `ci:versions`); `tools/repo-check`'s checks of
-REQ-BLD-009, 010, 030 and 053, the since-superseded REQ-BLD-095, now
-REQ-BLD-239, and the since-superseded REQ-BLD-093, now REQ-BLD-132, with
-`yaml` 2.9.1 (D7141-136); the Node setup action
+REQ-BLD-009, 010, 030 and 053 and of the since-superseded REQ-BLD-095 and
+since-superseded REQ-BLD-093 (their later successors REQ-BLD-239 and
+REQ-BLD-132 add obligations #47 did not build), with `yaml` 2.9.1
+(D7141-136); the Node setup action
 `.github/actions/setup-node`; `ci.yml` and `platforms.yml`, which set up
 Node through it, install gitleaks, actionlint and `gh` through
 `ci:fetch-tool`, scan and lint through the contract scripts, run
@@ -289,6 +290,13 @@ the daily `pins.yml` run and pull request #487:
 - Dependabot pull request #487 (`ws` 8.23.4) is rerun under the fast track of
   REQ-BLD-275; owner: the maintainer.
 
+Made since (D717a-005; confirmed by `git grep` under #477):
+[RFC-0012](../../../rfcs/0012-search.md) REQ-SRC-118, 173 and 174 cite
+REQ-BLD-124 and 125, and `docs/features.json` `F-BLD-061` lists REQ-BLD-117
+to 127; neither superseded REQ-BLD-065 nor superseded REQ-BLD-096 appears in
+`rfcs/0012-search.md`, its test plan or `docs/features.json`. The
+`release.yml` and `npm run release:sign` work stays open below.
+
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
 - CodeQL Action ownership (v0.0, RFC-0008 v1.43, owner: the maintainer). The
@@ -355,12 +363,6 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   [RFC-0003](../../../rfcs/0003-ingest-adapters.md) (D65ce-037, mission
   65ce-25); and each machine's global excludes file in aitools
   (nobul-tech/aitools#253).
-- [RFC-0012](../../../rfcs/0012-search.md) (v0.1, D717a-005): update
-  REQ-SRC-118, 173 and 174 and its Test plan row from superseded REQ-BLD-065
-  to REQ-BLD-118, 121, 124, 125 and 127.
-- `docs/features.json` (`F-BLD-061`, v0.1, D717a-005): replace superseded
-  REQ-BLD-065 and superseded REQ-BLD-096 with REQ-BLD-117 to 127 when
-  `release.yml` and `npm run release:sign` are implemented.
 - Release signing and two-stage workflow scaffolding (v0.1, D717a-005):
   `.github/release-config.json`, `tools/ci/src/release-sign.ts`
   (`npm run release:sign`, REQ-BLD-118, 122 to 126), two-stage

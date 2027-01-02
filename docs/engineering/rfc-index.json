@@ -626,7 +626,7 @@
       "authors": [
         "session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 179236,
+      "chars": 179257,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
@@ -1083,7 +1083,7 @@
         "v1.30 by mission 2882-56-isolation",
         "v1.31 by session 2882 with missions 2882-96-protected-ci and 2882-101-windows-and-delivery"
       ],
-      "chars": 257020,
+      "chars": 257470,
       "created": "2026-12-09",
       "decisions": [
         "D1062-006",
@@ -1879,7 +1879,7 @@
       "authors": [
         "mission 7141-73-harness-rfcs for session commander 7141 (Claude Code), for the maintainer"
       ],
-      "chars": 130303,
+      "chars": 130543,
       "created": "2026-12-09",
       "decisions": [
         "D2432-003",
@@ -2026,7 +2026,7 @@
       "authors": [
         "mission 40ff-13-rfc15-process for session commander 40ff (Antigravity), for the maintainer"
       ],
-      "chars": 85215,
+      "chars": 85231,
       "created": "2026-12-11",
       "decisions": [
         "D1062-006",
@@ -2175,7 +2175,7 @@
         "Mission M2ffd-006-rfc0040-governance-lifecycle revised v1.7",
         "Mission M1062-005-accept-rfcs-0040-0041-0042 revised v1.8"
       ],
-      "chars": 94730,
+      "chars": 94619,
       "created": "2026-12-13",
       "decisions": [
         "D2882-044",

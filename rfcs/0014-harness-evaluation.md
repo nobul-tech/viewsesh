@@ -23,13 +23,17 @@ superseded_by: []
 
 Versions:
 
-- v1.18 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
-  kept, zero normative changes): reorders the `## Requirements` range
-  sentence so RFC-0019 `REQ-HCU-014` and `015` end its list and adds a
-  `REQ-GOV-085` waiver for the `REQ-HRN-200` to `249` allocation range,
-  which spans superseded `REQ-HRN-204`; cites `REQ-GOV-077` for superseded
-  `REQ-GOV-071` in "Must-fail proofs" and RFC-0005 `REQ-HRN-188` for
-  superseded `REQ-HRN-271` in "Live probes"; and archives `v1.15` in
+- v1.18 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
+  under `D1062-001`, zero normative changes): reorders the
+  `## Requirements` range sentence so RFC-0019 `REQ-HCU-014` and `015` end
+  its list and adds a `REQ-GOV-085` waiver for the `REQ-HRN-200` to `249`
+  allocation range, which spans superseded `REQ-HRN-204`; in "Must-fail
+  proofs" cites `REQ-GOV-077` for superseded `REQ-GOV-071` and RFC-0005
+  v1.36's `REQ-HRN-294` and `295` for superseded `REQ-HRN-254`; cites
+  RFC-0005 `REQ-HRN-188` for superseded `REQ-HRN-271` in "Live probes"; in
+  the rollout supplement gives superseded `REQ-HRN-257` its own lineage
+  keyword and drops a session-relative mission label; and archives
+  `v1.15` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.17 (2027-01-01, `#528`; citation-only cleanup under `D1062-001`, IDs
   kept, zero normative changes): cites `D2f16-048` in place of superseded
@@ -864,9 +868,9 @@ pull-request checks (RFC-0005 REQ-HRN-016 and 278, RFC-0008 REQ-BLD-043,
 REQ-BLD-045 to 048 and REQ-BLD-128), the instruction lint (RFC-0005
 REQ-HRN-067), the repository permission checks (RFC-0005 REQ-HRN-080,
 RFC-0008 REQ-BLD-116), each rule of `agents:sync`'s own checks (RFC-0005
-REQ-HRN-006, 043, 047 to 049, 051, 066, 069, 082, v1.7's 251, 252, 254,
-265, v1.9's 276 and 280, v1.10's 283 and 284, and v1.15's 289, which
-supersedes 275) and `governance:sync`'s decoupled RFC summary and
+REQ-HRN-006, 043, 047 to 049, 051, 066, 069, 082, v1.7's 251, 252, 265,
+v1.9's 276 and 280, v1.10's 283 and 284, v1.15's 289, which supersedes 275,
+and v1.36's 294 and 295) and `governance:sync`'s decoupled RFC summary and
 frontmatter checks (RFC-0040 REQ-GOV-060, 075, 077). Inputs are generated
 into a temporary directory by the test that uses them, as RFC-0008 asks
 of must-fail fixtures.

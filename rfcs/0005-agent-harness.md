@@ -21,14 +21,14 @@ superseded_by: []
 
 Versions:
 
-- v1.39 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
-  kept, zero normative changes): points the `## Requirements` range sentence
-  at [ID ranges](README.md#requirement-id-ranges) instead of restating the
-  RFC-0007 and RFC-0014 ranges, which span superseded `REQ-HRN-100`, `101`,
-  `106` and `107`; cites RFC-0008 `REQ-BLD-242` for superseded `REQ-BLD-079`
-  in the `tests.md` row of "Area rules" and `REQ-GOV-077` for superseded
-  `REQ-GOV-071` in "RFC summary"; and archives `v1.36` in
-  `0005-agent-harness-history.md` (`REQ-GOV-016`).
+- v1.39 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
+  under `D1062-001`, zero normative changes): points the `## Requirements`
+  range sentence at [ID ranges](README.md#requirement-id-ranges) instead of
+  restating the RFC-0007 and RFC-0014 ranges, which span superseded
+  `REQ-HRN-100`, `101`, `106`, `107` and `204`; cites RFC-0008 `REQ-BLD-242`
+  for superseded `REQ-BLD-079` in the `tests.md` row of "Area rules" and
+  `REQ-GOV-077` for superseded `REQ-GOV-071` in "RFC summary"; and archives
+  `v1.36` in `0005-agent-harness-history.md` (`REQ-GOV-016`).
 
 - v1.38 (2027-01-01, session 2f16, `#475`) supersedes four rows that
   Proposed RFC-0044 rows narrow; each successor carries the surviving

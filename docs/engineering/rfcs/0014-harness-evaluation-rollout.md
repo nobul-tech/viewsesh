@@ -100,8 +100,7 @@ Still to make, each by its own pull request:
   since-superseded REQ-HRN-257), supersedes REQ-HRN-055 by REQ-HRN-255,
   which REQ-HRN-214 cites, supersedes REQ-HRN-054 by REQ-HRN-266, and adds
   `gates:review` (REQ-HRN-263 and since-superseded REQ-HRN-264). Still to
-  make, by a later RFC-0005 pull request or mission 7141-70, which own those
-  files:
+  make, by a later RFC-0005 pull request, which owns those files:
   - `session-context` prints REQ-HRN-244's report beside REQ-HRN-217's
     notice and REQ-HRN-291's profile list, within REQ-HRN-290's 15,000
     characters.
