@@ -752,11 +752,12 @@ number over all of them (`REQ-GOV-033`).
 - **Held queue integrity (residual risk, `REQ-GOV-035`):** No check proves
   that a moved row's change was made, that a ledger entry of `Held` has its
   row, that two open pull requests do not move the same rows, or that a
-  committed applied file stays as committed. The reviewer of the amending
-  pull request checks each moved row against the diff, and the calling
-  session restores an applied file as it restores a report. The session
-  commander owns the risk; the first such case found is the trigger for a
-  check in `npm run ci:doc-review`.
+  committed applied file stays as committed, and a change to
+  `HELD-TEMPLATE.md` needs no `## Compliance review`. The reviewer of the
+  amending pull request checks each moved row against the diff, and the
+  calling session restores an applied file as it restores a report. The
+  session commander owns the risk; the first such case found is the trigger
+  for a check in `npm run ci:doc-review`.
 
 ## Alternatives
 
