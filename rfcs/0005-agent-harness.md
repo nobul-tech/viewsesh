@@ -97,8 +97,9 @@ reading sizes, are in
 ## Requirements
 
 [ID ranges](README.md#requirement-id-ranges) assigns every `REQ-HRN-*`
-range: this RFC's, and those [RFC-0007](0007-agent-attestation.md) and
-[RFC-0014](0014-harness-evaluation.md) own. Slot `170` from `#201` stays
+range, including this RFC's and those of
+[RFC-0007](0007-agent-attestation.md) and
+[RFC-0014](0014-harness-evaluation.md). Slot `170` from `#201` stays
 unallocated, folded into `REQ-HRN-172` per `#275` item 7. Shared harness
 and hook engineering requirements (`REQ-HEN-*`) live in Proposed
 [RFC-0017](0017-harness-engineering.md), and per-hook contracts

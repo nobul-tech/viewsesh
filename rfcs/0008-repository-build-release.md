@@ -59,8 +59,8 @@ Versions:
   superseded `REQ-BLD-079` in "Repository model" and `REQ-BLD-243` for
   superseded `REQ-BLD-228` in "Repository inventory and audit records", the
   `check` and `inventory` rows of "Script contract" and
-  `agents/rules/build.md` `BLD-5`; and in the `REF-0008-01` records it
-  edits gives each superseded ID its own lineage keyword, names successors
+  `agents/rules/build.md` `BLD-5`; and, in the `REF-0008-01` records it
+  edits, gives each superseded ID its own lineage keyword, names successors
   `REQ-BLD-239` of superseded `REQ-BLD-095` and `REQ-BLD-132` of superseded
   `REQ-BLD-093` without crediting pull request #47 with them, corrects the
   v1.27 record to pair superseded `REQ-BLD-190`, `191` and `194` with

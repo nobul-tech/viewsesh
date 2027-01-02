@@ -227,9 +227,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
     `#424`): close the `check:refs` gaps the `#477` reviews found, such as
     continuations after a version-possessive qualifier and `supersede`
     fixtures.
-  - [#575](https://github.com/nobul-tech/viewsesh/issues/575) (v0.0): the
-    RFC follow-ups the `#477` reviews deferred, such as named tests for
-    `REQ-BLD-242` and `243` and the `REQ-HRN-245` hard budget.
+  - [#575](https://github.com/nobul-tech/viewsesh/issues/575) (v0.0): settle
+    the four RFC follow-ups the `#477` reviews deferred, such as named tests
+    for `REQ-BLD-242` and `243` and the `REQ-HRN-245` hard budget.
   - [#474](https://github.com/nobul-tech/viewsesh/issues/474) (v0.0):
     automate throwaway macOS virtual-machine runners under `D1062-010`; its
     first runner job waits on

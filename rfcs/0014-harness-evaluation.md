@@ -24,16 +24,15 @@ superseded_by: []
 Versions:
 
 - v1.18 (2027-01-02, `#477`; no requirement changed; citation-only cleanup
-  under `D1062-001`, zero normative changes): reorders the
-  `## Requirements` range sentence so RFC-0019 `REQ-HCU-014` and `015` end
-  its list and adds a `REQ-GOV-085` waiver for the `REQ-HRN-200` to `249`
-  allocation range, which spans superseded `REQ-HRN-204`; in "Must-fail
-  proofs" cites `REQ-GOV-077` for superseded `REQ-GOV-071` and RFC-0005
-  v1.36's `REQ-HRN-294` and `295` for superseded `REQ-HRN-254`; cites
-  RFC-0005 `REQ-HRN-188` for superseded `REQ-HRN-271` in "Live probes"; in
-  the rollout supplement gives superseded `REQ-HRN-257` its own lineage
-  keyword and drops a session-relative mission label; and archives
-  `v1.15` in
+  under `D1062-001`, zero normative changes): reorders the `## Requirements`
+  range sentence so RFC-0019 `REQ-HCU-014` and `015` end its list and adds a
+  `REQ-GOV-085` waiver for the `REQ-HRN-200` to `249` allocation range, which
+  spans superseded `REQ-HRN-204`; in "Must-fail proofs" cites `REQ-GOV-077` for
+  superseded `REQ-GOV-071` and RFC-0005 v1.36's `REQ-HRN-294` and `295` for
+  superseded `REQ-HRN-254`; cites RFC-0005 `REQ-HRN-188` for superseded
+  `REQ-HRN-271` in "Live probes"; in the rollout supplement gives superseded
+  `REQ-HRN-257` its own lineage keyword and drops a session-relative mission
+  label; and archives `v1.15` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.17 (2027-01-01, `#528`; citation-only cleanup under `D1062-001`, IDs
   kept, zero normative changes): cites `D2f16-048` in place of superseded

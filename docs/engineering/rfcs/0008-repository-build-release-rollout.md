@@ -43,10 +43,10 @@ neither trailer) and `PRIVACY.md` (the update check, RFC-0010).
 
 Made since by the session commander: RFC-0004 v1.8 maps the
 since-superseded REQ-BLD-087, since-superseded REQ-BLD-088 and
-since-superseded REQ-BLD-093 (now REQ-BLD-233, 131 and 132)
-and REQ-BLD-091 (T13), REQ-BLD-089 (T2 and T13) and REQ-BLD-090 and 092
-(T15); mission 7141-49 wrote the Node and Python records (on `main`
-since root commit `d505f5d`).
+since-superseded REQ-BLD-093 (now REQ-BLD-233, 131 and 132) and
+REQ-BLD-091 (T13), REQ-BLD-089 (T2 and T13) and REQ-BLD-090 and 092
+(T15); mission 7141-49 wrote the Node and Python records (on `main` since
+root commit `d505f5d`).
 
 Made by mission 7141-53 (on `main` since root commit `d505f5d`), from
 7141-45's branch: `ci.yml` gates pull requests on Linux only, its `test` on
@@ -111,13 +111,12 @@ workspace (`ci:fetch-tool`, `ci:secret-scan`, `secret-scan`,
 REQ-BLD-009, 010, 030 and 053 and of the since-superseded REQ-BLD-095 and
 since-superseded REQ-BLD-093 (their later successors REQ-BLD-239 and
 REQ-BLD-132 add obligations #47 did not build), with `yaml` 2.9.1
-(D7141-136); the Node setup action
-`.github/actions/setup-node`; `ci.yml` and `platforms.yml`, which set up
-Node through it, install gitleaks, actionlint and `gh` through
-`ci:fetch-tool`, scan and lint through the contract scripts, run
-`ci:versions` in the `test` jobs and give `report-failure` the pinned
-`gh` (D7141-093, D7141-113); and `docs/features.json` (`F-BLD-090` and
-new `F-BLD-104` passing).
+(D7141-136); the Node setup action `.github/actions/setup-node`; `ci.yml`
+and `platforms.yml`, which set up Node through it, install gitleaks,
+actionlint and `gh` through `ci:fetch-tool`, scan and lint through the
+contract scripts, run `ci:versions` in the `test` jobs and give
+`report-failure` the pinned `gh` (D7141-093, D7141-113); and
+`docs/features.json` (`F-BLD-090` and new `F-BLD-104` passing).
 
 Made in pull request #51 by missions 305f-15-ci and 40ff-7-pr51 with
 v1.18: `.github/workflows/codeql.yml` (`github/codeql-action` v4.39.3

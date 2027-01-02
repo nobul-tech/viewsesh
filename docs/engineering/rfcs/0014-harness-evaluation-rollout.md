@@ -73,9 +73,9 @@ Completed companion document changes shipped on `main` (`v1.2` through
   [credential deny rules](../credential-deny-rules.md) v1.5.
 - [rfcs/README.md](../../../rfcs/README.md#requirement-id-ranges): pull
   request #65 (`96d35d3`, mission 40ff-18) carved `REQ-HRN-150` to `169`
-  beside RFC-0014's full `200` to `249` range, giving headroom to split
-  Cursor and Antigravity profile probes in REQ-HRN-246 and for future
-  post-acceptance amendments.
+  beside RFC-0014's full `200` to `249` range, giving headroom for
+  splitting Cursor and Antigravity profile probes in REQ-HRN-246 and for
+  future post-acceptance amendments.
 - [agentic development](../agentic-development.md) v1.17, made with v1.2
   (pull request #45, `96f6185`), section K ("Mistake to rule",
   "Rule-to-check map", "Harness review").
