@@ -6,8 +6,7 @@ description: "Use when preparing, opening, editing or squash-merging a viewsesh 
 
 # Pull request shipping
 
-Ship one pull request (`D65ce-023`, `D0ea4-001`) under
-[RFC-0016](../../../rfcs/0016-change-delivery-lifecycle.md).
+Ship one pull request (`D65ce-023`, `D0ea4-001`) under `RFC-0016`.
 
 ## Steps
 
@@ -19,21 +18,22 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under
    `Scope:`) and `## Environment evidence` on harness/hook/workflow paths
    (`REQ-DLV-001`, `002`, `006`, `008`, `081`, `D65ce-038`).
 2. **Verify.** Run `npm run agents:sync` after `agents/` edits and commit.
-   Run [`verify`](../verify/SKILL.md) and
-   `npm run guard -- --range origin/main..HEAD`.
-3. **Run reviews.** Run independently:
-   [doc-reviewer.md](../../../agents/prompts/doc-reviewer.md) per changed
-   non-generated `.md`,
-   [compliance-verifier.md](../../../agents/prompts/compliance-verifier.md) on
-   governed paths/RFC code, and
-   [code-reviewer.md](../../../agents/prompts/code-reviewer.md) on code or
-   `agents/` (`REQ-PRC-009`, `010`, `026`). Use `<base>` copies when editing
-   reviewer prompts or `profiles/code-reviewer.md`.
+   Run skill `verify` and `npm run guard -- --range origin/main..HEAD`.
+3. **Run reviews.** Run independently (`agents/prompts/`):
+   `doc-reviewer.md` per changed non-generated `.md`,
+   `compliance-verifier.md` on governed paths/RFC code, and
+   `code-reviewer.md` on code or `agents/` (`REQ-PRC-009`, `010`, `026`).
+   Use `<base>` copies when editing reviewer prompts or
+   `profiles/code-reviewer.md`.
 4. **Record verdicts.** List `- <path>: pass`/`fixed` in `## Doc review`,
    paste compliance blocks in `## Compliance review`, record code review before
-   opening (`REQ-DLV-003`–`007`, `D65ce-022`).
-5. **Pre-flight.** Run `git fetch origin main` (if it moved, update the
-   branch per `D2f16-040` if needed, rerun step 2), then
+   opening (`REQ-DLV-003`–`007`, `D65ce-022`). RFC edits apply and move all
+   `<mergeBase>` held rows; list added rows on `Held added:` in
+   `## RFC review`. Until `#525` closes, hand-check added rows, applied
+   files, new or changed held files and moves against `HELD-TEMPLATE.md`
+   (`REQ-GOV-035`).
+5. **Pre-flight.** Run `git fetch origin main` (if it moved, update per
+   `D2f16-040` and rerun step 2), then
    `npm run pr:preflight -- --body-file <scratch>/pr-body.md --title "<title>"`
    (`--network` on dep edits; `--edit` on unchanged title; `REQ-DLV-009`,
    `013`, `015`). Checks `## AI assistance` and local attestation JSON. Fix
@@ -59,10 +59,9 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under
    If head moved or SHAs differ, stop, wait for checks/reviews and rebuild
    (`REQ-DLV-032`).
 10. **Verify landing.** Run
-    `npm run attest -- check-commit <sha> --author-login <login>`
-    ([RFC-0007](../../../rfcs/0007-agent-attestation.md#squash-merges)), watch
-    post-merge `ci.yml`. On failure, run RFC-0007 recovery and notify caller
-    (`REQ-DLV-031`).
+    `npm run attest -- check-commit <sha> --author-login <login>` (`RFC-0007`
+    squash merges), watch post-merge `ci.yml`. On failure, run RFC-0007
+    recovery and notify caller (`REQ-DLV-031`).
 11. **Retire worktree.** Match merged `headRefOid` to tip, archive untracked
     files, `.scratch/` and logs to main's `.scratch/worktree-archive/<name>/`,
     then from main run `git worktree remove <abs path>`, `git worktree prune`,
@@ -70,5 +69,5 @@ Ship one pull request (`D65ce-023`, `D0ea4-001`) under
 
 ## Completion criteria
 
-- Merged, `attest check-commit` exits 0, post-merge `ci.yml` is green, and the
-  worktree is retired (RFC-0016 definition of done).
+- Merged, `attest check-commit` exits 0, post-merge `ci.yml` green, worktree
+  retired (RFC-0016 definition of done).

@@ -149,4 +149,8 @@ Paths: `rfcs/**`, `docs/engineering/rfcs/**`
   listed under `## Supplements` with the three-line non-normative header,
   permanent H2 IDs (`FIG-`, `EX-`, `REF-`, `TC-`, or `## Versions` for
   `history`), zero `## Sources` H2 headings, and zero normative `REQ-*` tables
-  (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014).
+  (REQ-GOV-017 to 019, REQ-RDR-013, D8326-010, D8326-014); per-RFC held files
+  follow REQ-GOV-035 and HELD-TEMPLATE.md: every amendment of the RFC,
+  mechanical or not, applies and moves every pending row, a one- or two-word
+  wording fix goes to the held queue instead of its own pull request, and a pull
+  request names each row it adds on a Held added: line (D2f16-035).

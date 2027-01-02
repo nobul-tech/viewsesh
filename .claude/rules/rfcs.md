@@ -36,7 +36,7 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   `[environment]`-only retags (`D65ce-064`) or non-behavioral legacy
   RFI/superseded-ID cleanups (`D1062-001`).
 - `RFC-2` (`REQ-BLD-039`), `RFC-3` (`REQ-BLD-038`): Pick unique IDs in the
-  RFC's [reserved range](../../rfcs/README.md#requirement-id-ranges).
+  RFC's reserved range in `rfcs/README.md`.
 - `RFC-4` (`REQ-GOV-077`): Keep strict YAML frontmatter (`REQ-GOV-060`), sole
   `# RFC-<NNNN>: <title>`, `Versions:` and `## Summary`; keep descriptions
   `<= 250` chars and tighten source text when a soft
@@ -61,13 +61,13 @@ bulky non-normative text to `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md`
   [proof tags](../../rfcs/0000-rfc-process.md#proof-tags)) and pair new/amended
   failures with negative controls in `-test-plan.md` or inline `## Test plan`
   (`REQ-GOV-029`, `D1062-006`). `npm run features:check` validates passing
-  features (`REQ-BLD-049`, `138`, `139`, `201`;
-  [traceability](../../rfcs/0000-rfc-process.md#traceability)). Create,
-  extend, supersede and retire features per `REQ-GOV-028`; promote per
-  `REQ-GOV-053`.
+  features (`REQ-BLD-049`, `138`, `139`, `201`). Create, extend, supersede and
+  retire features per `REQ-GOV-028`; promote per `REQ-GOV-053`.
 - `RFC-9` (`review`): Keep `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` in
   the six kinds (`diagrams`, `examples`, `reference`, `rollout`, `history`,
   `test-plan`), listed in `## Supplements` with 3-line headers, permanent H2s
   (`FIG-`, `EX-`, `REF-`, `TC-`, `## Versions`), zero `## Sources` H2 and zero
   normative `REQ-*` tables (`REQ-GOV-017`–`019`, `REQ-RDR-013`, `D8326-010`,
   `014`; [supplements](../../rfcs/0000-rfc-process.md#companion-supplements-and-version-history)).
+  Any amendment applies all pending held rows; queue 1–2-word fixes
+  (`REQ-GOV-035`).

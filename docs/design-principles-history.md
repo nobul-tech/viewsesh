@@ -13,6 +13,11 @@ The [docs guide](AGENTS.md) calls for the original wording, newest first.
 Each version has its own paragraph here, including v1.0 through v1.32,
 which shared a single paragraph in the v1.32 principles file.
 
+v1.73 (2027-01-01, `#528`) makes the `P17` research summary and `P22` RFC
+summary caps soft (`D2f16-048`: overflow tracked, caps not raised), cites
+`REQ-GOV-077` for superseded `REQ-GOV-071` and keeps the `REQ-HRN-276` cap
+hard. See [version history](design-principles-history.md) through v1.72.
+
 v1.72 (2026-12-29, Mff61-004) drops the `#357` CSV quarantine banner, retires
 shadow-ledger CSV references, and updates `P18`, `P20` and `P22` active
 requirement references (`#424`). See

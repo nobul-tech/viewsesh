@@ -231,9 +231,18 @@ finding during consolidation:
 - Require exact file/line, failure mechanism and observable resolution
   condition on every blocker (zero vague placeholders or unverified pastes).
 - Scope narrow-amendment reviews to changed behavior and ripple effects, filing
-  untouched base-RFC ideas as `REC` or follow-up issues.
+  untouched base-RFC ideas as `OBS` or follow-up issues.
 - Tag any newly exposed contradiction, security flaw or missed authority on
   unchanged text across re-reviews as `[late-catch]`.
+- Code points on text outside the change as `OBS` and propose held rows for
+  text-only `REC`, `RISK` and `OBS` fixes that add or change no requirement
+  row, one- or two-word wording fixes included
+  ([HELD-TEMPLATE.md](../../../docs/engineering/reviews/HELD-TEMPLATE.md),
+  `REQ-GOV-035`).
+- A pull request that changes the RFC, mechanical or not, moves every row
+  held at `<mergeBase>` into an applied file; check each moved row's
+  `Change` against the diff and record a change the diff lacks, or a
+  pending row left behind, as a finding.
 
 ## Convergence loop and Disposition Ledger (`D8326-016`)
 

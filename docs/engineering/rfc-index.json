@@ -16,11 +16,13 @@
         "mission M914e-001-rfcs-readme-0000-to-0003 (v1.9)",
         "mission M4589-001-docs-and-rfcs (v1.10)"
       ],
-      "chars": 68266,
+      "chars": 79560,
       "created": "2026-12-08",
       "decisions": [
         "D1062-001",
         "D1062-006",
+        "D2f16-035",
+        "D2f16-036",
         "D2ffd-001",
         "D2ffd-002",
         "D2ffd-004",
@@ -102,11 +104,11 @@
       ],
       "requirements_by_domain": {
         "GOV": {
-          "active": 23,
+          "active": 24,
           "active_ranges": [
             "001..003",
             "005",
-            "016..034"
+            "016..035"
           ],
           "superseded": 11,
           "superseded_ids": [
@@ -157,7 +159,8 @@
           "kind": "test-plan",
           "permanentIds": [
             "TC-0000-01",
-            "TC-0000-02"
+            "TC-0000-02",
+            "TC-0000-03"
           ]
         }
       ],
@@ -165,7 +168,7 @@
         "v0.0"
       ],
       "title": "RFC-lite process",
-      "version": "1.13"
+      "version": "1.14"
     },
     {
       "accepted_by": "D7141-158",
@@ -4093,7 +4096,7 @@
         "mission M2ffd-006-rfc0040-governance-lifecycle for session commander 2ffd (OpenCode), for the maintainer",
         "v1.3–v1.7 by mission M1062-001-rfc0040-r3-and-pr and v1.8 by mission M1062-005-accept-rfcs-0040-0041-0042 for session commander 1062 (Antigravity)"
       ],
-      "chars": 118218,
+      "chars": 124527,
       "created": "2026-12-27",
       "decisions": [
         "D1062-001",
@@ -4101,6 +4104,7 @@
         "D1062-008",
         "D2432-001",
         "D2882-019",
+        "D2f16-035",
         "D2f16-048",
         "D2ffd-001",
         "D2ffd-002",
@@ -4127,7 +4131,7 @@
         "0016",
         "0036"
       ],
-      "open_questions": 0,
+      "open_questions": 1,
       "out_links": [
         "0000",
         "0005",
@@ -4145,7 +4149,7 @@
       ],
       "requirements_by_domain": {
         "GOV": {
-          "active": 30,
+          "active": 32,
           "active_ranges": [
             "050..053",
             "055",
@@ -4154,7 +4158,7 @@
             "072",
             "074..080",
             "085..092",
-            "094",
+            "094..096",
             "100"
           ],
           "superseded": 7,
@@ -4217,7 +4221,7 @@
         "v0.1"
       ],
       "title": "Unified governance lifecycle",
-      "version": "1.14"
+      "version": "1.15"
     },
     {
       "accepted_by": "D1062-003",

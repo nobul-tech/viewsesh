@@ -23,6 +23,10 @@ Markdown files your assignment names. In a delegated run, leave `git add`,
 you changed; the commit steps below apply when the commander starts you
 directly, and then you commit in your own worktree.
 
+v1.15 (2027-01-01, `#525`): aligns step 7 of `## Authoring RFCs` with
+`REQ-GOV-035` (the `--held` read, every amendment taking the whole queue,
+one- or two-word fixes sent to the queue, the applied file of
+`HELD-TEMPLATE.md` and the `Held added:` line).
 v1.14 (2027-01-01, `#475`): adds `## Answering review findings` and
 `## Self-check before hand-back` for revisions that answer review findings
 (research note `2f16-23`, treatment v2) and the held-findings duty of
@@ -190,15 +194,20 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    both failure input and expected diagnostic/exit/recovery outcome
    (`REQ-GOV-029`, `D1062-006`), and give every item in
    `## Unresolved questions` a concrete suggested answer.
-7. **Held findings (`D2f16-035`).** When you amend an RFC that has a held
-   file (`docs/engineering/rfcs/<NNNN>-<slug>-held.md`), take every pending
-   row of it into your scope and apply them together in the amendment. When
-   the amendment lands, move the file to
-   `docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<date>.md`.
-   Hold only recommendations, risks and the non-blocking observation code;
-   objections and corrections keep blocking the review. A held file holds at
-   most 12 rows, each a text-only edit of that RFC's own files, and a pull
-   request that adds rows names them in its description.
+7. **Held findings (`REQ-GOV-035`, `D2f16-035`).** Before amending an RFC,
+   run `npm run rfc -- <N> --held`, or open its held file directly. Every
+   amendment, mechanical or not, takes every row its held file holds at
+   `<mergeBase>` into your scope: check each `Change` against its cited
+   finding, apply them together, and move those rows into a new applied
+   file under `docs/engineering/reviews/rfcs/` as
+   [HELD-TEMPLATE.md](../../docs/engineering/reviews/HELD-TEMPLATE.md)
+   states. When the applied rows edit a normative section, record a verdict
+   block under `REQ-GOV-025`. Send a one- or two-word wording fix to the
+   held queue instead of its own pull request. Hold only `REC`, `RISK` and
+   `OBS` findings whose fix is a text-only edit of the RFC's own files that
+   adds or changes no requirement row; objections and corrections keep
+   blocking the review. A pull request that adds rows names each on a
+   `Held added:` line under `## RFC review`.
 
 ## Authoring governed Markdown
 
