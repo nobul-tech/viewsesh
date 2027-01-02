@@ -162,19 +162,13 @@ invalid input, drift or I/O failure, preserved the prior index on failure
 and reported failed operations and paths for the owner to restore access
 or sources and rerun.
 
-Readers use the `RFC-0040` commands that replaced it:
+Readers use these commands in its place; `RFC-0040` defines or extends each
+one, and its rows state what each does:
 
-- `npm run governance:sync` compiles
-  `docs/engineering/governance-index.json`,
-  `docs/engineering/rfc-index.json`, `docs/engineering/active-decisions.md`
-  and `docs/engineering/rfc-summary.md`, and its `--check` mode exits 1 on
-  drift without writing (`REQ-GOV-072`, `REQ-GOV-074`, `REQ-GOV-075`,
+- `npm run governance:sync` (`REQ-GOV-072`, `REQ-GOV-074`, `REQ-GOV-075`,
   `REQ-GOV-077`, `REQ-GOV-078`).
-- `npm run check:refs -- <file...>` checks references in the named files,
-  and `npm run audit:refs` checks them across the repository
-  (`REQ-GOV-080`).
-- `npm run rfc` prints compact RFC headers and lists or queries RFCs from
-  `docs/engineering/rfc-index.json` (`REQ-GOV-064`).
+- `npm run check:refs` and `npm run audit:refs` (`REQ-GOV-080`).
+- `npm run rfc` (`REQ-GOV-064`).
 
 ## REF-0000-03
 

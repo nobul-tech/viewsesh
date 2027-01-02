@@ -29,11 +29,12 @@ superseded_by: []
 
 Versions:
 
-- v1.13 (2027-01-01, `#517`): citation-only cleanup under `D1062-001`, IDs
-  kept, zero normative changes: `0000-rfc-process-reference.md`
-  (`REF-0000-02`) rewrites the historical `### Index` in the past tense,
-  drops the never-built `npm run supersession` plan and its pointer to
-  closed `#357`, and names the `RFC-0040` commands that replaced it
+- v1.13 (2027-01-01, `#517`): non-normative supplement rewrite that edits
+  no requirement row, so every ID and test stays as it was:
+  `0000-rfc-process-reference.md` (`REF-0000-02`) rewrites the historical
+  `### Index` in the past tense, drops the never-built
+  `npm run supersession` plan and its pointer to closed `#357`, and points
+  to the commands `RFC-0040` defines or extends in its place
   (`npm run governance:sync`, `npm run check:refs`, `npm run audit:refs` and
   `npm run rfc`); archives `v1.10` in `0000-rfc-process-history.md`.
 - v1.12 (2027-01-01, session 2f16, `#475`) moves the three `REQ-HRN-183`
@@ -772,7 +773,7 @@ the `environment:` case of `REQ-GOV-033` and the reason `REQ-GOV-032` stays
   decision propagation tree (`FIG-0000-01`) and supersession lifecycle flow
   (`FIG-0000-02`).
 - [0000-rfc-process-history.md](../docs/engineering/rfcs/0000-rfc-process-history.md):
-  archived version history (`v1.0` to `v1.9`).
+  archived version history (`v1.0` to `v1.10`).
 - [0000-rfc-process-test-plan.md](../docs/engineering/rfcs/0000-rfc-process-test-plan.md):
   verification matrix (`TC-0000-01`) and durable review record cases with
   paired negative controls (`TC-0000-02`).

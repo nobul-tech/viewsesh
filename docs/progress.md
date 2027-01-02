@@ -181,9 +181,9 @@ rulings in `#520`, `#521`, `#527`, `#529` and `#542`.
   - [#517](https://github.com/nobul-tech/viewsesh/issues/517) (PR open, held
     for the commander's merge; squash SHA once merged): RFC-0000 v1.13
     rewrites the historical `### Index` of its reference supplement
-    (`REF-0000-02`) in the past tense and names the RFC-0040 commands that
-    replaced the never-built `npm run supersession`. Every requirement ID
-    stays; no feature changes status.
+    (`REF-0000-02`) in the past tense and points to the commands RFC-0040
+    defines or extends in place of the never-built `npm run supersession`.
+    Every requirement ID stays; no feature changes status.
   - [#552](https://github.com/nobul-tech/viewsesh/issues/552) (PR open, held
     for the commander's merge; squash SHA once merged): a failed admission
     read of repository advisories in `ci:pin-bump` now names the pin,
