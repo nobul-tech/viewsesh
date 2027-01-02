@@ -147,7 +147,8 @@ can supply it and rerun; this halt leaves no persisted report.
    four-code schema in `docs/engineering/reviews/RRR-TEMPLATE.md`
    (`REQ-GOV-031`). Code a point on text outside the reviewed change as
    `OBS`, which counts in no verdict field, and give each `REC`, `RISK` or
-   `OBS` whose fix is a text-only edit of the target RFC's own files a
+   `OBS` whose fix is a text-only edit of the target RFC's own files, adding
+   or changing no requirement row, a
    `Proposed held row:` line as
    [HELD-TEMPLATE.md](../../docs/engineering/reviews/HELD-TEMPLATE.md)
    defines; write no held file (`REQ-GOV-035`). On Round `2+`, accept

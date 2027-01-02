@@ -76,6 +76,7 @@ edits) may record "EXEMPT: mechanical — <reason>" (at least 5 non-placeholder
 characters). Or "N/A". A PR that adds held rows (RFC-0000 REQ-GOV-035) names
 them after a blank line, one line per RFC:
 "Held added: RFC-<NNNN>: <key>; <key>". -->
+
 ## AI assistance
 
 <!-- Required on non-bot PRs (RFC-0016 REQ-DLV-008, REQ-DLV-009). On PRs with

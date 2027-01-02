@@ -4,9 +4,11 @@ Canonical single-source layout for an RFC's held file and its applied record
 (`P17`, `D2f16-035`, [RFC-0000](../../../rfcs/0000-rfc-process.md)
 `REQ-GOV-035`). Specifications, prompts, skills and checks reference this
 file. `tools/repo-check/src/review-reports.ts` (`npm run audit:reviews`)
-checks held and applied files against it, and
-`tools/md-lint/src/pr-review-check.ts` (`npm run ci:doc-review`) checks the
-pull request line; under `--range` both read this file from `<mergeBase>`.
+checks held and applied files against the working-tree copy of this file,
+and `tools/md-lint/src/pr-review-check.ts` (`npm run ci:doc-review`) checks
+pull requests against the copy at `<mergeBase>` under `--range`, or at
+`<head>` when `<mergeBase>` has none. Both read the two `markdown` fences
+below, under `## Held file` and `## Applied file`, as the layouts.
 
 ## Held file
 
@@ -31,13 +33,14 @@ holds exactly this layout:
 ## Applied file
 
 The amendment that applies the queue moves its rows, unchanged, into
-`docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md`
-with this header, whose link climbs one directory more:
+`docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md`,
+which holds at least one row and names the RFC without a link, so the
+record stays valid after the RFC is renamed or deleted:
 
 ```markdown
 # RFC-<NNNN> Held applied: <Title>
 
-- Supplement to: [RFC-<NNNN>](../../../../rfcs/<NNNN>-<slug>.md)
+- Supplement to: RFC-<NNNN>
 - Normative status: Non-normative record of findings applied by the change that moved them
 
 | Key | Code | Location | Change |
@@ -46,20 +49,24 @@ with this header, whose link climbs one directory more:
 
 The date is the UTC date of the move. When that path already holds a file,
 the name adds the UTC time as `-<HH>-<MM>`; when that path holds a file too,
-the author waits for the next minute.
+the author waits for the next minute. `<slug>` is the RFC's slug at
+`<head>`, or at `<mergeBase>` when the pull request deletes the RFC.
 
 ## Row fields
 
 | Field | Rule |
 | --- | --- |
-| `Key` | `<report stem> <finding ID>`: the file name, without `.md`, of a committed report on the same RFC under `docs/engineering/reviews/rfcs/`, and the ID of a finding in it. Or `<D*> RFC-<NNNN>`: an active `docs/decisions.md` row whose `Decision` cell names `RFC-<NNNN>`, the held file's RFC. Unique within the file |
-| `Code` | `REC`, `RISK` or `OBS`, equal to the code inside the finding ID; a decision key takes `REC` |
-| `Location` | One existing file of the RFC, `rfcs/<NNNN>-<slug>.md` or `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with `<kind>` one of the six listed supplement kinds, with an optional `#<heading anchor>` |
-| `Change` | One line of at most 200 characters stating a text edit, written with permanent identifiers only and `P11`-clean; it describes the edit in its own words rather than quoting the RFC |
+| `Key` | `<report stem> <finding ID>`, where the stem is a report file name under `docs/engineering/reviews/rfcs/` without `.md` and the finding ID's code is the row's `Code`; or `<D*> RFC-<NNNN>` with `Code` `REC`, naming the held file's RFC. Unique within the file. When a pull request adds the row, the report is committed on the same RFC and holds the finding, or the decision row exists and its `Decision` cell names `RFC-<NNNN>` |
+| `Code` | `REC`, `RISK` or `OBS` |
+| `Location` | A path of the RFC's files, `rfcs/<NNNN>-<slug>.md` or `docs/engineering/rfcs/<NNNN>-<slug>-<kind>.md` with `<kind>` one of `diagrams`, `examples`, `reference`, `rollout`, `history` or `test-plan`, written with forward slashes and an optional `#<heading anchor>` |
+| `Change` | One line of at most 200 characters stating a text edit in the author's own words, with permanent identifiers only, `P11`-clean, and no Markdown link, image or HTML; a file is named by its path in backticks |
 
-A finding that needs code, tests, a requirement row or a file outside its
-RFC goes to an issue and gets no row. A held `RISK` has the session
-commander as its owner and the next amendment of the RFC as its trigger.
+Later changes on `main`, such as a superseded decision or a removed
+supplement, leave committed rows valid; the amending author judges each row
+when applying it. A finding that needs code, tests, a requirement row or a
+file outside its RFC goes to an issue and gets no row. A held `RISK` has the
+session commander as its owner and the next amendment of the RFC as its
+trigger.
 
 ## Who adds rows
 
@@ -74,7 +81,7 @@ queue by amending the RFC.
 
 A pull request that adds rows names them under `## RFC review`, one line
 per RFC, after the verdict block, exemption line or `N/A`, separated from it
-by a blank line:
+by a blank line; the verdict-block and exemption parsers skip these lines:
 
 ```text
 Held added: RFC-<NNNN>: <key>; <key>
@@ -82,10 +89,10 @@ Held added: RFC-<NNNN>: <key>; <key>
 
 ## Applying the queue
 
-A pull request that amends `rfcs/<NNNN>-<slug>.md` with a verdict block
-applies every row its held file holds at `<mergeBase>`, checking each
-`Change` against its cited finding, then moves those rows into a new applied
-file. The held file keeps only the rows the same pull request names on
-`Held added:`, and is deleted when it keeps none. The applied file stays as
-committed, as a review report does. A mechanical edit leaves the held file
-as it is.
+When the held file holds rows at `<mergeBase>`, a pull request that amends
+`rfcs/<NNNN>-<slug>.md` with a verdict block applies every one of them,
+checking each `Change` against its cited finding, then moves them into a
+new applied file. The held file keeps only the rows the same pull request
+names on `Held added:`, under the RFC's slug at `<head>`, and is deleted
+when it keeps none. The applied file stays as committed, as a review report
+does. A mechanical edit leaves the held file as it is.

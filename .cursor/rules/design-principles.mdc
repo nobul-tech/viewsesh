@@ -13,10 +13,10 @@ Standalone constitution for every viewsesh change. See
 [AGENTS.md](AGENTS.md). Personal style stays in user instructions; P19
 resolves conflicts.
 
-v1.74 (2027-01-01, `#525`) adds per-RFC held files to `P12` (reader lists
-them) and `P16` (narrow exception to the one issue queue) under
-`D2f16-035`. See [version history](docs/design-principles-history.md) through
-v1.73.
+v1.74 (2027-01-01, `#525`) adds per-RFC held files to `P12` (the reader
+lists them, lifting its "`rfc-reader.ts` unchanged" clause) and `P16`
+(narrow exception to the one issue queue) under `D2f16-035`. See
+[version history](docs/design-principles-history.md) through v1.73.
 
 ## Product
 
@@ -121,9 +121,9 @@ v1.73.
   v0.0/v0.1. Persist `rfc-reviewer` runs in
   `docs/engineering/reviews/rfcs/` (UTC HH-MM, `REV-<NNNN>-<NN>`, all agent
   types write, caller commits/pushes, #426); queue accepted text-only
-  findings in per-RFC held files that the next amendment applies whole
-  (`rfc-reader.ts` lists them, #525); commit
-  new `D*` pre-review; sequence bootstrap (#431) -> #424+#425 -> #426 ->
+  findings in per-RFC held files that the next verdict-block amendment
+  applies whole (`rfc-reader.ts` lists them, #525); commit new `D*`
+  pre-review; sequence bootstrap (#431) -> #424+#425 -> #426 ->
   RFC-0039 + remaining Proposed RFCs ([RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Build to open-source standards.** MIT; free OSS preferred.
   Evaluate/approve tools (explicit advisory exceptions). Exact pins/approvals

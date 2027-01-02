@@ -200,9 +200,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    [HELD-TEMPLATE.md](../../docs/engineering/reviews/HELD-TEMPLATE.md)
    states; a mechanical edit leaves the held file as it is. Hold only `REC`,
    `RISK` and `OBS` findings whose fix is a text-only edit of the RFC's own
-   files; objections and corrections keep blocking the review. A pull
-   request that adds rows names each on a `Held added:` line under
-   `## RFC review`.
+   files that adds or changes no requirement row; objections and
+   corrections keep blocking the review. A pull request that adds rows
+   names each on a `Held added:` line under `## RFC review`.
 
 ## Authoring governed Markdown
 
