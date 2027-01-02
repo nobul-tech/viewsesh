@@ -4,11 +4,21 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0015)
 
-Archived `Versions:` entries (`v1.0` to `v1.14`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.15`, newest first) moved verbatim
 from `RFC-0015` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.15 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
+  after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
+  across active prose and retained Accepted `REQ-PRC-013` and `REQ-PRC-101`
+  (keeping frozen `Superseded by` rows and all `REQ-PRC-*` IDs and behavior
+  unchanged): replaces legacy `RFI` and turn-number shorthand citations with
+  governing `D*` IDs, updates superseded `D7141-015`/`050`/`086`/`092`/`151`,
+  `D40ff-002`, `REQ-BLD-044` and `REQ-PRC-012`/`018`/`103` citations to
+  active successors, aligns frontmatter `target` (`v0.0`, `v0.1`, `v0.2`) and
+  live `<mergeBase>` bot-exemption narrowing, and archives `v1.12` in
+  `0015-agentic-development-history.md`.
 - v1.14 (2026-12-28, M1062-010) adds `REQ-PRC-134` (`F-PRC-018`) and
   `### Verification` step 2 for pre-implementation independent adversarial
   test review on high-risk (`tier3`) or multi-requirement (`>= 2` `REQ-*`)

@@ -4,11 +4,22 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0016)
 
-Archived `Versions:` entries (`v1.0` to `v1.8`, newest first) moved verbatim
+Archived `Versions:` entries (`v1.0` to `v1.9`, newest first) moved verbatim
 from `RFC-0016` (`REQ-GOV-016`, `D8326-004`).
 
 ## Versions
 
+- v1.9 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
+  after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
+  across active prose and retained Accepted `REQ-DLV-002`, `REQ-DLV-008`,
+  `REQ-DLV-009` and `REQ-DLV-031` (zero behavioral or ID changes): replaces
+  legacy `RFI` citations with governing `D*` IDs, updates superseded
+  `D7141-086`/`092`, `D40ff-002`, `D8326-018`, `REQ-PRC-018` and
+  `REQ-BLD-044` citations to active successors, replaces withdrawn
+  `REQ-DLV-052` mentions with history pointers, rebases
+  `357-rfc-consolidation.md` links to `docs/plans/completed/`, aligns
+  `REQ-DLV-004` `<mergeBase>` bot-exemption narrowing to live tense, and
+  archives `v1.6` in `0016-change-delivery-lifecycle-history.md`.
 - v1.8 (2026-12-28, mission M1062-005-accept-rfcs-0040-0041-0042) updates
   `RFC-0040` status references in Design from `Proposed` to `Accepted`
   (`D1062-002`; keeping `REQ-DLV-004` active until `#424` implements

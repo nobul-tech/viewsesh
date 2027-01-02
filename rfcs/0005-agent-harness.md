@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-09"
 accepted_by: D7141-098
 created: "2026-12-08"
-version: "1.38"
+version: "1.39"
 target:
   - v0.0
   - v0.1
@@ -20,6 +20,15 @@ superseded_by: []
 # RFC-0005: Agent harness
 
 Versions:
+
+- v1.39 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
+  kept, zero normative changes): points the `## Requirements` range sentence
+  at [ID ranges](README.md#requirement-id-ranges) instead of restating the
+  RFC-0007 and RFC-0014 ranges, which span superseded `REQ-HRN-100`, `101`,
+  `106` and `107`; cites RFC-0008 `REQ-BLD-242` for superseded `REQ-BLD-079`
+  in the `tests.md` row of "Area rules" and `REQ-GOV-077` for superseded
+  `REQ-GOV-071` in "RFC summary"; and archives `v1.36` in
+  `0005-agent-harness-history.md` (`REQ-GOV-016`).
 
 - v1.38 (2027-01-01, session 2f16, `#475`) supersedes four rows that
   Proposed RFC-0044 rows narrow; each successor carries the surviving
@@ -45,16 +54,7 @@ Versions:
   model, with zero normative changes; and archives `v1.34` in
   `0005-agent-harness-history.md` (`REQ-GOV-016`).
 
-- v1.36 (2026-12-31, mission Mb6ba-001-rfc-writer-soft-budgets, `#528`,
-  `D2f16-048`) supersedes `REQ-HRN-254` with `REQ-HRN-294` (soft profile
-  budgets under the context-window bound of `REF-0005-12`) and `REQ-HRN-295`
-  (the `## Overflows` record); adds `REQ-HRN-296` (soft research summary
-  cap) and `TC-0005-58` to `60`; updates "Context profiles", Alternatives and
-  RFC-0040 successor citations `REQ-GOV-077` to `079`; and keeps
-  `REQ-HRN-173` and `289` to `292` through citation-only cleanups of
-  superseded `REQ-HRN-254` and `D65ce-011` (`D1062-001`).
-
-- Older versions (v1.0 to v1.35): see
+- Older versions (v1.0 to v1.36): see
   [version history](../docs/engineering/rfcs/0005-agent-harness-history.md#versions).
 
 ## Summary
@@ -95,11 +95,11 @@ reading sizes, are in
 
 ## Requirements
 
-REQ-HRN-018 to 024 and 100 to 149 belong to
-[RFC-0007](0007-agent-attestation.md), and 150 to 169 and 200 to 249 to
-[RFC-0014](0014-harness-evaluation.md). REQ-HRN-171 through 199 belong to
-this RFC (slot `170` from `#201` stays unallocated, folded into
-`REQ-HRN-172` per `#275` item 7). Shared harness and hook engineering
+[RFC-0007](0007-agent-attestation.md) and
+[RFC-0014](0014-harness-evaluation.md) own the `REQ-HRN-*` ranges that
+[ID ranges](README.md#requirement-id-ranges) assigns them. REQ-HRN-171
+through 199 belong to this RFC (slot `170` from `#201` stays unallocated,
+folded into `REQ-HRN-172` per `#275` item 7). Shared harness and hook engineering
 requirements (`REQ-HEN-*`) live in Proposed
 [RFC-0017](0017-harness-engineering.md), and per-hook contracts
 (`REQ-HOK-*`) live in per-hook RFCs (Proposed `0024` to `0031` and `0033`
@@ -446,7 +446,7 @@ names, so an RFC that lands reaches the agents who work under it.
 | App security | `app-security.md` | `apps/desktop` main and preload | RFC-0004 and each RFC's `REQ-SEC` rows |
 | Build, release and CI | `build.md` | root configuration, `.github/`, `tools/` except the harness tools | RFC-0008 |
 | Agent harness | `harness.md` | `agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`, `tools/agent-*`, `tools/md-lint`, `tools/harness-eval` | RFC-0005, RFC-0007, RFC-0014, [RFC-0015](0015-agentic-development.md) |
-| Fixtures and tests | `tests.md` | `fixtures/`, every `test/` directory | RFC-0005 REQ-HRN-029 to 040; RFC-0008 REQ-BLD-029 to 035, 037 to 043, 045 to 049, 076 to 081, 110, 128 |
+| Fixtures and tests | `tests.md` | `fixtures/`, every `test/` directory | RFC-0005 REQ-HRN-029 to 040; RFC-0008 REQ-BLD-029 to 035, 037 to 043, 045 to 049, 076 to 078, 080, 081, 110, 128, 242 |
 | RFC writing | `rfcs.md` (REQ-HRN-293) | `rfcs/**` and `docs/engineering/rfcs/**`, which hold no code | [RFC-0000](0000-rfc-process.md) for the process, [supersession](0000-rfc-process.md#design), [supplements](0000-rfc-process.md#companion-supplements-and-version-history) and [proof tags](0000-rfc-process.md#proof-tags), [ID ranges](README.md#requirement-id-ranges), [RFC-0008 trace checks](0008-repository-build-release.md#traceability), [RFC-0021 sources](0021-developer-experience-and-releases.md#sources-standard) and [RFC summary](#rfc-summary) |
 
 The `rfcs` rule serves RFC writers, who need the process, the ID ranges
@@ -775,8 +775,8 @@ top-level session that changes code in one area takes `code-agent`.
 
 ### RFC summary
 
-Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-060`, `070` to
-`072`, `075`, `076`, `D2ffd-004`, `D1062-002`, S8; superseding `REQ-HRN-258`,
+Accepted [RFC-0040](0040-governance-lifecycle.md) (`REQ-GOV-060`, `070`,
+`072`, `075` to `077`, `D2ffd-004`, `D1062-002`, S8; superseding `REQ-HRN-258`,
 superseding `REQ-HRN-259` and superseding `REQ-HRN-260`) moves RFC
 frontmatter validation and derived summary compilation out of
 `tools/agent-sync/` into `tools/governance/` (`npm run governance:sync`),
@@ -1734,7 +1734,7 @@ Resolved historical questions live in
 - [0005-agent-harness-test-plan.md](../docs/engineering/rfcs/0005-agent-harness-test-plan.md):
   verification cases (`TC-0005-01`) mapping `REQ-HRN-*` to test layers.
 - [0005-agent-harness-history.md](../docs/engineering/rfcs/0005-agent-harness-history.md):
-  archived version history (`v1.0` to `v1.35`).
+  archived version history (`v1.0` to `v1.36`).
 
 ## Sources
 

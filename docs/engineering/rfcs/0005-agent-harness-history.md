@@ -4,12 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0005)
 
-Archived `Versions:` entries (`v1.0` to `v1.35`) from
+Archived `Versions:` entries (`v1.0` to `v1.36`) from
 [RFC-0005](../../../rfcs/0005-agent-harness.md) (`D8326-004`). At most the
 latest three version entries stay in RFC-0005 (`REQ-GOV-016`).
 
 ## Versions
 
+- v1.36 (2026-12-31, mission Mb6ba-001-rfc-writer-soft-budgets, `#528`,
+  `D2f16-048`) supersedes `REQ-HRN-254` with `REQ-HRN-294` (soft profile
+  budgets under the context-window bound of `REF-0005-12`) and `REQ-HRN-295`
+  (the `## Overflows` record); adds `REQ-HRN-296` (soft research summary
+  cap) and `TC-0005-58` to `60`; updates "Context profiles", Alternatives and
+  RFC-0040 successor citations `REQ-GOV-077` to `079`; and keeps
+  `REQ-HRN-173` and `289` to `292` through citation-only cleanups of
+  superseded `REQ-HRN-254` and `D65ce-011` (`D1062-001`).
 - v1.35 (2026-12-30, missions M4589-001-docs-and-rfcs,
   Ma642-002-rfc0005-delta, Ma642-013-r3-rfc0005-delta,
   M3159-003-r4-rfc0005-delta and M3159-012-r5-rfc0005-delta, `#426`) adds

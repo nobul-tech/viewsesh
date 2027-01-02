@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-011
 created: "2026-12-11"
-version: "1.17"
+version: "1.18"
 target:
   - v0.0
   - v0.1
@@ -24,6 +24,13 @@ superseded_by: []
 # RFC-0015: Agentic development process
 
 Versions:
+
+- v1.18 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
+  kept, zero normative changes): writes out each supersession pair in
+  "Delegation, worktrees, progress and handoff" (`REQ-PRC-121` supersedes
+  `REQ-PRC-018`, `REQ-PRC-122` supersedes `REQ-PRC-020` and `REQ-PRC-123`
+  supersedes `REQ-PRC-103`) so each superseded ID follows its lineage
+  keyword; and archives `v1.15` in `0015-agentic-development-history.md`.
 
 - v1.17 (2026-12-30, `#473`, `D1062-009`): supersedes `REQ-PRC-014` with
   `REQ-PRC-135`, which leaves post-merge Windows and Ubuntu failures to the
@@ -45,18 +52,7 @@ Versions:
   every frozen `REQ-PRC-*` row intact, and archives `v1.13` in
   `0015-agentic-development-history.md`.
 
-- v1.15 (2026-12-29, mission Mdc3a-001-rfcs-0014-0015-0016-cleanup, review
-  after) applies `D1062-001`/`REQ-GOV-026` non-behavioral reference cleanup
-  across active prose and retained Accepted `REQ-PRC-013` and `REQ-PRC-101`
-  (keeping frozen `Superseded by` rows and all `REQ-PRC-*` IDs and behavior
-  unchanged): replaces legacy `RFI` and turn-number shorthand citations with
-  governing `D*` IDs, updates superseded `D7141-015`/`050`/`086`/`092`/`151`,
-  `D40ff-002`, `REQ-BLD-044` and `REQ-PRC-012`/`018`/`103` citations to
-  active successors, aligns frontmatter `target` (`v0.0`, `v0.1`, `v0.2`) and
-  live `<mergeBase>` bot-exemption narrowing, and archives `v1.12` in
-  `0015-agentic-development-history.md`.
-
-- Older versions (v1.0 to v1.14): see
+- Older versions (v1.0 to v1.15): see
   [version history](../docs/engineering/rfcs/0015-agentic-development-history.md#versions).
 
 ## Summary
@@ -484,9 +480,10 @@ guidance in `agentic-development.md` until formalized if needed.
 
 ### Delegation, worktrees, progress and handoff
 
-REQ-PRC-121, 122 and 123 supersede REQ-PRC-018, 020 and 103 respectively,
-carrying their surviving clauses (S8). The prior rows retain their
-sources. See [Work queue](#work-queue) for the milestone line.
+REQ-PRC-121 supersedes REQ-PRC-018, REQ-PRC-122 supersedes REQ-PRC-020 and
+REQ-PRC-123 supersedes REQ-PRC-103, each carrying its surviving clauses (S8).
+The prior rows retain their sources. See [Work queue](#work-queue) for the
+milestone line.
 
 - **Worktrees (REQ-PRC-121):** Start a dedicated `feature/`, `fix/`
   or `docs/` branch from fresh `origin/main`. Keep the main checkout's
@@ -925,7 +922,7 @@ for the resolved `RFC-0015` PR-body parser and bot allow-list question
 ## Supplements
 
 - [Version history](../docs/engineering/rfcs/0015-agentic-development-history.md):
-  archived `RFC-0015` changelog entries (`v1.0` to `v1.14`).
+  archived `RFC-0015` changelog entries (`v1.0` to `v1.15`).
 - [Rollout](../docs/engineering/rfcs/0015-agentic-development-rollout.md):
   `RFC-0015` cross-document rollout checklist (`REF-0015-01`) and resolved
   parser question (`REF-0015-02`).

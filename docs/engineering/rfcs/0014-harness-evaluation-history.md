@@ -4,12 +4,20 @@
 - Normative status: Non-normative reference (requirements live exclusively in
   RFC-0014)
 
-Archived version entries (`v1.0` through `v1.14`) for RFC-0014 under
-`D8326-004`. The latest three versions (`v1.15` through `v1.17`) stay inline
+Archived version entries (`v1.0` through `v1.15`) for RFC-0014 under
+`D8326-004`. The latest three versions (`v1.16` through `v1.18`) stay inline
 in RFC-0014.
 
 ## Versions
 
+- v1.15 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
+  `D1062-009` in place of superseded `D7141-095` and RFC-0008
+  `REQ-BLD-239` in place of superseded `REQ-BLD-095` across prose and
+  retained Accepted `REQ-HRN-243` (`D1062-001`, zero behavioral or ID
+  changes), narrows the `### Actions` platform-failure row to the required
+  Windows and Ubuntu jobs of `platforms.yml` (RFC-0008 `REQ-BLD-237`,
+  `240`), and archives `v1.12` in
+  [0014-harness-evaluation-history.md](0014-harness-evaluation-history.md).
 - v1.14 (2026-12-30, `#425`; no requirement changed, `D7141-041`): registers
   the eight offline-isolated issue-governance behavioural cases
   (`tools/harness-eval/cases/iss-*.json`, `ISS-1` to `ISS-5`, Accepted

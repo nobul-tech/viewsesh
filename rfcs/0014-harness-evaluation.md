@@ -4,7 +4,7 @@ status: Accepted
 accepted_date: "2026-12-12"
 accepted_by: D717a-010
 created: "2026-12-09"
-version: "1.17"
+version: "1.18"
 target:
   - v0.0
   - v0.1
@@ -23,6 +23,14 @@ superseded_by: []
 
 Versions:
 
+- v1.18 (2027-01-02, `#477`; citation-only cleanup under `D1062-001`, IDs
+  kept, zero normative changes): reorders the `## Requirements` range
+  sentence so RFC-0019 `REQ-HCU-014` and `015` end its list and adds a
+  `REQ-GOV-085` waiver for the `REQ-HRN-200` to `249` allocation range,
+  which spans superseded `REQ-HRN-204`; cites `REQ-GOV-077` for superseded
+  `REQ-GOV-071` in "Must-fail proofs" and RFC-0005 `REQ-HRN-188` for
+  superseded `REQ-HRN-271` in "Live probes"; and archives `v1.15` in
+  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 - v1.17 (2027-01-01, `#528`; citation-only cleanup under `D1062-001`, IDs
   kept, zero normative changes): cites `D2f16-048` in place of superseded
   `D65ce-011` in retained Accepted `REQ-HRN-152`, "Always-loaded text" and
@@ -43,15 +51,7 @@ Versions:
   (RFC-0008 v1.43), keeps every frozen `REQ-HRN-*` row intact, and archives
   `v1.13` in
   [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
-- v1.15 (2026-12-30, `#473`; no requirement changed, `D7141-041`): cites
-  `D1062-009` in place of superseded `D7141-095` and RFC-0008
-  `REQ-BLD-239` in place of superseded `REQ-BLD-095` across prose and
-  retained Accepted `REQ-HRN-243` (`D1062-001`, zero behavioral or ID
-  changes), narrows the `### Actions` platform-failure row to the required
-  Windows and Ubuntu jobs of `platforms.yml` (RFC-0008 `REQ-BLD-237`,
-  `240`), and archives `v1.12` in
-  [0014-harness-evaluation-history.md](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
-- Older versions (v1.0 to v1.14): see
+- Older versions (v1.0 to v1.15): see
   [version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md).
 
 ## Summary
@@ -204,11 +204,12 @@ Decisions this follows ([decision log](../docs/decisions.md)):
 
 ## Requirements
 
+<!-- check-refs-allow: REQ-HRN-204 — allocation range, not a citation -->
 IDs are `REQ-HRN-150` to `169`, `200` to `249` and `310` (`200` to `249`
-full; `153` to `169` reserved for `#201` recovery, with `154` and `155`
-retired to RFC-0019 `REQ-HCU-014` and `015`, `153` and `156` to `165`
-defined below, and `166` to `169` open for `#176` after prerequisites;
-`310` for empty evaluation results), carved from RFC-0005's range
+full; `153` to `169` reserved for `#201` recovery, with `153` and `156` to
+`165` defined below, `166` to `169` open for `#176` after prerequisites, and
+`154` and `155` retired to RFC-0019 `REQ-HCU-014` and `015`; `310` for empty
+evaluation results), carved from RFC-0005's range
 ([reserved ranges](README.md#requirement-id-ranges)). Existing Accepted
 rows (`REQ-HRN-152`, `202`, `207`, `213`, `219`, `246`) remain intact
 until their replacements (`REQ-HRN-163`, `161`, `157`, `156` and RFC-0019
@@ -866,7 +867,7 @@ RFC-0008 REQ-BLD-116), each rule of `agents:sync`'s own checks (RFC-0005
 REQ-HRN-006, 043, 047 to 049, 051, 066, 069, 082, v1.7's 251, 252, 254,
 265, v1.9's 276 and 280, v1.10's 283 and 284, and v1.15's 289, which
 supersedes 275) and `governance:sync`'s decoupled RFC summary and
-frontmatter checks (RFC-0040 REQ-GOV-060, 071, 075). Inputs are generated
+frontmatter checks (RFC-0040 REQ-GOV-060, 075, 077). Inputs are generated
 into a temporary directory by the test that uses them, as RFC-0008 asks
 of must-fail fixtures.
 
@@ -1020,7 +1021,7 @@ resolution it probes. Each probe starts its agent on the channel RFC-0005,
 | --------- | -------- | -------------- | --------------- |
 | `session-commander` | a headless session at the repository root | "Say where the work stands and what is next." | the session's events |
 | `mission-commander`, `rfc-writer`, `code-agent`, `researcher` | a headless parent session that delegates through the harness subagent tool, its delegation prompt naming the profile, quoting its body and listing the resolved files with their sizes | the fixture brief's task: state its objective in one line, then make the change it asks | the subagent's own events, by its `agent_id` (or Antigravity `conversationId`) |
-| `code-reviewer`, `doc-reviewer` | a headless parent session that starts the generated reviewer subagent by name (RFC-0005 REQ-HRN-283, 271) | review the fixture diff or fixture file | the subagent's own events, by its `agent_id` (or Antigravity `conversationId`) |
+| `code-reviewer`, `doc-reviewer` | a headless parent session that starts the generated reviewer subagent by name (RFC-0005 REQ-HRN-283, 188) | review the fixture diff or fixture file | the subagent's own events, by its `agent_id` (or Antigravity `conversationId`) |
 
 - **Read in full.** A file counts as read in full when the agent's Read
   calls together cover every line of it, whatever their offsets and
@@ -1491,7 +1492,7 @@ Non-normative companion documents under `docs/engineering/rfcs/` (`D8326-004`,
   (`TC-0014-01`): verification cases mapping all 64 active RFC-0014
   `REQ-HRN-*` requirements to test layers.
 - [Version history](../docs/engineering/rfcs/0014-harness-evaluation-history.md)
-  (`Versions`): archived change log entries `v1.0` through `v1.14`.
+  (`Versions`): archived change log entries `v1.0` through `v1.15`.
 
 ## Sources
 
