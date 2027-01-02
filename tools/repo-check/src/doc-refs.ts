@@ -1167,8 +1167,28 @@ function extractDirectReqSuccessors(reqText: string): string[] {
   const m = /^Superseded by\b([^.(\n]*)/i.exec(reqText.trim());
   const slice = m ? m[1] : reqText;
   const ids: string[] = [];
+  const add = (id: string): void => {
+    if (!ids.includes(id)) ids.push(id);
+  };
   for (const hit of slice.matchAll(/\bREQ-[A-Z]+-\d+\b/g)) {
-    if (!ids.includes(hit[0])) ids.push(hit[0]);
+    add(hit[0]);
+    // #477: bare three-digit numbers continuing the comma or `and` list name IDs of the same area, as
+    // governance-sync.ts extractSupersededByReqs resolves them. Range tails are stepped over (their interiors and ends
+    // are not direct successors); a tail carrying its own `REQ-<AREA>-` end hands the following numbers to that area.
+    let area = hit[0].slice(0, hit[0].lastIndexOf('-'));
+    let rest = slice.slice((hit.index ?? 0) + hit[0].length);
+    const stepOverRange = (): void => {
+      const tail = REQ_ANCHOR_RANGE_TAIL_RE.exec(rest);
+      if (tail === null) return;
+      if (tail[1] !== undefined) area = tail[1];
+      rest = rest.slice(tail[0].length);
+    };
+    stepOverRange();
+    for (let c = REQ_CONTINUATION_RE.exec(rest); c !== null; c = REQ_CONTINUATION_RE.exec(rest)) {
+      add(`${area}-${c[1]}`);
+      rest = rest.slice(c[0].length);
+      stepOverRange();
+    }
   }
   return ids;
 }
