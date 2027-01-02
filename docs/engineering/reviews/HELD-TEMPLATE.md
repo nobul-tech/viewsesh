@@ -28,7 +28,9 @@ where `rfcs/<NNNN>-<slug>.md` is the RFC. It exists only while it holds 1 to
 | <key> | <REC, RISK or OBS> | <path>[#<anchor>] | <one-line text edit> |
 ```
 
-`<Title>` is the RFC's title from its `# RFC-<NNNN>: <Title>` heading.
+`<Title>` is the RFC's title from its `# RFC-<NNNN>: <Title>` heading. An
+applied file keeps the RFC's title at the move; the checks validate its H1
+grammar and RFC number only.
 
 ## Applied file
 

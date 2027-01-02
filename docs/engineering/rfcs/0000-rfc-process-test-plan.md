@@ -206,7 +206,7 @@ RFC is `rfcs/0099-sample.md`; its held file is
 | --- | --- | --- | --- |
 | HP1 | A held file with three rows keyed to `R2-REC-01` and `R3-OBS-01` of a report on the fixture RFC and to a decision key with code `REC`, one `Change` holding `;`, each `Location` a path of the fixture RFC's files, one with the anchor `#tc-0099-01` | Exit `0`; `check:review -- <file>` exits `0` | REQ-GOV-035 |
 | HP2 | An applied file `docs/engineering/reviews/rfcs/0099-sample-held-applied-2027-01-01.md` with the applied header (RFC named without a link) and two rows, and another ending `-2027-01-01-10-15.md` | Exit `0`; `check:review -- <file>` and `check:refs` exit `0` on both | REQ-GOV-035 |
-| HP8 | As HP1 and HP2 after the cited decision and a `REQ-*` ID a `Change` cites are superseded and a cited supplement is deleted on `main`, and HP2 after the fixture RFC is renamed or deleted on `main` | `audit:reviews` and `audit:refs` exit `0`: committed rows are not re-resolved, and names and `Location` paths match by RFC number | REQ-GOV-035 |
+| HP8 | As HP1 and HP2 after the cited decision and a `REQ-*` ID a `Change` cites are superseded and a cited supplement is deleted on `main`, and HP2 after the fixture RFC is renamed, retitled or deleted on `main` | `audit:reviews` and `audit:refs` exit `0`: committed rows are not re-resolved, and names and `Location` paths match by RFC number | REQ-GOV-035 |
 | HN1 | A row with code `COR`, or a key whose finding ID's code differs from `Code` (`R1-RISK-01` with `OBS`), or a decision key with code `RISK` | Exit `1` naming the key and "blocking finding" or "code differs from its key" | REQ-GOV-035 |
 | HN2 | 13 rows | Exit `1` naming the 12-row cap; `check:review -- <file>` exits `1` too | REQ-GOV-035 |
 | HN3 | A held file, or an applied file, with a header and a table with no rows | Exit `1` naming "empty held file" and directing its deletion | REQ-GOV-035 |
@@ -244,9 +244,9 @@ RFC is `rfcs/0099-sample.md`; its held file is
 | HN19 | After a pull request renames the fixture RFC to `rfcs/0099-renamed.md`, a held file left at `0099-sample-held.md`; or a held file kept by a pull request that deletes the fixture RFC | `npm run governance:sync -- --check` exits `1` naming the file (`RFC-0040` `REQ-GOV-096`) | REQ-GOV-035 |
 
 `REQ-GOV-035` is `[example] [environment]`: HP3 runs
-`npm run ci:doc-review` in the `pr.yml` run of a real pull request that adds
-held rows, whose run is the `environment:` evidence; the first such pull
-request is the one that seeds the held files of `#525`.
+`npm run ci:doc-review` in the `pr.yml` run of the first pull request that
+adds held rows after the pull request that closes `#525` merges; that run
+is the `environment:` evidence.
 
 An applied file stays as committed under
 [Report immutability](../../../rfcs/0000-rfc-process.md#report-immutability),

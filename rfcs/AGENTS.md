@@ -17,7 +17,8 @@ before writing or changing an RFC or a companion supplement under
   for the six kinds, three-line non-normative header, permanent H2 IDs,
   omitted `## Sources` H2 and zero normative `REQ-*` tables (`REQ-GOV-017` to
   `019`, `REQ-RDR-013`, `D8326-004`, `D8326-010`, `D8326-014`).
-- Before amending an RFC, read its held file (`npm run rfc -- <N> --held`);
+- Before amending an RFC, read its held file (`npm run rfc -- <N> --held`,
+  or open it directly);
   an amendment that needs a verdict block applies and moves every pending
   row, and a mechanical edit leaves them, as
   [HELD-TEMPLATE.md](../docs/engineering/reviews/HELD-TEMPLATE.md) states

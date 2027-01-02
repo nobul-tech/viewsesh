@@ -675,8 +675,9 @@ number over all of them (`REQ-GOV-033`).
   that retest, which turns red once the gate invocation is removed.
 - **Cutover and rollback of `REQ-GOV-035`:** The checks bind when the pull
   request that adds them, the one that closes `#525`, merges; until then
-  the reviewer of each pull request checks its held files, applied files
-  and `Held added:` lines against [HELD-TEMPLATE.md][held-template]. If a
+  the calling session that adds held rows checks each row against
+  [HELD-TEMPLATE.md][held-template] by hand, as step 4 of
+  `agents/skills/pr-ship/SKILL.md` directs. If a
   held check fails valid files or pull requests on `main`, the session
   commander removes that check's call
   from `review-reports.ts` or `pr-review-check.ts` in a fix pull request

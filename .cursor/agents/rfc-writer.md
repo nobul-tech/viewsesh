@@ -193,11 +193,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    (`REQ-GOV-029`, `D1062-006`), and give every item in
    `## Unresolved questions` a concrete suggested answer.
 7. **Held findings (`REQ-GOV-035`, `D2f16-035`).** Before amending an RFC,
-   run `npm run rfc -- <N> --held`. When the amendment needs a verdict block,
-   take every row its held file holds at `<mergeBase>` into your scope,
-   check each `Change` against its cited finding, apply them together, and
-   move those rows into a new applied file under
-   `docs/engineering/reviews/rfcs/` as
+   run `npm run rfc -- <N> --held`, or open its held file directly. When
+   the amendment needs a verdict block, take every row its held file holds
+   at `<mergeBase>` into your scope, check each `Change` against its cited
+   finding, apply them together, and move those rows into a new applied
+   file under `docs/engineering/reviews/rfcs/` as
    [HELD-TEMPLATE.md](../../docs/engineering/reviews/HELD-TEMPLATE.md)
    states; a mechanical edit leaves the held file as it is. Hold only `REC`,
    `RISK` and `OBS` findings whose fix is a text-only edit of the RFC's own
