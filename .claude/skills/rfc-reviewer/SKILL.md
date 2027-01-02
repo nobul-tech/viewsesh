@@ -239,6 +239,9 @@ finding during consolidation:
   row
   ([HELD-TEMPLATE.md](../../../docs/engineering/reviews/HELD-TEMPLATE.md),
   `REQ-GOV-035`).
+- On a pull request that moves held rows into an applied file, check each
+  moved row's `Change` against the diff and record a change the diff lacks
+  as a finding.
 
 ## Convergence loop and Disposition Ledger (`D8326-016`)
 

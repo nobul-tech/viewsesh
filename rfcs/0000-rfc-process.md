@@ -37,7 +37,8 @@ Versions:
   and every pending row taken by the next amendment that needs a verdict
   block, which moves the rows beside the review reports, while mechanical
   edits leave them; extends `REQ-GOV-017`, `018`, `022`, `024`, `025`,
-  `030` and `033` under `P19` without editing their rows; adds the held-file
+  `030`, `032` and `033` under `P19` without editing their rows; adds key
+  resolution and number-only pairing to Held findings, the held-file
   bounds, security row, cutover and rollback, the held-queue residual risk
   and `TC-0000-03`; and archives `v1.11` in `0000-rfc-process-history.md`.
 - v1.13 (2027-01-01, `#517`): non-normative supplement rewrite that edits
@@ -165,7 +166,7 @@ the planned checks. The [design](#design) defines recovery.
 | REQ-GOV-032 | `tools/repo-check/src/review-reports.ts` shall expose targeted `npm run check:review -- <file...>` and repo-wide `npm run audit:reviews` (wired into `npm run check`), take its pure zero-I/O parsers from the leaf `tools/governance/src/review-schema.ts` that `tools/repo-check/`, `tools/md-lint/` and `tools/ci/` import one way ([Layout and ownership](#layout-and-ownership)), read the required `REV-<NNNN>-<NN>` H2 sections from the one four-backtick `markdown` fence under `## Report skeleton` in `docs/engineering/reviews/RRR-TEMPLATE.md`, validate each report and the layout of `REQ-GOV-030` under [Report validation](#report-validation), apply [Hostile-input bounds](#hostile-input-bounds) to every file it reads and exit `0` when every checked file passes (`D8efc-002`, `D1062-001`); if a report or layout entry fails validation or a bound, or a named target file is absent, then the linter shall exit `1`, and if `docs/engineering/reviews/RRR-TEMPLATE.md` is missing, unreadable, over its size bound, a symbolic link or outside the repository, or holds zero, several or an unclosed skeleton fence or duplicate or non-contiguous template IDs, then the linter shall exit `2`, in each case emitting `P11`-sanitized `Found:`, `Fix:` and `Retest:` diagnostics in ascending code-unit order of path naming the file, line, defect and targeted `npm run check:review -- <file>` command and directing the calling session (a report, within [Report immutability](#report-immutability)) or the author (any other file) to repair and rerun before push, and if the command line is unusable, then the linter shall exit `2` with `P11`-sanitized usage text and the caller shall correct the arguments and rerun (`D40ff-008`). [example] |
 | REQ-GOV-033 | Extending `REQ-GOV-025` under `P19` (`D8efc-002`, `D1062-001`), every pull request that `REQ-GOV-025` requires to record a passing `## RFC review` verdict block shall record exactly one such block whose fourteenth field `REPORT:` conforms to `docs/engineering/reviews/RRR-TEMPLATE.md` and names exactly one committed `docs/engineering/reviews/rfcs/` report per triggered RFC number, all from one review round ([Synchronized rounds](#synchronized-rounds)), `npm run ci:doc-review` (`tools/md-lint/src/pr-review-check.ts`) shall verify each named report under [Pull request gate](#pull-request-gate) and [Hostile-input bounds](#hostile-input-bounds) against `<head>` (under `--range`) or workspace `root` (under `--files`), binding it to every triggered RFC file of its number that exists there, without echoing raw pull request text (`REQ-HRN-071`), and every non-bot pull request that changes `docs/engineering/reviews/RRR-TEMPLATE.md` shall record a passing `## Compliance review` verdict (adding that path to the governed paths of `RFC-0015` `REQ-PRC-026` under `P19`); if `## RFC review` holds more than one verdict block, or `REPORT:` is missing, placeholder or malformed, repeats a path, names more than 64 paths, a path holding a backslash or a path absent from `<head>` or `root`, omits or repeats a triggered RFC number, or names a report that fails the schema of the governing template, is non-passing, holds other than one `VERDICT:` line in its first section, differs from the block in `ROUND:`, `REPORT:` or summed counts, differs in slug or version from a triggered RFC file of its number at `<head>` or `root` (at `<mergeBase>` solely when that number has no triggered file at `<head>`), binds to an RFC file whose frontmatter holds no valid `version`, or breaks a bound, or if the governing template is absent, or if a pull request changes `docs/engineering/reviews/RRR-TEMPLATE.md` without a passing `## Compliance review` verdict, then `npm run ci:doc-review` shall exit non-zero naming the defect by `REPORT:` entry index and parsed RFC number, the repeated block, or the changed template path, and direct the calling session to commit a validated passing report under `docs/engineering/reviews/rfcs/`, correct `REPORT:` and keep exactly one block, and the author to record the passing compliance verdict, and rerun `npm run check:review` and `npm run ci:doc-review` (`D40ff-008`). [example] [environment] |
 | REQ-GOV-034 | Before invoking `rfc-reviewer` on an RFC that cites newly adopted decisions, the RFC author (`rfc-writer`) shall commit the governing `D<sid4>-<nnn>` rows in `docs/decisions.md` while keeping `docs/design-principles.md` a standalone constitution without mandatory two-file parity (`D1062-001`, `D2ffd-002`, `P20`, `P25`); if the RFC at the pinned review commit cites a `D*` ID that `git show <pinned-sha>:docs/decisions.md` lacks, then `rfc-reviewer` Pass 0 shall emit a blocking `COR` naming the missing or uncommitted decision ID, and if an RFC cites a `D*` ID absent from `docs/decisions.md` on disk, then `npm run check:refs` shall exit `1` naming the missing decision ID, and in each case the author shall commit the adopted decision row in `docs/decisions.md` and rerun `npm run check:refs` and `rfc-reviewer` (`D40ff-008`, `D1062-001`). [example] |
-| REQ-GOV-035 | Extending `REQ-GOV-017`, `REQ-GOV-018`, `REQ-GOV-022`, `REQ-GOV-024`, `REQ-GOV-025`, `REQ-GOV-030` and `REQ-GOV-033` under `P19` (`D2f16-035`, `D2f16-036`), an RFC may have one held file `docs/engineering/rfcs/<NNNN>-<slug>-held.md`, a supplement of kind `held` exempt from the `## Supplements` listing and H2-ID rules, in the layout of `docs/engineering/reviews/HELD-TEMPLATE.md`, present only while it holds 1 to 12 rows, each queuing one accepted `REC`, `RISK` or `OBS` finding (`OBS`: a non-blocking observation on text outside the reviewed change, ID `R<origin-round>-OBS-<NN>`, counted in no verdict field; `Held` joins the allowed dispositions of all three) whose fix is a text-only edit of that RFC's own files that adds or changes no requirement row, keyed when added to a finding of the row's own code on that RFC in a committed review report, or, with code `REC`, to a `docs/decisions.md` row whose `Decision` cell names `RFC-<NNNN>`, while `OBJ` and `COR` keep their blocking dispositions; a pull request that adds rows shall name each on a `Held added:` line under `## RFC review`, after a blank line and outside the verdict block; when the held file holds rows at `<mergeBase>`, a pull request that `REQ-GOV-025` requires to record a verdict block for that RFC shall apply every one of them and move them unchanged into a new applied file `docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md` (UTC; `-<HH>-<MM>` added when that path holds a file), which `rfcs/` admits beside reports and which stays as committed, leaving in the held file only rows it names on `Held added:`; and no other pull request shall change or remove a `<mergeBase>` row or delete the held file; if a held or applied file breaks the layout, name, code or cell grammar of the template or a bound of [Hostile-input bounds](#hostile-input-bounds), or a held or applied file holds a `Location` outside its RFC's files, or a held file holds a 13th row or a repeated key, then `npm run audit:reviews` shall exit `1`, and if a pull request adds a row it does not name or whose key does not resolve as above, or changes or removes a `<mergeBase>` row other than by that move, bots' pull requests included, or if a pull request that `REQ-GOV-025` requires to record a verdict block leaves a `<mergeBase>` row in the held file or adds no applied file holding exactly those rows, then `npm run ci:doc-review` shall exit `1`, each printing `P11`-sanitized `Found:`, `Fix:` and `Retest:` lines that name the file and the key, or a `Held added:` entry by index and RFC number, and direct the author to move the finding to its blocking disposition or an issue, name the row, restore it, or apply and move every pending row, then rerun that command; and if `HELD-TEMPLATE.md` is absent from both `<mergeBase>` and `<head>` (or from the working tree for `npm run audit:reviews`), a symbolic link or over its bound, then both commands shall exit `2` naming it and direct the author to restore it and rerun (`D40ff-008`). [example] [environment] |
+| REQ-GOV-035 | Extending `REQ-GOV-017`, `REQ-GOV-018`, `REQ-GOV-022`, `REQ-GOV-024`, `REQ-GOV-025`, `REQ-GOV-030`, `REQ-GOV-032` and `REQ-GOV-033` under `P19` (`D2f16-035`, `D2f16-036`), an RFC may have one held file `docs/engineering/rfcs/<NNNN>-<slug>-held.md`, a supplement of kind `held` exempt from the `## Supplements` listing and H2-ID rules, in the layout of `docs/engineering/reviews/HELD-TEMPLATE.md`, present only while it holds 1 to 12 rows, each queuing one accepted `REC`, `RISK` or `OBS` finding (`OBS`: a non-blocking observation on text outside the reviewed change, ID `R<origin-round>-OBS-<NN>`, counted in no verdict field; `Held` joins the allowed dispositions of all three) whose fix is a text-only edit of that RFC's own files that adds or changes no requirement row, keyed when added to a finding of the row's own code on that RFC in a committed review report, or, with code `REC`, to a `docs/decisions.md` row whose `Decision` cell names `RFC-<NNNN>`, resolved as [Held findings](#rfc-review-contract) states, while `OBJ` and `COR` keep their blocking dispositions; a pull request that adds rows shall name each on a `Held added:` line under `## RFC review`, after a blank line and outside the verdict block; when the held file holds rows at `<mergeBase>`, a pull request that `REQ-GOV-025` requires to record a verdict block for that RFC shall apply every one of them and move them unchanged into a new applied file `docs/engineering/reviews/rfcs/<NNNN>-<slug>-held-applied-<YYYY>-<MM>-<DD>.md` (UTC; `-<HH>-<MM>` added when that path holds a file), which `rfcs/` admits beside reports and which stays as committed, leaving in the held file only rows it names on `Held added:`; and no other pull request shall change or remove a `<mergeBase>` row or delete the held file; if a held or applied file breaks the layout, the name, the code or a cell rule that the template marks as checked, or a bound of [Hostile-input bounds](#hostile-input-bounds), or a held or applied file holds a `Location` outside its RFC's files, or a held file holds a 13th row or a repeated key, then `npm run check:review -- <file>` and `npm run audit:reviews` shall exit `1`, and if a pull request adds a row it does not name or whose key does not resolve as above, names on `Held added:` a key it does not add or writes a `Held added:` line outside the template's grammar, or changes or removes a `<mergeBase>` row other than by that move, bots' pull requests included, or if, when the held file holds rows at `<mergeBase>`, a pull request that `REQ-GOV-025` requires to record a verdict block leaves one of those rows in the held file or adds no applied file holding exactly those rows, then `npm run ci:doc-review` shall exit `1`, each printing `P11`-sanitized `Found:`, `Fix:` and `Retest:` lines that cite the file and row, or a `Held added:` key, as [Hostile-input bounds](#hostile-input-bounds) states, and direct the author to move the finding to its blocking disposition or an issue, name the row, restore it, or apply and move every pending row, then rerun the command that failed; and if the governing copy of `HELD-TEMPLATE.md` (at `<mergeBase>`, at `<head>` when `<mergeBase>` has none, or in the working tree for `npm run check:review` and `npm run audit:reviews`) is absent, unreadable, a symbolic link or over its bound, or holds zero, several or an unclosed `markdown` fence under `## Held file` or `## Applied file`, then these commands shall exit `2` naming it and direct the author to restore it and rerun (`D40ff-008`). [example] [environment] |
 
 ## Proof tags
 
@@ -309,7 +310,7 @@ One block covers every RFC the pull request triggers
 ([Synchronized rounds](#synchronized-rounds)). Cross-field invariants, `P11`
 hygiene rules and placeholder prohibitions follow
 [RRR-TEMPLATE.md][rrr-template]. `Held added:` lines of `REQ-GOV-035` may
-follow it after a blank line.
+follow the block, the exemption line or `N/A` after a blank line.
 
 **Mechanical-exemption boundary (`REQ-GOV-025`).** `EXEMPT: mechanical —
 <reason>` (at least five non-placeholder characters) applies solely to an
@@ -345,11 +346,21 @@ alone, and the applied rows move beside the review reports; mechanical
 edits leave rows pending. Under `P19` the later `D2f16-036` reads into
 `D2f16-035`: rows the amending pull request itself adds and names are its
 round-3 leftovers, not pending rows, and rows added on `main` after its
-`<mergeBase>` wait for the next amendment. The checks pair a held file with
-its RFC by number. A pull request that renames or deletes an RFC amends it
-and takes its queue the same way; the applied file takes the slug at
-`<head>`, or at `<mergeBase>` for a deletion, and names the RFC without a
-link. Held rows are data: the
+`<mergeBase>` wait for the next amendment that needs a verdict block.
+Keys resolve at `<head>`: a report is on the RFC when its file name carries
+the RFC's number, and it holds a finding when a line of its
+`REV-<NNNN>-03` section starts with `[<finding ID>]`; a decision key
+resolves to its row of `docs/decisions.md`. The checks pair held files,
+applied files and each `Location` with an RFC by its number and the path
+form alone, never by slug, so a later rename or deletion on `main` leaves
+committed rows valid. `RFC-0040` `REQ-GOV-096` exempts held files from the
+superseded-ID checks of `npm run check:refs` and `npm run audit:refs`, as
+those checks exempt `docs/engineering/reviews/`. A pull request that
+renames or deletes an RFC amends it and takes its queue the same way; the
+applied file takes the slug at `<head>`, or at `<mergeBase>` for a
+deletion, and names the RFC without a link. A pull request that deletes an
+RFC adds no row for it and leaves no held file, and `REQ-GOV-096` fails a
+held file whose slug names no RFC. Held rows are data: the
 applier checks each `Change` against its cited finding before applying it.
 The `rfc-writer` prompt, the `rfc-reviewer` and `pr-ship` skills, the RFC
 area rule and the pull request template carry these duties (`#525`).
@@ -538,14 +549,18 @@ diff of the mechanical exemption, keep their own rules (`REQ-GOV-025`,
   and against `docs/decisions.md` under the working-tree and Git bounds at
   up to 4,194,304 bytes, exiting `1` on a break. A `Key`, `Location` or
   `Change` cell holds at most 200 characters after unescaping `\|`; a cell
-  holding a C0 or C1 control character, U+2028, U+2029, a bidi control
-  (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069) or a
-  zero-width character (U+200B to U+200D, U+2060, U+FEFF) exits `1`, and
-  `;` and path characters stay valid. `## RFC review` holds at most 64
-  `Held added:` entries of at most 200 characters each; a key is echoed in
-  output only when it matches the key grammar of
-  [HELD-TEMPLATE.md][held-template], and other entries are cited by index
-  and RFC number. `Held added:` lines after a blank line are skipped by the
+  holding a code point of Unicode General Category `Cc`, `Cf`, `Zl` or `Zp`
+  exits `1`, and `;` and path characters stay valid. A held or applied file
+  defect cites the file and the one-based row number; a `Key` or
+  `Location` is echoed only when it matches its grammar in
+  [HELD-TEMPLATE.md][held-template] and passes these bounds, and a `Change`
+  is never echoed. `## RFC review` holds at most 64 `Held added:` keys of
+  at most 200 characters each; a key is echoed only when it matches the key
+  grammar and passes these bounds. Any other key is cited by its one-based
+  index among the section's keys, and a line outside the grammar by its
+  one-based index among the section's `Held added:` lines, each with the
+  RFC number when its line names one.
+  `Held added:` lines after a blank line are skipped by the
   verdict-block and exemption parsers and form no ignored block; one inside
   a verdict block exits `1`. Under `--files`, which has no `<mergeBase>`,
   the pull request checks of `REQ-GOV-035` print a skip notice.
@@ -561,9 +576,10 @@ prints, for either range form (`<base>..<head>` or `<base>...<head>`).
   heading ends a block. A second complete block after such a boundary,
   passing or not, fails the check. Lines after a boundary that fall short of
   the fourteen fields form no block: the check prints them as an ignored
-  block and judges the complete one. Lines with no boundary between them
-  are one block, in which a repeated field takes its last value and a
-  `VERDICT:` other than `pass` stays
+  block and judges the complete one. `Held added:` lines are skipped
+  instead, as [Hostile-input bounds](#hostile-input-bounds) states. Lines
+  with no boundary between them are one block, in which a repeated field
+  takes its last value and a `VERDICT:` other than `pass` stays
   ([residual risk](#thresholds-and-residual-risks)).
 - **Governing template:** Under `--range` the template comes from
   `<mergeBase>`, so a pull request is judged by the template it started from.
@@ -657,10 +673,12 @@ number over all of them (`REQ-GOV-033`).
   [RFC review contract](#rfc-review-contract), retested with
   `tools/ci/test/pr-body.test.ts` as well; issue `#501` owns the gap in
   that retest, which turns red once the gate invocation is removed.
-- **Cutover and rollback of `REQ-GOV-035`:** The rows bind when the pull
-  request that adds them and their checks merges; seeded held files land in
-  that pull request after the checks. If a held check fails valid files or
-  pull requests on `main`, the session commander removes that check's call
+- **Cutover and rollback of `REQ-GOV-035`:** The checks bind when the pull
+  request that adds them, the one that closes `#525`, merges; until then
+  the reviewer of each pull request checks its held files, applied files
+  and `Held added:` lines against [HELD-TEMPLATE.md][held-template]. If a
+  held check fails valid files or pull requests on `main`, the session
+  commander removes that check's call
   from `review-reports.ts` or `pr-review-check.ts` in a fix pull request
   that lists the relaxed assertions of the files [TC-0000-03][tc3] names
   under `## Test changes`, records the root cause in an issue and reruns

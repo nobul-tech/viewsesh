@@ -9,7 +9,10 @@ request has applied yet. The rulings live in [decisions.md](../decisions.md)
 the sequence, the split of work and the open items. Move it to
 `docs/plans/completed/` once [#525][525] closes (`REQ-PRC-100`, `D65ce-045`).
 
-v1.3 (2027-01-01): applies `D2f16-035` (no single-row clearing, whole-queue
+v1.4 (2027-01-02): splits the work into two pull requests, the first with
+the RFC text, guides and the RFC-0000 and RFC-0040 held files from the
+review, the second with the tests, checks and the other seeded queues; #517
+has merged. v1.3 (2027-01-01): applies `D2f16-035` (no single-row clearing, whole-queue
 application, applied files beside the review reports, no ageing), records
 the rows and split of the phase-2 pull request, and moves the retired-CSV
 link rule to [#526][526]. v1.2 (2026-12-31): points to `D2f16-035`, which
@@ -20,13 +23,17 @@ version, written with the decision rows.
 
 ## Where the work stands
 
-- The phase-2 pull request for [#525][525] adds RFC-0000 v1.14
+- The first pull request for [#525][525] adds RFC-0000 v1.14
   (`REQ-GOV-035`), RFC-0040 v1.15 (`REQ-GOV-095`, `REQ-GOV-096`),
-  `HELD-TEMPLATE.md`, the `OBS` code in `RRR-TEMPLATE.md`, the tests and
-  checks, the guides on all harnesses, the pull request template line,
-  design principles `P12` and `P16`, and the seeded held files.
-- [#517][517] holds RFC-0000 v1.13; whichever of the two pull requests
-  merges later takes `main` in and keeps its own version number.
+  `HELD-TEMPLATE.md`, the `OBS` code in `RRR-TEMPLATE.md`, the guides on
+  all harnesses, the pull request template line, design principles `P12`
+  and `P16`, and the held files of RFC-0000 and RFC-0040 that hold the
+  review's leftover findings. It is part of #525 and leaves `F-GOV-006`
+  failing.
+- The second pull request adds the failing requirement-named tests, their
+  pre-implementation review, the checks and the other seeded queues, and
+  closes [#525][525].
+- [#517][517] merged as RFC-0000 v1.13; this work is v1.14.
 - [#531][531] owns the verdict forms for verification-only and capped
   rounds, with the round caps of `D2f16-036`.
 - [#558][558] owns supplement sections an RFC cites as design.
@@ -50,8 +57,9 @@ version, written with the decision rows.
 
 ## Steps
 
-1. RFC text and review: done when both RFCs pass a synchronized
-   `rfc-reviewer` round within the `D2f16-036` limits.
+1. RFC text and review (first pull request): done when both RFCs pass a
+   synchronized `rfc-reviewer` round within the `D2f16-036` limits. The
+   remaining steps belong to the second pull request.
 2. Failing requirement-named tests in
    `tools/repo-check/test/held-files.test.ts`,
    `tools/md-lint/test/pr-review-held.test.ts`,
